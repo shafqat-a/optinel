@@ -1868,7 +1868,13 @@ fn rdp_disconnected_status_offers_manual_reconnect() {
         .split("Button::new(\"remote-desktop-reconnect\")")
         .nth(1)
         .expect("manual reconnect button");
-    assert!(reconnect.contains("this.send_input(RemoteDesktopInput::Reconnect)"));
+    let gate = reconnect.find("this.request_vpn_reconnect(window, cx)")
+        .expect("manual RDP reconnect must reauthorize a routed desktop");
+    let fallback = reconnect.find("this.send_input(RemoteDesktopInput::Reconnect)")
+        .expect("system routing still uses the backend reconnect");
+    assert!(gate < fallback);
+    assert!(render.contains("self.waiting_for_vpn()"));
+    assert!(render.contains("self.tab_route.blocked_reason()"));
     assert!(render.contains("self.options.protocol == RemoteDesktopProtocol::Rdp"));
     assert!(render.contains("!self.connected"));
 }

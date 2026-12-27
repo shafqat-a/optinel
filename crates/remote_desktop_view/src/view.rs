@@ -45,6 +45,7 @@ mod input;
 mod native_events;
 mod notifications;
 mod output;
+mod routed;
 // The full selection taxonomy is exercised by cross-platform contract tests,
 // while several variants are only constructed by the Windows production path.
 #[allow(dead_code)]
@@ -211,7 +212,8 @@ actions!(
 );
 
 fn remote_desktop_tab_title(title: &str, tab_index: Option<usize>) -> String {
-    if let Some(index) = tab_index {
+    // A restored tab uses zero to signal an embedded view without a saved suffix.
+    if let Some(index) = tab_index.filter(|index| *index > 0) {
         format!("{title}({index})")
     } else {
         title.to_string()
@@ -863,13 +865,16 @@ fn execute_windows_native_operation(
     }
 }
 
+#[derive(Clone)]
 pub struct RemoteDesktopViewConfig {
+    pub connection: one_core::storage::StoredConnection,
     pub options: RemoteDesktopConnectionOptions,
     pub title: String,
     pub tab_index: Option<usize>,
 }
 
 pub struct RemoteDesktopView {
+    reconnect_source: routed::Source,
     tab_route: one_core::tab_container::TabRoute,
     options: RemoteDesktopConnectionOptions,
     title: String,
@@ -1142,13 +1147,9 @@ impl RemoteDesktopView {
         })
         .detach();
 
-        let route = config
-            .options
-            .proxy
-            .as_ref()
-            .and_then(|proxy| proxy.proxy_type.vpn())
-            .unwrap_or_default();
+        let route = routed::route(&config.options);
         Self {
+            reconnect_source: routed::Source::new(config.connection),
             tab_route: connection_form::vpn::tab_route(route),
             options: config.options,
             title: config.title,
@@ -1264,7 +1265,9 @@ impl RemoteDesktopView {
         ) {
             return;
         }
-        if self.options.protocol != RemoteDesktopProtocol::Rdp {
+        if self.options.protocol != RemoteDesktopProtocol::Rdp
+            || !routed::route(&self.options).is_system()
+        {
             self.presentation_initialization =
                 presentation::RemoteDesktopPresentationInitialization::Canvas {
                     fallback_reason: None,

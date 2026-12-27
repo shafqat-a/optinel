@@ -38,11 +38,17 @@ fn badge_state_follows_one_ticket_and_never_borrows_another_profile_name() {
         "VPN · Client East\nWireGuard · Selected for this session"
     );
     assert!(!wrong.message().contains("Other"));
+    assert_eq!(badge.window_title("Desktop"), "Desktop · Client East");
+    assert_eq!(wrong.window_title("Desktop"), "Desktop");
+    assert!(badge.blocked_reason().is_none());
     reconcile(profile.id, None);
     assert_eq!(badge.phase(), Some(Phase::Blocked));
+    assert!(badge.blocked_reason().unwrap().contains("VPN disconnected"));
+    assert_eq!(badge.window_title("Desktop"), "Desktop · Client East");
     assert_eq!(badge.message(), tooltip);
     stop_session(badge.ticket().unwrap());
     assert_eq!(badge.phase(), Some(Phase::Closed));
+    assert!(badge.blocked_reason().is_none());
     assert_eq!(badge.message(), tooltip);
 }
 

@@ -550,7 +550,13 @@ impl Render for RemoteDesktopView {
                                     div()
                                         .w_full()
                                         .whitespace_normal()
-                                        .child(self.status.clone()),
+                                        .child(if self.waiting_for_vpn() {
+                                            SharedString::from("Reconnect to authorize a new VPN session.")
+                                        } else if let Some(reason) = self.tab_route.blocked_reason() {
+                                            SharedString::from(reason)
+                                        } else {
+                                            self.status.clone()
+                                        }),
                                 )
                                 .when_some(failure_detail, |this, detail| {
                                     let clipboard_detail = detail.clone();
@@ -585,7 +591,7 @@ impl Render for RemoteDesktopView {
                                 .when(
                                     self.options.protocol == RemoteDesktopProtocol::Rdp
                                         && !self.connected
-                                        && self.input_tx.is_some(),
+                                        && (self.input_tx.is_some() || self.waiting_for_vpn()),
                                     |this| {
                                         this.child(
                                             Button::new("remote-desktop-reconnect")
@@ -596,7 +602,10 @@ impl Render for RemoteDesktopView {
                                                     t!("RemoteDesktop.manual_reconnect")
                                                         .to_string(),
                                                 )
-                                                .on_click(cx.listener(|this, _, _, cx| {
+                                                .on_click(cx.listener(|this, _, window, cx| {
+                                                    if this.request_vpn_reconnect(window, cx) {
+                                                        return;
+                                                    }
                                                     this.send_input(RemoteDesktopInput::Reconnect);
                                                     cx.notify();
                                                 })),

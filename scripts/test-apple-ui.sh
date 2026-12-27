@@ -78,7 +78,8 @@ case ${binary##*/} in
         filters=(ssh_form_window::tests host_key_dialog::tests)
         ;;
     remote_desktop_view-*)
-        filters=(remote_desktop_form::)
+        filters=(remote_desktop_form:: view::routed:: rdp_disconnected_status_offers_manual_reconnect
+            tab_title_uses_connection_name_and_duplicate_index)
         ;;
     terminal_view-*)
         filters=(workspace:: view::tests::capabilities:: view::tests::core::

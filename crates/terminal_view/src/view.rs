@@ -110,9 +110,7 @@ use one_core::background_tasks::BackgroundTaskId;
 use one_core::layout::{SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH, TOOLBAR_WIDTH};
 use one_core::sidebar_contribution::{SidebarContribution, SidebarPlacement};
 use one_core::storage::models::{ActiveConnections, StoredConnection};
-use one_core::storage::{
-    ConnectionRepository, GlobalStorageState, stored_connection_icon, traits::Repository,
-};
+use one_core::storage::stored_connection_icon;
 use one_core::tab_container::{TabContent, TabContentEvent, TabContentView};
 use one_ui::resize_handle::{HandlePlacement, ResizePanel, resize_handle};
 #[cfg(test)]

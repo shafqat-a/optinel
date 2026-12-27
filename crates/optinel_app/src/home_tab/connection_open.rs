@@ -149,7 +149,9 @@ impl HomePage {
         };
         // Windows 的 RDP 优先调用系统客户端（原生全屏体验）。
         #[cfg(target_os = "windows")]
-        if connection.connection_type == ConnectionType::Rdp {
+        if connection.connection_type == ConnectionType::Rdp
+            && connection.network_route().is_ok_and(|route| route.is_system())
+        {
             if !self.ensure_master_key_ready_for_saved_connections(window, cx) {
                 return;
             }

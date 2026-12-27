@@ -586,6 +586,7 @@ impl ConnectionOpener for RemoteDesktopConnectionOpener {
                 let view = cx.new(move |cx| {
                     RemoteDesktopView::new(
                         RemoteDesktopViewConfig {
+                            connection,
                             options,
                             title,
                             tab_index,

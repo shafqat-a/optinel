@@ -25,6 +25,7 @@ fn closes_runtime_only_once() {
 #[test]
 fn tab_title_uses_connection_name_and_duplicate_index() {
     assert_eq!("prod-rdp", remote_desktop_tab_title("prod-rdp", None));
+    assert_eq!("prod-rdp", remote_desktop_tab_title("prod-rdp", Some(0)));
     assert_eq!("prod-rdp(2)", remote_desktop_tab_title("prod-rdp", Some(2)));
 }
 

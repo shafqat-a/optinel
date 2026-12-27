@@ -196,6 +196,7 @@ fn restore_remote_desktop(
     let view = cx.new(|cx| {
         RemoteDesktopView::new(
             RemoteDesktopViewConfig {
+                connection,
                 options,
                 title,
                 // 恢复的标签在容器内，不能传 None（那是独立全屏窗口模式）。

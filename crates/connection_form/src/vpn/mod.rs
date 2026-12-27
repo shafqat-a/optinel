@@ -19,6 +19,8 @@ pub use changes::{end_sessions, has_sessions, matches_tab};
 mod editor;
 mod field;
 mod launch;
+mod reopen;
+pub use reopen::{latest_connection, validate_selection};
 pub use editor::open_editor;
 pub use field::{RouteField, route_label};
 pub use launch::{connect_profile, launch};
@@ -47,7 +49,13 @@ pub fn tab_route(route: Route) -> one_core::tab_container::TabRoute {
 
 /// End just the transport for this connection, including its attached tools.
 pub fn end_session_for(connection: &StoredConnection) {
-    if let Some(ticket) = connection.network_route().ok().and_then(Route::ticket) {
+    if let Ok(route) = connection.network_route() {
+        end_route(route);
+    }
+}
+
+pub fn end_route(route: Route) {
+    if let Some(ticket) = route.ticket() {
         optinel_vpn::stop_session(ticket);
     }
 }

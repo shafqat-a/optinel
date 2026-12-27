@@ -32,6 +32,21 @@ impl TabRoute {
         self.route.ticket()
     }
 
+    pub fn window_title(&self, title: &str) -> String {
+        if self.kind.is_empty() {
+            title.to_owned()
+        } else {
+            format!("{title} · {}", self.name)
+        }
+    }
+
+    pub fn blocked_reason(&self) -> Option<String> {
+        match self.route.session_state() {
+            Some(State::Blocked(reason)) => Some(reason),
+            _ => None,
+        }
+    }
+
     pub fn pane_title(&self, pane: u64, title: SharedString) -> SharedString {
         match self.phase() {
             Some(state) => label::pane(pane, &title, &self.name, state).into(),

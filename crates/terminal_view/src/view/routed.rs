@@ -4,31 +4,7 @@ use super::*;
 use connection_form::vpn;
 use one_core::storage::NetworkRoute;
 
-pub(super) fn latest_connection(id: i64, cx: &App) -> anyhow::Result<Option<StoredConnection>> {
-    let storage = cx
-        .try_global::<GlobalStorageState>()
-        .ok_or_else(|| anyhow::anyhow!("Global storage is unavailable"))?;
-    let repository = storage
-        .storage
-        .get::<ConnectionRepository>()
-        .ok_or_else(|| anyhow::anyhow!("ConnectionRepository not found"))?;
-    repository.get(id)
-}
-
-fn still_current(selected: &StoredConnection, cx: &App) -> anyhow::Result<()> {
-    let route = selected.network_route()?;
-    anyhow::ensure!(route.ticket().is_some(), "A new VPN session is required.");
-    if let Some(id) = selected.id {
-        let current = latest_connection(id, cx)?
-            .ok_or_else(|| anyhow::anyhow!("The saved connection was removed."))?;
-        route.for_reopen(current.network_route()?)?;
-        anyhow::ensure!(
-            current.vpn_target()? == selected.vpn_target()?,
-            "The connection destination changed. Reopen the connection."
-        );
-    }
-    Ok(())
-}
+pub(super) use connection_form::vpn::latest_connection;
 
 impl SshReconnectSource {
     pub(super) fn request_vpn(
@@ -45,7 +21,7 @@ impl SshReconnectSource {
             move |selected: StoredConnection, w: &mut Window, cx: &mut App| {
                 let mut next = source.clone();
                 next.connection = selected;
-                if let Err(e) = still_current(&next.connection, cx) {
+                if let Err(e) = vpn::validate_selection(&next.connection, cx) {
                     w.push_notification(Notification::error(e.to_string()), cx);
                 } else if open(next.clone(), w, cx) {
                     return;

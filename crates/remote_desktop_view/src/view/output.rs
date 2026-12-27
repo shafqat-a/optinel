@@ -8,7 +8,7 @@ impl RemoteDesktopView {
         if !self.presentation_initialization.allows_canvas_runtime() {
             return;
         }
-        if self.input_tx.is_some() {
+        if self.input_tx.is_some() || self.waiting_for_vpn() {
             return;
         }
         let started_at = Instant::now();
@@ -56,6 +56,32 @@ impl RemoteDesktopView {
         self.connected = false;
         self.failure_detail = None;
         self.status = SharedString::from(t!("RemoteDesktop.status_connecting").to_string());
+    }
+
+    pub(super) fn replace_vpn_runtime(
+        &mut self,
+        options: RemoteDesktopConnectionOptions,
+        cx: &mut Context<Self>,
+    ) {
+        // The previous helper, textures and clipboard belong to a different
+        // server even when both desktops use the same address.
+        if self.input_tx.is_some() {
+            close_runtime_once(&mut self.input_tx);
+            self.output_rx.take();
+            self._output_ready_task.take();
+            self.reset_session_state(None, SessionResetReason::Terminated, cx);
+        }
+        self._initial_layout_task.take();
+        self.initial_size = resize::InitialSize::default();
+        self.last_clipboard_text = None;
+        self.last_clipboard_files = None;
+        self.last_clipboard_sync_at = None;
+        self.last_clipboard_unavailable_at = None;
+        self.last_clipboard_files_installed_at = None;
+        self.startup_started_at = Instant::now();
+        self.failure_detail = None;
+        self.status = SharedString::from(t!("RemoteDesktop.status_connecting").to_string());
+        self.options = options;
     }
 
     fn start_presentation_worker(&mut self, cx: &mut Context<Self>) {
@@ -652,6 +678,9 @@ impl RemoteDesktopView {
         let Some(size) = resize::resize_dimensions(bounds, display_scale_factor) else {
             return;
         };
+        if self.waiting_for_vpn() {
+            return;
+        }
         if self.input_tx.is_none() && self.options.protocol == RemoteDesktopProtocol::Rdp {
             let observed_at = Instant::now();
             if let Some(generation) =

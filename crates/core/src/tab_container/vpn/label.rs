@@ -51,14 +51,19 @@ pub(super) fn pane(number: u64, title: &str, profile: &str, state: Phase) -> Str
 }
 
 pub(super) fn detail(name: &str, kind: &str, pinned: bool) -> String {
+    if kind.is_empty() {
+        return if pinned {
+            "Required VPN"
+        } else {
+            "VPN · Ask every time"
+        }
+        .to_owned();
+    }
     let policy = if pinned {
         "Required VPN"
     } else {
         "Selected for this session"
     };
-    if kind.is_empty() {
-        return format!("{name}\n{policy}");
-    }
     format!("VPN · {name}\n{kind} · {policy}")
 }
 
@@ -104,6 +109,11 @@ mod tests {
     }
 
     #[test]
+    fn restored_tab_shows_the_rule_until_a_profile_is_chosen() {
+        assert_eq!(detail("VPN", "", false), "VPN · Ask every time");
+    }
+
+    #[test]
     fn held_tooltip_cannot_claim_a_disconnected_vpn_is_connected() {
         let original = detail("Client East", "WireGuard", false);
         assert_eq!(
@@ -115,7 +125,7 @@ mod tests {
             detail("Office", "L2TP/IPsec", true),
             "VPN · Office\nL2TP/IPsec · Required VPN"
         );
-        assert_eq!(detail("VPN", "", true), "VPN\nRequired VPN");
+        assert_eq!(detail("VPN", "", true), "Required VPN");
     }
 
     #[test]

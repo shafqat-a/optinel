@@ -34,6 +34,10 @@ In **VPNs → Remote connections**, the tab and pane numbers identify sessions e
 
 To reconnect a disconnected SSH terminal, press **Enter**. **Duplicate Tab** and **Split Right** also start independent sessions. With **Ask every time** you can choose a different VPN. With **Require VPN** the same profile is required. Canceling the picker leaves the original session alone. If the saved route has changed, reopen the connection from the library.
 
+Fullscreen RDP windows include the selected VPN in the window title so you can tell two sessions to the same address apart.
+
+When you restart Optinel, restored RDP tabs that use a VPN wait for a new VPN session. Select **Reconnect** in the tab. With **Ask every time**, pick a VPN again. With **Require VPN**, Optinel uses the required profile. Canceling keeps the tab disconnected. Other tabs keep their own routes.
+
 The same private IP can lead to different servers on different VPNs. Optinel checks SSH host keys separately for each VPN. Verify the fingerprint for the server on the selected network. When you reconnect through another VPN, the attached SFTP panel clears the previous file list and loads the new server’s files. A separate file server you selected manually keeps its own connection.
 
 ## If a tunnel drops

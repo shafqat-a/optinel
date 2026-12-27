@@ -136,7 +136,13 @@ impl ShellExtras for ShellExtrasImpl {
             RemoteProtocol::Vnc => one_core::storage::RemoteDesktopProtocol::Vnc,
         };
         let options = remote_desktop::RemoteDesktopConnectionOptions::from_storage_params(params);
-        crate::remote_desktop_window::open_remote_desktop_fullscreen_window(options, title, cx);
+        let config = remote_desktop_view::RemoteDesktopViewConfig {
+            connection: connection.clone(),
+            options,
+            title,
+            tab_index: None,
+        };
+        crate::remote_desktop_window::open_remote_desktop_fullscreen_window(config, cx);
         true
     }
 
