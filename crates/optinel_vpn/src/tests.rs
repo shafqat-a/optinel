@@ -129,6 +129,47 @@ fn ended_sessions_do_not_become_blocked_on_later_disconnect() {
 }
 
 #[test]
+fn login_after_host_key_probe_wakes_the_idle_vpn_monitor() {
+    let vpn = example();
+    let route = authorize(Route::Ask, &vpn, Some(19661), "SSH", "10.20.0.12", 22).unwrap();
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    let tx = std::sync::Arc::new(tx);
+    route.watch(&tx).unwrap();
+    rx.try_recv().expect("start monitoring");
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let open = || {
+        route
+            .register(std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap())
+            .unwrap()
+    };
+    let probe = open();
+    drop(probe);
+    assert_eq!(route.session_state(), Some(State::Ended));
+    // The host-key dialog can outlast the manager's idle timeout. The
+    // dashboard no longer lists the probe, so a fresh wakeup is necessary.
+    assert!(
+        !sessions()
+            .iter()
+            .any(|s| s.ticket == route.ticket().unwrap())
+    );
+    while rx.try_recv().is_ok() {}
+    let login = open();
+    rx.try_recv()
+        .expect("resume monitoring after the host-key prompt");
+    let shared = open();
+    assert!(
+        rx.try_recv().is_err(),
+        "attached tools should not cause extra polls"
+    );
+    reconcile(vpn.profile, None);
+    assert!(matches!(route.session_state(), Some(State::Blocked(_))));
+    drop((login, shared));
+    stop_session(route.ticket().unwrap());
+    assert!(route.watch(&tx).is_err());
+    assert!(rx.try_recv().is_err());
+}
+
+#[test]
 fn retry_clears_only_the_previous_failure_for_the_same_connection() {
     let tunnel = example();
     let attempt =
@@ -146,4 +187,61 @@ fn retry_clears_only_the_previous_failure_for_the_same_connection() {
             .any(|s| s.connection == Some(19003) && matches!(s.state, State::Blocked(_)))
     );
     stop_session(retry.ticket().unwrap());
+}
+
+#[test]
+fn a_tab_observes_only_the_exact_ticket_and_never_revives_it() {
+    let left = example();
+    let right = example();
+    let connect =
+        |t: &Tunnel| authorize(Route::Ask, t, Some(19660), "Office", "10.20.0.12", 22).unwrap();
+    let a = connect(&left);
+    let b = connect(&right);
+    assert_eq!(Route::System.session_state(), None);
+    assert_eq!(Route::Require(left.profile).session_state(), None);
+    assert_eq!(a.session_state(), Some(State::Starting));
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let open = |r: Route| {
+        r.register(std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap())
+            .unwrap()
+    };
+    let first = open(a);
+    let second = open(b);
+    assert_eq!(a.session_state(), Some(State::Connected));
+    reconcile(left.profile, None);
+    assert!(matches!(a.session_state(), Some(State::Blocked(_))));
+    assert_eq!(b.session_state(), Some(State::Connected));
+    drop(first);
+    assert!(matches!(a.session_state(), Some(State::Blocked(_))));
+    let retry = connect(&left);
+    assert_eq!(a.session_state(), None);
+    assert_eq!(retry.session_state(), Some(State::Starting));
+    assert_eq!(b.session_state(), Some(State::Connected));
+    drop(second);
+    assert_eq!(b.session_state(), Some(State::Ended));
+    stop_session(retry.ticket().unwrap());
+    assert_eq!(retry.session_state(), None);
+    stop_session(b.ticket().unwrap());
+}
+
+#[test]
+fn reopening_a_session_needs_fresh_consent_under_the_original_rule() {
+    let a = Uuid::new_v4();
+    let b = Uuid::new_v4();
+    let ask = Route::Ask.select(a, Uuid::new_v4()).unwrap();
+    let pinned = Route::Require(a).select(a, Uuid::new_v4()).unwrap();
+    assert_eq!(ask.for_reopen(ask).unwrap(), Route::Ask);
+    assert_eq!(ask.for_reopen(Route::Ask).unwrap(), Route::Ask);
+    assert_eq!(
+        pinned.for_reopen(Route::Require(a)).unwrap(),
+        Route::Require(a)
+    );
+    assert_eq!(
+        Route::System.for_reopen(Route::System).unwrap(),
+        Route::System
+    );
+    for next in [Route::System, Route::Ask, Route::Require(b)] {
+        assert!(pinned.for_reopen(next).is_err());
+    }
+    assert!(ask.for_reopen(Route::System).is_err());
 }

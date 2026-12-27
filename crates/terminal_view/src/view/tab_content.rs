@@ -154,6 +154,10 @@ impl Focusable for TerminalView {
 impl EventEmitter<TabContentEvent> for TerminalView {}
 
 impl TabContent for TerminalView {
+    fn tab_route(&self, _cx: &App) -> Option<one_core::tab_container::TabRoute> {
+        self.tab_route.clone()
+    }
+
     fn content_key(&self) -> &'static str {
         "Terminal"
     }
@@ -250,6 +254,17 @@ impl TabContent for TerminalView {
             return None;
         }
         let source = self.duplicate_source_snapshot(cx)?;
+        let owner = cx.weak_entity();
+        if source.request_vpn_copy(window, cx, move |approved, w, cx| {
+            owner
+                .update(cx, |_, cx| {
+                    let copy = cx.new(|cx| Self::new_from_duplicate_source(approved, None, w, cx));
+                    cx.emit(TabContentEvent::DuplicateReady(Arc::new(copy)));
+                })
+                .is_ok()
+        }) {
+            return None;
+        }
         let profile_title = self.local_profile_title();
         let duplicate =
             cx.new(|cx| Self::new_from_duplicate_source(source, profile_title, window, cx));

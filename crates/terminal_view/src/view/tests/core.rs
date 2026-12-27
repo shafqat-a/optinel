@@ -294,8 +294,7 @@ fn duplicate_source_for_ssh_terminal_prefers_current_working_dir() {
     assert!(sync_path_with_terminal);
 }
 
-#[test]
-fn ssh_reconnect_resolves_latest_saved_connection_by_id() {
+fn saved_reconnect_example() -> (StoredConnection, StoredConnection) {
     let mut original = StoredConnection::new_ssh(
         "ssh".to_string(),
         SshParams {
@@ -379,6 +378,65 @@ fn ssh_reconnect_resolves_latest_saved_connection_by_id() {
         proxy_command: None,
     })
     .expect("SSH params should serialize");
+    (original, latest)
+}
+
+#[test]
+fn ssh_reconnect_requires_a_fresh_vpn_ticket_and_the_same_rule() {
+    use one_core::storage::NetworkRoute as Route;
+    use uuid::Uuid;
+
+    let (original, latest) = saved_reconnect_example();
+    let profile = Uuid::new_v4();
+    let active = Route::Session {
+        required: Some(profile),
+        ticket: Uuid::new_v4(),
+    };
+    let source = TerminalDuplicateSource::Ssh {
+        connection: original.with_network_route(active).unwrap(),
+        working_dir: Some("/srv/app".into()),
+        sync_path_with_terminal: true,
+    };
+    let reload = |rule| {
+        resolve_ssh_reconnect_source(&source, |_| Ok(Some(latest.with_network_route(rule)?)))
+    };
+    let updated = reload(Route::Require(profile)).unwrap().unwrap();
+    assert_eq!(
+        updated.connection.network_route().unwrap(),
+        Route::Require(profile)
+    );
+    assert_eq!(
+        updated.connection.to_ssh_params().unwrap().host,
+        "good.example"
+    );
+    assert!(reload(Route::Ask).is_err());
+    assert!(reload(Route::System).is_err());
+    assert!(reload(Route::Require(Uuid::new_v4())).is_err());
+}
+
+#[test]
+fn ssh_reconnect_temporary_session_asks_again_without_loading_the_store() {
+    use one_core::storage::NetworkRoute as Route;
+    let (mut original, _) = saved_reconnect_example();
+    original.id = None;
+    let ticket = Route::Session {
+        required: None,
+        ticket: uuid::Uuid::new_v4(),
+    };
+    let source = TerminalDuplicateSource::Ssh {
+        connection: original.with_network_route(ticket).unwrap(),
+        working_dir: None,
+        sync_path_with_terminal: true,
+    };
+    let next = resolve_ssh_reconnect_source(&source, |_| panic!("no saved id"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(next.connection.network_route().unwrap(), Route::Ask);
+}
+
+#[test]
+fn ssh_reconnect_resolves_latest_saved_connection_by_id() {
+    let (original, latest) = saved_reconnect_example();
     let source = TerminalDuplicateSource::Ssh {
         connection: original,
         working_dir: Some("/srv/app".to_string()),

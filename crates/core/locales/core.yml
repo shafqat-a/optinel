@@ -32,13 +32,13 @@ TabSwitcher:
     zh-CN: 显示全部标签页
     zh-HK: 顯示全部標籤頁
   search:
-    en: Search tabs
-    zh-CN: 搜索标签页
-    zh-HK: 搜尋標籤頁
+    en: Search tabs or VPNs
+    zh-CN: 搜索标签页或 VPN
+    zh-HK: 搜尋標籤頁或 VPN
   search_or_connect:
-    en: Search tabs by title, or enter ssh -p 2222 user@host to quickly connect to a server
-    zh-CN: 输入标题搜索标签页，或输入 ssh -p 2222 user@host 快速连接服务器
-    zh-HK: 輸入標題搜尋標籤頁，或輸入 ssh -p 2222 user@host 快速連線至伺服器
+    en: Search tabs or VPNs, or enter ssh -p 2222 user@host
+    zh-CN: 搜索标签页或 VPN，或输入 ssh -p 2222 user@host
+    zh-HK: 搜尋標籤頁或 VPN，或輸入 ssh -p 2222 user@host
 
 BackgroundTasks:
   title:

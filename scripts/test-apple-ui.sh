@@ -81,7 +81,9 @@ case ${binary##*/} in
         filters=(remote_desktop_form::)
         ;;
     terminal_view-*)
-        filters=(terminal_settings_reads_font_family terminal_font_size_is_independent_of_interface_zoom)
+        filters=(workspace:: view::tests::capabilities:: view::tests::core::
+            sidebar::file_manager_panel::tests:: sidebar::server_monitor_panel::tests::
+            terminal_settings_reads_font_family terminal_font_size_is_independent_of_interface_zoom)
         ;;
     db_view-*)
         filters=(database_view_plugin::tests connection_form_window::tests database_toolbar::tests database_tab::tests sql_editor_render_uses_cached_font

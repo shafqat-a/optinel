@@ -14,7 +14,7 @@ use gpui_component::{
 };
 use one_assets::IconName;
 use one_core::settings::AppSettings;
-use one_core::tab_container::DragTab;
+use one_core::tab_container::{DragTab, TabContent as _};
 use rust_i18n::t;
 
 use super::{TerminalPaneId, TerminalWorkspace};
@@ -112,9 +112,17 @@ impl TerminalWorkspace {
         pane_id: TerminalPaneId,
         title: SharedString,
         drag_source: Option<Arc<dyn one_core::tab_container::ExternalTabDragSource>>,
-        _cx: &mut Context<Self>,
+        cx: &mut Context<Self>,
     ) -> AnyElement {
         let drag_title = title.clone();
+        let title = match self
+            .panes
+            .get(&pane_id)
+            .and_then(|p| p.read(cx).tab_route(cx))
+        {
+            Some(route) => route.pane_title(pane_id.value(), title),
+            None => title,
+        };
         let tooltip_title = title.clone();
         div()
             .id(("terminal-pane-drag-title", pane_id.value()))

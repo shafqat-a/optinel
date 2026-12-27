@@ -261,23 +261,15 @@ impl TerminalView {
         self.line_height_scale
     }
 
-    pub fn reconnect(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+    pub fn reconnect(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if !self.accepts_live_terminal_input(cx) {
             return;
         }
         let Some(duplicate_source) = self.duplicate_source.as_ref() else {
             return;
         };
-        let reconnect_source = resolve_ssh_reconnect_source(duplicate_source, |connection_id| {
-            let storage = cx
-                .try_global::<GlobalStorageState>()
-                .ok_or_else(|| anyhow::anyhow!("Global storage is unavailable"))?;
-            let repository = storage
-                .storage
-                .get::<ConnectionRepository>()
-                .ok_or_else(|| anyhow::anyhow!("ConnectionRepository not found"))?;
-            repository.get(connection_id)
-        });
+        let reconnect_source =
+            resolve_ssh_reconnect_source(duplicate_source, |id| routed::latest_connection(id, cx));
         let reconnect_source = match reconnect_source {
             Ok(source) => source,
             Err(error) => {
@@ -296,6 +288,31 @@ impl TerminalView {
                 return;
             }
         };
+        if let Some(source) = &reconnect_source {
+            let this = cx.weak_entity();
+            let generation = self.terminal.read(cx).connection_generation();
+            if source.request_vpn(window, cx, move |selected, _, cx| {
+                this.update(cx, |view, cx| {
+                    if !view.accepts_live_terminal_input(cx)
+                        || view.terminal.read(cx).connection_generation() != generation
+                    {
+                        return false;
+                    }
+                    view.reconnect_with_source(Some(selected), cx)
+                })
+                .unwrap_or(false)
+            }) {
+                return;
+            }
+        }
+        self.reconnect_with_source(reconnect_source, cx);
+    }
+
+    fn reconnect_with_source(
+        &mut self,
+        reconnect_source: Option<SshReconnectSource>,
+        cx: &mut Context<Self>,
+    ) -> bool {
         if let Some(source) = reconnect_source {
             let runtime_connection =
                 match connection_form::credential::resolve_connection_for_runtime(
@@ -316,7 +333,7 @@ impl TerminalView {
                             ),
                             cx,
                         );
-                        return;
+                        return false;
                     }
                 };
             let apply_result = self.terminal.update(cx, |terminal, _cx| {
@@ -339,8 +356,9 @@ impl TerminalView {
                     ),
                     cx,
                 );
-                return;
+                return false;
             }
+            self.replace_route(&source.connection, cx);
             self.duplicate_source = Some(TerminalDuplicateSource::Ssh {
                 connection: source.connection,
                 working_dir: source.working_dir,
@@ -358,9 +376,16 @@ impl TerminalView {
             .update(cx, |terminal, cx| terminal.reconnect(cx));
         self.focus_terminal_after_connect = reconnect_started;
         if !reconnect_started {
-            return;
+            return false;
         }
 
+        if self.tab_route.as_ref().and_then(|r| r.ticket()).is_none() {
+            self.refresh_tools_after_reconnect(working_dir, cx);
+        }
+        true
+    }
+
+    fn refresh_tools_after_reconnect(&self, working_dir: Option<String>, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             loop {
                 let state = match this.update(cx, |this, cx| {

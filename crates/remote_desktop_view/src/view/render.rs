@@ -236,6 +236,10 @@ impl Focusable for RemoteDesktopView {
 impl EventEmitter<TabContentEvent> for RemoteDesktopView {}
 
 impl TabContent for RemoteDesktopView {
+    fn tab_route(&self, _cx: &App) -> Option<one_core::tab_container::TabRoute> {
+        Some(self.tab_route.clone())
+    }
+
     fn content_key(&self) -> &'static str {
         "RemoteDesktop"
     }

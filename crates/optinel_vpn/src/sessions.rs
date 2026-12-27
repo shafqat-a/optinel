@@ -3,7 +3,7 @@ use ipnet::IpNet;
 use std::{
     collections::HashMap,
     net::{IpAddr, Shutdown, TcpStream},
-    sync::{LazyLock, Mutex, MutexGuard},
+    sync::{Arc, LazyLock, Mutex, MutexGuard, Weak, mpsc::SyncSender},
     time::{Duration, Instant},
 };
 use uuid::Uuid;
@@ -54,6 +54,7 @@ struct Grant {
     host: String,
     port: u16,
     sockets: HashMap<Uuid, TcpStream>,
+    monitor: Weak<SyncSender<()>>,
     updated: Instant,
 }
 
@@ -141,6 +142,7 @@ pub fn authorize(
             host: normalize(host),
             port,
             sockets: HashMap::new(),
+            monitor: Weak::new(),
             updated: Instant::now(),
         },
     );
@@ -180,6 +182,18 @@ pub fn reconcile(profile: Uuid, observed: Option<&Tunnel>) {
 }
 
 impl Route {
+    /// Read the state of this exact transport. A replacement session for the
+    /// same connection or profile must never light up an old tab.
+    pub fn session_state(self) -> Option<State> {
+        let ticket = self.ticket()?;
+        let map = grants();
+        let grant = map.get(&ticket)?;
+        if grant.session.state == State::Starting && !grant.valid() {
+            return Some(State::Ended);
+        }
+        Some(grant.session.state.clone())
+    }
+
     pub fn context(self) -> Option<Uuid> {
         self.required()
             .or_else(|| grants().get(&self.ticket()?).map(|g| g.tunnel.profile))
@@ -211,6 +225,16 @@ impl Route {
         }
     }
 
+    pub(crate) fn watch(self, wake: &Arc<SyncSender<()>>) -> Result<()> {
+        let mut map = grants();
+        let Some(grant) = self.ticket().and_then(|ticket| map.get_mut(&ticket)) else {
+            bail!("VPN session expired. Reopen this connection.");
+        };
+        grant.monitor = Arc::downgrade(wake);
+        let _ = wake.try_send(());
+        Ok(())
+    }
+
     pub(crate) fn register(self, socket: TcpStream) -> Result<Guard> {
         let ticket = self
             .ticket()
@@ -219,6 +243,13 @@ impl Route {
         let Some(grant) = map.get_mut(&ticket).filter(|g| g.valid()) else {
             bail!("VPN session was stopped while connecting.");
         };
+        // SSH can close its probe while waiting for host-key approval. The
+        // manager may have gone idle before the real login reuses this ticket.
+        if grant.session.state == State::Ended
+            && let Some(monitor) = grant.monitor.upgrade()
+        {
+            let _ = monitor.try_send(());
+        }
         let id = Uuid::new_v4();
         grant.sockets.insert(id, socket);
         grant.session.state = State::Connected;

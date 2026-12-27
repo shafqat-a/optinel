@@ -36,6 +36,22 @@ pub fn manager() -> &'static Manager {
     })
 }
 
+/// Resolve the selected name once, outside of the tab bar's render path.
+pub fn tab_route(route: Route) -> one_core::tab_container::TabRoute {
+    use one_core::tab_container::TabRoute;
+    let Some(profile) = route.context() else {
+        return TabRoute::new(route, None);
+    };
+    TabRoute::new(route, manager().snapshot().find(profile))
+}
+
+/// End just the transport for this connection, including its attached tools.
+pub fn end_session_for(connection: &StoredConnection) {
+    if let Some(ticket) = connection.network_route().ok().and_then(Route::ticket) {
+        optinel_vpn::stop_session(ticket);
+    }
+}
+
 pub fn status_label(state: &Status) -> &'static str {
     match state {
         Status::Checking => "Checking…",

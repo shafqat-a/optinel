@@ -21,6 +21,38 @@ impl Focusable for TerminalWorkspace {
 }
 
 impl TabContent for TerminalWorkspace {
+    fn tab_route(&self, cx: &App) -> Option<one_core::tab_container::TabRoute> {
+        self.active_pane().read(cx).tab_route(cx)
+    }
+
+    fn vpn_sessions(&self, cx: &App) -> Vec<(one_core::tab_container::TabRoute, Option<u64>)> {
+        self.panes
+            .iter()
+            .filter_map(|(id, pane)| {
+                let route = pane.read(cx).tab_route(cx)?;
+                route.ticket()?;
+                Some((route, (self.panes.len() > 1).then_some(id.value())))
+            })
+            .collect()
+    }
+
+    fn focus_vpn_session(
+        &mut self,
+        ticket: uuid::Uuid,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let selected = self
+            .panes
+            .values()
+            .find(|pane| pane.read(cx).tab_route(cx).and_then(|r| r.ticket()) == Some(ticket))
+            .cloned();
+        if let Some(pane) = selected {
+            self.activate_entity(pane.clone(), cx);
+            window.focus(&pane.read(cx).focus_handle(cx), cx);
+        }
+    }
+
     fn content_key(&self) -> &'static str {
         "Terminal"
     }
@@ -83,6 +115,23 @@ impl TabContent for TerminalWorkspace {
             return None;
         }
         let source = self.active_pane().read(cx).duplicate_source_snapshot(cx)?;
+        let owner = cx.weak_entity();
+        if source.request_vpn_copy(window, cx, move |approved, w, cx| {
+            owner
+                .update(cx, |_, cx| {
+                    let copy = cx.new(|cx| {
+                        let pane = cx.new(|cx| {
+                            TerminalView::new_from_duplicate_source(approved, None, w, cx)
+                                .with_workspace_pane()
+                        });
+                        Self::from_pane(pane, w, cx)
+                    });
+                    cx.emit(TabContentEvent::DuplicateReady(Arc::new(copy)));
+                })
+                .is_ok()
+        }) {
+            return None;
+        }
         let profile_title = self.active_pane().read(cx).local_profile_title();
         let duplicate = cx.new(|cx| {
             let main = cx.new(|cx| {

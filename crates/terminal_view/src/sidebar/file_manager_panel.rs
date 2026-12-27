@@ -1693,6 +1693,7 @@ pub struct FileManagerPanel {
     /// 面板切到其他目标时会新建独立会话；靠指针身份区分"切走时该断开的自有
     /// 会话"与"绝不能动的终端共享会话"（终端、SFTP、监控面板共用同一条）。
     terminal_session_manager: Arc<SshSessionManager>,
+    awaiting_vpn_manager: bool,
     /// 终端主题配色，用于嵌入侧边栏时保持和终端一致
     colors: TerminalColors,
     /// 宿主工具面板当前所在位置
@@ -1843,6 +1844,7 @@ impl FileManagerPanel {
             reported_host_tracker: ReportedHostTracker::default(),
             terminal_connection_id,
             terminal_session_manager,
+            awaiting_vpn_manager: false,
             colors,
             frame_placement: SidebarPlacement::Right,
             window_handle: window.window_handle(),
@@ -2049,6 +2051,11 @@ impl FileManagerPanel {
     }
 
     pub fn connect(&mut self, cx: &mut Context<Self>) {
+        if self.awaiting_vpn_manager {
+            self.connection_state = ConnectionState::Connecting;
+            cx.notify();
+            return;
+        }
         if self.connection_state == ConnectionState::Connecting {
             return;
         }
@@ -2325,6 +2332,76 @@ impl FileManagerPanel {
         }
     }
 
+    fn reset_target(&mut self, next_state: ConnectionState) {
+        // 换了机器：旧目标的目录状态、跟随基线与待用初始目录全部作废。
+        self.reported_host_tracker = ReportedHostTracker::default();
+        // 注意不能走 `reset_connection_for_retry(None)`：那个 helper 在 working_dir 为
+        // `None` 时会回退到**当前**路径（`build_retry_reset_plan` 的
+        // `or_else(|| Some(current_path))`），等于把上一台机器的目录当成新目标的
+        // 起点，必然读目录失败。这里改用新目标自己配置的 SFTP 初始目录，没配置
+        // 就交给服务器登录目录（`connect()` 里的 `realpath(".")`）。
+        self.apply_retry_reset_plan(RetryResetPlan {
+            next_state,
+            initial_working_dir: sftp_transfer::sftp_initial_directory_of(&self.stored_connection),
+            clear_listing: true,
+        });
+        // 目录历史同样属于上一台机器，全部丢弃；连接成功后由 `connect()` 落到真实路径。
+        self.current_path = "/".to_string();
+        self.history = vec!["/".to_string()];
+        self.history_index = 0;
+    }
+
+    pub(super) fn reconnect_vpn_files(
+        &mut self,
+        manager: Arc<SshSessionManager>,
+        cx: &mut Context<Self>,
+    ) {
+        let requested = self.awaiting_vpn_manager && self.connection_state != ConnectionState::Idle;
+        if self.bind_vpn_session(manager) && requested {
+            self.connection_state = ConnectionState::Idle;
+            self.connect(cx);
+        }
+    }
+
+    fn follows_terminal(&self) -> bool {
+        self.ftp_config.is_none()
+            && Arc::ptr_eq(&self.session_manager, &self.terminal_session_manager)
+    }
+
+    pub(super) fn update_vpn_connection(
+        &mut self,
+        connection: &StoredConnection,
+        cx: &mut Context<Self>,
+    ) {
+        if !self.follows_terminal() {
+            return;
+        }
+        self.stored_connection = connection.clone();
+        self.awaiting_vpn_manager = true;
+        let idle = self.connection_state == ConnectionState::Idle
+            && self.sftp_client.is_none()
+            && self.items.is_empty();
+        // The same address may now refer to a different server. Discard
+        // previous listings and in-flight work before the new login starts.
+        self.reset_target(if idle {
+            ConnectionState::Idle
+        } else {
+            ConnectionState::Connecting
+        });
+        cx.notify();
+    }
+
+    pub(super) fn bind_vpn_session(&mut self, manager: Arc<SshSessionManager>) -> bool {
+        let shared = self.follows_terminal();
+        self.awaiting_vpn_manager = false;
+        self.terminal_session_manager = manager.clone();
+        // A separate file server and its transfers stay on their own session.
+        if shared {
+            self.session_manager = manager;
+        }
+        shared
+    }
+
     pub fn reconnect_with_working_dir(
         &mut self,
         working_dir: Option<String>,
@@ -2498,6 +2575,7 @@ impl FileManagerPanel {
         let previous_manager = self.session_manager.clone();
 
         self.stored_connection = connection;
+        self.awaiting_vpn_manager = false;
         self.session_manager = session_manager;
         self.ftp_config = ftp_config;
         self.favorite_connection_id = self.stored_connection.id;
@@ -2510,22 +2588,7 @@ impl FileManagerPanel {
                     .update(cx, |executor, _| executor.allocate_runtime_connection())
             });
 
-        // 换了机器：旧目标的目录状态、跟随基线与待用初始目录全部作废。
-        self.reported_host_tracker = ReportedHostTracker::default();
-        // 注意不能走 `reset_connection_for_retry(None)`：那个 helper 在 working_dir 为
-        // `None` 时会回退到**当前**路径（`build_retry_reset_plan` 的
-        // `or_else(|| Some(current_path))`），等于把上一台机器的目录当成新目标的
-        // 起点，必然读目录失败。这里改用新目标自己配置的 SFTP 初始目录，没配置
-        // 就交给服务器登录目录（`connect()` 里的 `realpath(".")`）。
-        self.apply_retry_reset_plan(RetryResetPlan {
-            next_state: ConnectionState::Idle,
-            initial_working_dir: sftp_transfer::sftp_initial_directory_of(&self.stored_connection),
-            clear_listing: true,
-        });
-        // 目录历史同样属于上一台机器，全部丢弃；连接成功后由 `connect()` 落到真实路径。
-        self.current_path = "/".to_string();
-        self.history = vec!["/".to_string()];
-        self.history_index = 0;
+        self.reset_target(ConnectionState::Idle);
         self.connect(cx);
 
         if previous_is_own_session {
@@ -7845,6 +7908,39 @@ mod tests {
                 panel.upload_connection_source(),
                 SftpUploadConnection::Ftp(_)
             ));
+        });
+    }
+
+    #[gpui::test]
+    fn vpn_reconnect_updates_shared_sftp_and_preserves_another_target(mut cx: &mut TestAppContext) {
+        let temp_dir = tempfile::TempDir::new().unwrap();
+        let (_provider, _executor, panel, _window) = file_manager_fixture(&mut cx, &temp_dir);
+        let next = test_session_manager();
+        let other = test_session_manager();
+        let last = test_session_manager();
+        panel.update(cx, |panel, cx| {
+            let connection = panel.stored_connection.clone();
+            let generation = panel.connection_generation;
+            panel.connection_state = super::ConnectionState::Connected;
+            panel.current_path = "/site-one".into();
+            panel.history = vec!["/site-one".into()];
+            panel.update_vpn_connection(&connection, cx);
+            assert!(panel.awaiting_vpn_manager);
+            assert_eq!(panel.current_path, "/");
+            assert_eq!(panel.history, vec!["/"]);
+            assert_ne!(panel.connection_generation, generation);
+            assert!(panel.bind_vpn_session(next.clone()));
+            assert!(!panel.awaiting_vpn_manager);
+            assert!(Arc::ptr_eq(&panel.session_manager, &next));
+            assert!(Arc::ptr_eq(&panel.terminal_session_manager, &next));
+            panel.session_manager = other.clone();
+            panel.current_path = "/separate-server".into();
+            panel.update_vpn_connection(&connection, cx);
+            assert_eq!(panel.current_path, "/separate-server");
+            assert!(!panel.awaiting_vpn_manager);
+            assert!(!panel.bind_vpn_session(last.clone()));
+            assert!(Arc::ptr_eq(&panel.session_manager, &other));
+            assert!(Arc::ptr_eq(&panel.terminal_session_manager, &last));
         });
     }
 

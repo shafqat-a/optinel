@@ -14,6 +14,8 @@ Optinel is a native desktop workspace for SSH, remote desktops, databases, termi
 
 Open the shield in the sidebar and select **New VPN**. In an SSH or RDP connection, set **Network route** to **Ask every time** to choose a VPN for each session. Select **Require VPN** to pin the connection to one profile. Existing entries keep **System routing** on upgrade.
 
+Each routed tab shows its VPN. Search tabs by VPN name, or use the arrow in **VPNs → Remote connections** to return to an exact tab or split pane. Reconnecting, duplicating or splitting an SSH terminal uses the saved rule and starts a separate session.
+
 On Linux, define a tunnel in Optinel, link a system VPN or select a connected Tailscale or ZeroTier network. OpenConnect profiles, including Fortinet SSL VPN, can prompt for a password, use Keychain or request desktop sign-in.
 
 In this isolated test, two RDP sessions reach the same private IP and port through different WireGuard tunnels. SSH uses a third. If a tunnel drops, only sessions using it are blocked. The [VPN guide](docs/vpn.md) covers Linux requirements, provider support and recovery.
@@ -30,6 +32,10 @@ In this isolated test, two RDP sessions reach the same private IP and port throu
 - **Desktop and teams** — native themes, English/简体中文/繁體中文, encrypted sync, shared connections, extension marketplace, and Markdown notes.
 
 Optinel is the complete build. The same workspace builds **Optinel Shell** (SSH, terminals, port forwarding, remote desktop) and **Optinel Data** (SQL, Redis, MongoDB, ER diagrams) as focused editions for narrower installs.
+
+## Export for Ubuntu
+
+Run `./scripts/export-linux.sh ~/Downloads/Optinel` on Ubuntu 26.04 amd64 to build the current commit. See [Ubuntu quick start](LINUX.md) for how to launch either build. The [export guide](APPLE-UI.md#export-for-ubuntu) covers prerequisites, the Debian installer, the portable app and source checksums.
 
 ## Run locally
 

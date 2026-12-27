@@ -29,6 +29,16 @@ impl Route {
         }
     }
 
+    /// A new transport always needs its own ticket. An open tab cannot be
+    /// silently moved onto a different saved rule by an edit or sync.
+    pub fn for_reopen(self, latest: Self) -> Result<Self> {
+        ensure!(
+            self.saved() == latest.saved(),
+            "The saved network route changed. Reopen this connection to use its new route."
+        );
+        Ok(latest.saved())
+    }
+
     pub fn required(self) -> Option<Uuid> {
         match self.saved() {
             Self::Require(id) => Some(id),

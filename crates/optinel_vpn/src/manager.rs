@@ -66,7 +66,7 @@ struct Inner {
     store: Store,
     cache: Mutex<Cache>,
     refresh: Mutex<()>,
-    wake: mpsc::SyncSender<()>,
+    wake: Arc<mpsc::SyncSender<()>>,
 }
 struct Cache {
     snapshot: Snapshot,
@@ -90,7 +90,7 @@ impl Manager {
         };
         let manager = Self(Arc::new(Inner {
             store,
-            wake: tx,
+            wake: Arc::new(tx),
             refresh: Mutex::new(()),
             cache: Mutex::new(Cache {
                 snapshot,
@@ -132,6 +132,21 @@ impl Manager {
             return Some(Duration::from_secs(1));
         }
         (cache.touched.elapsed() < Duration::from_secs(6)).then_some(Duration::from_secs(3))
+    }
+
+    /// Issue a ticket that keeps its monitor informed across SSH probes and login retries.
+    pub fn authorize(
+        &self,
+        rule: crate::Route,
+        tunnel: &Tunnel,
+        connection: Option<i64>,
+        name: &str,
+        host: &str,
+        port: u16,
+    ) -> Result<crate::Route> {
+        let route = crate::authorize(rule, tunnel, connection, name, host, port)?;
+        route.watch(&self.0.wake)?;
+        Ok(route)
     }
 
     pub fn request_refresh(&self) {

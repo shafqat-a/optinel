@@ -14,6 +14,8 @@ Optinel 使用 Rust 与 [GPUI](https://gpui.rs) 构建。可以在一个窗口�
 
 在左侧盾牌图标中选择 **New VPN** 即可定义或关联 VPN。在 SSH 或 RDP 的 **Network route** 中选择 **Ask every time**，每次打开会话时可选择不同的 VPN。选择 **Require VPN** 可将连接固定到指定 VPN。升级时，已有连接继续使用 **System routing**。
 
+使用 VPN 的标签页会显示 VPN 名称。可按 VPN 名称搜索，或点击 **VPNs → Remote connections** 中的箭头跳转到对应标签页或分屏。SSH 重连、复制标签页和分屏会按照保存的规则建立独立会话。
+
 在 Linux 上，可以在 Optinel 中定义隧道、关联系统 VPN，或选择已连接的 Tailscale 和 ZeroTier 网络。Fortinet SSL VPN 等 OpenConnect 配置支持连接时询问密码、使用钥匙串或通过桌面登录。
 
 下图是隔离测试环境中的三个会话。两个 RDP 会话通过不同的 WireGuard 隧道访问同一个 IP 和端口，SSH 使用第三条隧道。某条 VPN 断开时，仅使用该 VPN 的会话会被阻止。有关 Linux 依赖和各类型的支持情况，请参阅 [VPN 使用说明](docs/vpn.md)。
@@ -30,6 +32,10 @@ Optinel 使用 Rust 与 [GPUI](https://gpui.rs) 构建。可以在一个窗口�
 - **桌面与团队** —— 原生主题、English/简体中文/繁體中文、加密同步、共享连接、扩展市场与 Markdown 笔记。
 
 Optinel 是完整版本。同一份源码还会构建 **Optinel Shell**（SSH、终端、端口转发、远程桌面）和 **Optinel Data**（SQL、Redis、MongoDB、ER 图）两个范围更小的版本，适合只需要其中一部分能力的安装场景。
+
+## 导出 Ubuntu 安装包
+
+在 Ubuntu 26.04 amd64 上运行 `./scripts/export-linux.sh ~/Downloads/Optinel` 即可构建当前提交。启动方法请参阅 [Ubuntu 快速上手](LINUX.md)。详见[导出说明](APPLE-UI.md#export-for-ubuntu)，包括依赖、Debian 安装包、便携版和源码校验。
 
 ## 从源码运行
 

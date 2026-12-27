@@ -36,6 +36,28 @@ async fn probe(stream: &mut Stream, expected: u8) {
     assert_eq!(received, expected);
 }
 
+async fn check_copies(tunnel: &Tunnel, route: Route, original: &mut Stream) {
+    // Duplicate and split from the same saved SSH tab. Ending a copy must
+    // leave both the first transport and its route authorization usable.
+    let host = "server.test.invalid";
+    let rule = route.for_reopen(Route::Ask).unwrap();
+    assert!(connect(rule, host, 22).await.is_err());
+    let copy = authorize(rule, tunnel, Some(3), "Endpoint", host, 22).unwrap();
+    assert_ne!(copy.ticket(), route.ticket());
+    let mut second = connect(copy, host, 22).await.unwrap();
+    probe(&mut second, 3).await;
+    optinel_vpn::stop_session(copy.ticket().unwrap());
+    assert!(
+        timeout(Duration::from_secs(2), second.read_u8())
+            .await
+            .unwrap()
+            .is_err()
+    );
+    assert!(connect(copy, host, 22).await.is_err());
+    assert_eq!(route.session_state(), Some(State::Connected));
+    probe(original, 3).await;
+}
+
 #[tokio::test]
 #[ignore = "Run scripts/test-vpn-routing.sh inside an isolated network namespace"]
 async fn same_private_address_isolated_over_three_wireguard_tunnels() {
@@ -64,6 +86,8 @@ async fn same_private_address_isolated_over_three_wireguard_tunnels() {
         assert!(dns.contains(&"fd42::12".parse::<IpAddr>().unwrap()));
         open.push((tunnel, route, stream, six));
     }
+    let (third, third_route, original, _) = &mut open[2];
+    check_copies(third, *third_route, original).await;
     let root = std::env::var("OPTINEL_VPN_TEST").unwrap();
     std::fs::write(format!("{root}/actions"), "drop\n").unwrap();
     std::fs::read_to_string(format!("{root}/acks")).unwrap();

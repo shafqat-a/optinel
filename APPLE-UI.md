@@ -50,6 +50,28 @@ install -m 755 -s target/debug/optinel "$app/optinel.new"
 mv -Tf "$app/optinel.new" "$app/optinel"
 ```
 
+## Export for Ubuntu
+
+The local export targets Ubuntu 26.04 amd64. Install the desktop build prerequisites above and ensure `git`, Rust 1.97.0, `dpkg-dev` and `desktop-file-utils` are available. Allow space for a release build and a temporary copy of each archive.
+
+```bash
+cd ~/git/optinel
+git submodule update --init --recursive
+export CARGO_HOME="$HOME/.cache/optinel-apple/cargo"
+./scripts/export-linux.sh ~/Downloads/Optinel
+```
+
+The script packages the current commit and its recorded extensions revision. Uncommitted edits, local profiles and development configuration stay out of the source archive. It builds with a clean environment and three Cargo jobs by default. Use `CARGO_BUILD_JOBS=2` on a memory-constrained computer. To keep prior exports, choose a new output directory when rebuilding the same commit.
+
+| File | Use |
+| --- | --- |
+| `optinel_…_amd64.deb` | Open it in the Ubuntu package installer. The desktop launcher starts the installed app. |
+| `Optinel-…-linux-amd64-portable.tar.gz` | Extract it to a writable folder and launch `optinel`. Keep `optinel.portable` beside it to store the app data under `data/`. |
+| `Optinel-…-source.tar.gz` | Inspect or rebuild the matching source with the pinned extensions included. |
+| `Optinel-….sha256` | Run `sha256sum --check` with this file in the export directory to check all three artifacts. |
+
+The export checks both binaries, the launcher, licenses and guide before publishing files locally. The [VPN guide](docs/vpn.md) lists optional providers and required network tools. The installer leaves system VPN settings untouched. Remote desktops use a separately installed RDP provider. Both builds need a suitable graphics driver and the system libraries for the build machine's Ubuntu release.
+
 ## Verification
 
 The test script runs the relevant core, desktop, terminal and database tests on x86-64 Linux. It builds with Cargo and starts each test executable inside a private session with a temporary home directory, no network and a read-only checkout. This keeps the test settings and sample connections separate from your own. The tests enable GPUI’s accessibility tree in that session to check that a dialog has only one focus target. The script uses Bubblewrap, Xvfb, xauth and dbus-run-session.

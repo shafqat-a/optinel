@@ -4627,7 +4627,14 @@ impl Terminal {
                 event_tx,
                 resolved.keyboard_interactive_enabled,
             )?;
-            if let Some(session_manager) = &self.ssh_session_manager {
+            // Existing tools can still hold the previous manager until the
+            // replacement connects. Never give that manager the new ticket.
+            let routed = runtime_config
+                .ssh_config
+                .proxy
+                .as_ref()
+                .is_some_and(|p| p.proxy_type.vpn().is_some());
+            if let Some(session_manager) = self.ssh_session_manager.as_ref().filter(|_| !routed) {
                 session_manager.replace_config(runtime_config.ssh_config.clone());
             }
             self.ssh_config = Some(runtime_config);

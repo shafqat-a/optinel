@@ -18,6 +18,12 @@
 
 VPN 断开后，受影响的会话显示 **Blocked**。其他 VPN 上的会话继续运行。恢复后点击 **Reconnect**。关闭会话保留已连接的 VPN。
 
+标签页会显示当前 VPN 的名称。空间不足时，非活动标签页只显示盾牌图标，悬停即可查看详情。可以在 **Tabs** 中按 VPN 名称搜索。在 **Remote connections** 中，点击 **End session** 旁边的箭头，即可跳到对应的标签页或分屏。即使两个会话使用同一台主机和同一条 VPN，也可以根据编号区分。
+
+SSH 断开后按 **Enter** 重连。复制标签页或分屏时会建立独立会话。**Ask every time** 允许重新选择 VPN，**Require VPN** 会继续要求原来的 VPN。如果保存的规则已更改，请从连接库重新打开连接。
+
+不同 VPN 中的相同内网地址可能对应不同的服务器。Optinel 会按 VPN 分别校验 SSH 主机密钥，请核对所选网络中服务器的指纹。通过另一条 VPN 重连时，跟随终端的 SFTP 面板会清空原有文件列表，再加载新服务器的文件。手动切换到独立文件服务器的面板会保留自己的连接。
+
 下图中，两个 RDP 会话连接到同一地址和端口。**Via** 标明每个会话当前使用的 VPN。断开 **Gateway South** 的 AnyConnect 隧道后，只有通过该隧道的会话被阻止。**Client East** 的 WireGuard 会话仍保持连接。
 
 ![同一台远程桌面分别通过 WireGuard 和 AnyConnect 连接](/images/optinel-mixed.png)

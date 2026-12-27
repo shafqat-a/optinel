@@ -14,6 +14,8 @@ use crate::tab_switcher::{TabSwitcherEntry, open_tab_switcher_dialog};
 #[path = "terminal_status.rs"]
 mod terminal_status;
 mod traffic_lights;
+mod vpn;
+pub use vpn::TabRoute;
 pub use terminal_status::CommandPhase;
 use terminal_status::TerminalStatus;
 use gpui::{Animation, AnimationExt, KeyBinding};
@@ -453,6 +455,8 @@ pub enum TabContentEvent {
     /// Ask the owning container to close this content through its normal
     /// close lifecycle.
     CloseRequested,
+    /// A tab that needed an interactive choice before cloning is now ready.
+    DuplicateReady(Arc<dyn TabContentView>),
     /// Insert a tab created by the current content into this container.
     OpenTab { tab: TabItem, mode: TabOpenMode },
 }
@@ -471,6 +475,7 @@ impl std::fmt::Debug for TabContentEvent {
                 .field("from", from)
                 .finish(),
             Self::CloseRequested => formatter.write_str("CloseRequested"),
+            Self::DuplicateReady(_) => formatter.write_str("DuplicateReady"),
             Self::OpenTab { tab, mode } => formatter
                 .debug_struct("OpenTab")
                 .field("tab_id", &tab.id())
@@ -771,6 +776,27 @@ pub trait TabContent: EventEmitter<TabContentEvent> + Render + Focusable {
         false
     }
 
+    /// Per-session routing is separate from the saved title and metadata.
+    fn tab_route(&self, _cx: &App) -> Option<TabRoute> {
+        None
+    }
+
+    fn vpn_sessions(&self, cx: &App) -> Vec<(TabRoute, Option<u64>)> {
+        self.tab_route(cx)
+            .filter(|route| route.ticket().is_some())
+            .map(|route| (route, None))
+            .into_iter()
+            .collect()
+    }
+
+    fn focus_vpn_session(
+        &mut self,
+        _ticket: optinel_vpn::Uuid,
+        _window: &mut Window,
+        _cx: &mut Context<Self>,
+    ) {
+    }
+
     /// Connection status shown as a badge on the tab bar. `None` (the default)
     /// means this content has no connection status.
     fn connection_status(&self, cx: &App) -> Option<TabConnectionStatus> {
@@ -864,6 +890,20 @@ pub trait TabContentView: 'static + Send + Sync {
     fn is_disconnected(&self, cx: &App) -> bool {
         false
     }
+
+    fn tab_route(&self, _cx: &App) -> Option<TabRoute> {
+        None
+    }
+
+    fn vpn_sessions(&self, cx: &App) -> Vec<(TabRoute, Option<u64>)> {
+        self.tab_route(cx)
+            .filter(|route| route.ticket().is_some())
+            .map(|route| (route, None))
+            .into_iter()
+            .collect()
+    }
+
+    fn focus_vpn_session(&self, _ticket: optinel_vpn::Uuid, _window: &mut Window, _cx: &mut App) {}
 
     fn connection_status(&self, cx: &App) -> Option<TabConnectionStatus> {
         None
@@ -1018,6 +1058,18 @@ impl<T: TabContent> TabContentView for Entity<T> {
         self.read(cx).is_disconnected(cx)
     }
 
+    fn tab_route(&self, cx: &App) -> Option<TabRoute> {
+        self.read(cx).tab_route(cx)
+    }
+
+    fn vpn_sessions(&self, cx: &App) -> Vec<(TabRoute, Option<u64>)> {
+        self.read(cx).vpn_sessions(cx)
+    }
+
+    fn focus_vpn_session(&self, ticket: optinel_vpn::Uuid, window: &mut Window, cx: &mut App) {
+        self.update(cx, |this, cx| this.focus_vpn_session(ticket, window, cx))
+    }
+
     fn connection_status(&self, cx: &App) -> Option<TabConnectionStatus> {
         self.read(cx).connection_status(cx)
     }
@@ -1161,6 +1213,9 @@ impl TabItem {
     pub fn title_tooltip(&self, cx: &App) -> SharedString {
         let display_title = self.title(cx);
         let Some(detail) = self.content().title_tooltip(cx) else {
+            if display_title.is_empty() && self.content().content_key(cx) == "Home" {
+                return t!("Home.title").to_string().into();
+            }
             return display_title;
         };
         let detail = detail.trim();
@@ -1444,6 +1499,7 @@ pub struct TabContainer {
     activity_tabs: HashSet<String>,
     command_tabs: HashMap<String, TerminalStatus>,
     attention_tabs: HashMap<String, TabAttention>,
+    watching_vpn: bool,
     tab_content_subscriptions: Vec<Subscription>,
     renaming_tab_id: Option<SharedString>,
     rename_input: Option<Entity<InputState>>,
@@ -1519,6 +1575,7 @@ impl TabContainer {
             activity_tabs: HashSet::new(),
             command_tabs: HashMap::new(),
             attention_tabs: HashMap::new(),
+            watching_vpn: false,
             tab_content_subscriptions: Vec::new(),
             renaming_tab_id: None,
             rename_input: None,
@@ -2105,6 +2162,9 @@ impl TabContainer {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        if !self.watching_vpn && !tab.content().vpn_sessions(cx).is_empty() {
+            self.watch_vpn_tabs(cx);
+        }
         self.tab_content_subscriptions
             .push(tab.content().subscribe_events(window, cx));
     }
@@ -2118,6 +2178,10 @@ impl TabContainer {
     ) {
         match event {
             TabContentEvent::StateChanged => {
+                // A split workspace can switch from a local to a routed pane.
+                if !self.watching_vpn && self.has_vpn_tab(cx) {
+                    self.watch_vpn_tabs(cx);
+                }
                 cx.emit(TabContainerEvent::LayoutChanged);
                 cx.notify();
             }
@@ -2154,6 +2218,15 @@ impl TabContainer {
                     .position(|tab| tab.content().content_id(cx) == content_id)
                 {
                     self.close_tab(index, window, cx).detach();
+                }
+            }
+            TabContentEvent::DuplicateReady(duplicate) => {
+                if let Some(index) = self
+                    .tabs
+                    .iter()
+                    .position(|t| t.content().content_id(cx) == content_id)
+                {
+                    self.insert_duplicate(index, duplicate.clone(), window, cx);
                 }
             }
             TabContentEvent::OpenTab { tab, mode } => {
@@ -3202,6 +3275,16 @@ impl TabContainer {
             return;
         };
 
+        self.insert_duplicate(index, duplicate_content, window, cx);
+    }
+
+    fn insert_duplicate(
+        &mut self,
+        index: usize,
+        duplicate_content: Arc<dyn TabContentView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let source_id = self.tabs[index].id();
         let duplicate_id = duplicate_tab_id(source_id.as_ref(), |candidate| {
             self.tabs.iter().any(|tab| tab.id() == candidate)
@@ -4582,7 +4665,7 @@ impl TabContainer {
                 .map(|(index, tab)| TabSwitcherEntry {
                     index,
                     pinned: true,
-                    title: tab.title(cx),
+                    title: tab.switcher_title(cx),
                     icon: tab.content().icon(cx),
                     active: self.active_pinned_index == Some(index),
                 }),
@@ -4594,7 +4677,7 @@ impl TabContainer {
                 .map(|(index, tab)| TabSwitcherEntry {
                     index,
                     pinned: false,
-                    title: tab.title(cx),
+                    title: tab.switcher_title(cx),
                     icon: tab.content().icon(cx),
                     active: self.active_pinned_index.is_none() && index == self.active_index,
                 }),
@@ -4660,6 +4743,7 @@ impl TabContainer {
         let active_index = self.active_index;
         let mut left_padding = self.left_padding.unwrap_or(px(8.0));
         let pinned_tab_count = self.pinned_tabs.len();
+        let compact_vpn_badges = self.compact_vpn_badges(window);
         let navigation_sidebar_expanded = self.navigation_sidebar_expanded;
         let home_menu_expanded = self.home_menu_expanded;
         let workbench_nav = self.workbench_nav;
@@ -4840,7 +4924,9 @@ impl TabContainer {
                     .map(|(pinned_index, pinned)| {
                         let pinned_title = pinned.title(cx);
                         let show_title_tooltip = tab_shows_title_tooltip(false, &pinned_title);
+                        let pinned_route = pinned.content().tab_route(cx);
                         let tooltip_title = pinned_title.clone();
+                        let tooltip_route = pinned_route.clone();
                         let pinned_icon = pinned.content().icon(cx);
                         let pinned_connection_status = pinned.content().connection_status(cx);
                         let pinned_is_locked = pinned.content().is_locked(cx);
@@ -4884,7 +4970,7 @@ impl TabContainer {
                             .cursor_pointer()
                             .when(show_title_tooltip, |el| {
                                 el.tooltip(move |window, cx| {
-                                    Tooltip::new(tooltip_title.clone()).build(window, cx)
+                                    vpn::tooltip(tooltip_title.clone(), tooltip_route.as_ref()).build(window, cx)
                                 })
                             })
                             .on_click(move |_, window, cx| {
@@ -4903,6 +4989,7 @@ impl TabContainer {
                                 &format!("pinned-status-{pinned_index}"),
                             ))
                             .child(render_tab_title(pinned_title, tab_text_color))
+                            .children(pinned_route.as_ref().and_then(|r| r.badge(!is_pinned_active, cx)))
                     }),
             )
             .when(!self.pinned_tabs.is_empty(), |this| {
@@ -4999,7 +5086,17 @@ impl TabContainer {
                             .and_then(|_| self.rename_input.clone());
                         let (tab_min_width, tab_max_width) =
                             tab_width_bounds(tab_max_width, rename_input_for_tab.is_some());
+                        let route = tab.content().tab_route(cx);
                         let tooltip_base = tab.title_tooltip(cx);
+                        let compact_route = !is_active && compact_vpn_badges;
+                        let route_badge = route.as_ref()
+                            .filter(|_| rename_input_for_tab.is_none())
+                            .and_then(|r| r.badge(compact_route, cx));
+                        let (tab_min_width, tab_max_width) = if route_badge.is_some() {
+                            vpn::routed_width((tab_min_width, tab_max_width), window.rem_size(), compact_route)
+                        } else {
+                            (tab_min_width, tab_max_width)
+                        };
                         let tooltip_text: SharedString = match &tab_attention {
                             Some(attention) => {
                                 let summary = attention.tooltip_summary();
@@ -5058,7 +5155,7 @@ impl TabContainer {
                             .text_color(tab_text_color)
                             .when(show_title_tooltip, |el| {
                                 el.tooltip(move |window, cx| {
-                                    Tooltip::new(tooltip_text.clone()).build(window, cx)
+                                    vpn::tooltip(tooltip_text.clone(), route.as_ref()).build(window, cx)
                                 })
                             })
                             .when_some(dot, |el, (color, pulse)| {
@@ -5218,6 +5315,7 @@ impl TabContainer {
                                     .child(Input::new(&input).small().w_full())
                                     .into_any_element(),
                                 None => render_tab_title(title_clone, tab_text_color)})
+                            .children(route_badge)
                             .when(closeable && !is_locked, |el| {
                                 let view_clone = view_clone.clone();
                                 el.child(
@@ -5944,6 +6042,7 @@ mod tests {
 
     struct TestTab {
         title: SharedString,
+        route: Option<TabRoute>,
         focus_handle: FocusHandle,
         frame: Option<Arc<RenderImage>>,
         status: Option<SharedString>,
@@ -5956,6 +6055,7 @@ mod tests {
         fn new(title: &'static str, cx: &mut Context<Self>) -> Self {
             Self {
                 title: title.into(),
+                route: None,
                 focus_handle: cx.focus_handle(),
                 frame: None,
                 status: None,
@@ -5979,6 +6079,7 @@ mod tests {
         ) -> Self {
             Self {
                 title: title.into(),
+                route: None,
                 focus_handle: cx.focus_handle(),
                 frame: None,
                 status: Some(status.into()),
@@ -5995,6 +6096,7 @@ mod tests {
         ) -> Self {
             Self {
                 title: title.into(),
+                route: None,
                 focus_handle: cx.focus_handle(),
                 frame: None,
                 status: None,
@@ -6074,6 +6176,10 @@ mod tests {
     impl TabContent for TestTab {
         fn content_key(&self) -> &'static str {
             "TestTab"
+        }
+
+        fn tab_route(&self, _cx: &App) -> Option<TabRoute> {
+            self.route.clone()
         }
 
         fn title(&self, _cx: &App) -> SharedString {
@@ -6418,10 +6524,10 @@ mod tests {
     fn tab_titles_expose_full_text_on_hover() {
         let source = include_str!("tab_container.rs");
         let implementation = source.split("mod tests").next().unwrap();
-        let pinned_tooltip_builder = ["Tool", "tip::new(tool", "tip_title.clone())"].concat();
-        let regular_tooltip_builder = ["Tool", "tip::new(tool", "tip_text.clone())"].concat();
-        assert!(implementation.contains(&pinned_tooltip_builder));
-        assert!(implementation.contains(&regular_tooltip_builder));
+        assert!(
+            implementation.contains("vpn::tooltip(tooltip_title.clone(), tooltip_route.as_ref())")
+        );
+        assert!(implementation.contains("vpn::tooltip(tooltip_text.clone(), route.as_ref())"));
     }
 
     #[test]
@@ -6495,6 +6601,49 @@ mod tests {
             assert_eq!("dyn-tab", item.id().as_ref());
             assert_eq!("test", item.from().as_ref());
             assert_eq!("TestTab", item.content().content_key(cx));
+        });
+    }
+
+    #[gpui::test]
+    fn vpn_dashboard_can_locate_a_later_tab_while_rendering(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            cx.set_global(Theme::default());
+            cx.open_window(WindowOptions::default(), |window, cx| {
+                let dashboard = cx.new(|cx| TestTab::new("VPNs", cx));
+                let ticket = optinel_vpn::Uuid::new_v4();
+                let session = cx.new(|cx| {
+                    let mut tab = TestTab::new("SSH", cx);
+                    tab.route = Some(TabRoute::new(
+                        optinel_vpn::Route::Session {
+                            required: None,
+                            ticket,
+                        },
+                        None,
+                    ));
+                    tab
+                });
+                let container = cx.new(|cx| TabContainer::new(window, cx));
+                container.update(cx, |tabs, _| {
+                    tabs.pinned_tabs
+                        .push(TabItem::new("vpn", "test", dashboard.clone()));
+                    tabs.tabs.push(TabItem::new("ssh", "test", session));
+                });
+                // Render holds a mutable lease on the dashboard entity.
+                dashboard.update(cx, |_, cx| {
+                    let tabs = container.read(cx);
+                    assert_eq!(
+                        tabs.vpn_session_location(ticket, cx).as_deref(),
+                        Some("Tab 2")
+                    );
+                    assert_eq!(
+                        tabs.vpn_session_location(optinel_vpn::Uuid::new_v4(), cx),
+                        None
+                    );
+                });
+                container
+            })
+            .expect("window opens");
         });
     }
 

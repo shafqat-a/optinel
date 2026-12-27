@@ -177,6 +177,7 @@ mod render;
 mod render_layout;
 mod render_surface;
 mod resize_event_handler;
+mod routed;
 mod scroll;
 mod scroll_keys;
 mod search_bar;
@@ -230,6 +231,7 @@ pub struct TerminalView {
     /// 连接自身保存的图标选择(SSH 自定义图标 / 扩展 `Icon` 字段);
     /// 标签页图标优先用它,没有时回退到连接类型图标。
     connection_icon: Option<Icon>,
+    tab_route: Option<one_core::tab_container::TabRoute>,
     duplicate_source: Option<TerminalDuplicateSource>,
     recording_playback_name: Option<SharedString>,
     session_log_name: Option<SharedString>,

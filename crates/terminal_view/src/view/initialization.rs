@@ -20,6 +20,11 @@ impl TerminalView {
             recording_playback_name,
             session_log_name,
         } = init;
+        let tab_route = stored_connection
+            .as_ref()
+            .filter(|conn| conn.connection_type == one_core::storage::ConnectionType::SshSftp)
+            .and_then(|conn| conn.network_route().ok())
+            .map(connection_form::vpn::tab_route);
         let blink_manager = cx.new(|_| BlinkCursor::new());
         let recording_playback_slider = cx.new(|_| {
             SliderState::new()
@@ -285,6 +290,7 @@ impl TerminalView {
         );
 
         let mut this = Self {
+            tab_route,
             terminal,
             connection_icon,
             duplicate_source,

@@ -28,6 +28,22 @@ fn dependencies(id: Uuid, cx: &App) -> Result<Vec<String>> {
 }
 
 impl VpnTab {
+    pub(super) fn show_session(&self, ticket: Uuid, window: &mut Window, cx: &mut Context<Self>) {
+        let tabs = self.tabs.clone();
+        // Activating a tab deactivates this view. Finish handling the click first.
+        window.defer(cx, move |window, cx| {
+            let found = tabs.upgrade().is_some_and(|tabs| {
+                tabs.update(cx, |tabs, cx| tabs.show_vpn_session(ticket, window, cx))
+            });
+            if !found {
+                window.push_notification(
+                    Notification::warning("This session no longer has a tab in this window."),
+                    cx,
+                );
+            }
+        });
+    }
+
     pub(super) fn stop_vpn(&self, p: &Profile, window: &mut Window, _cx: &mut Context<Self>) {
         let id = p.id;
         let title = format!("Disconnect {}?", p.name);

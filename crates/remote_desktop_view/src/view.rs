@@ -870,6 +870,7 @@ pub struct RemoteDesktopViewConfig {
 }
 
 pub struct RemoteDesktopView {
+    tab_route: one_core::tab_container::TabRoute,
     options: RemoteDesktopConnectionOptions,
     title: String,
     input_tx: Option<tokio::sync::mpsc::UnboundedSender<RemoteDesktopInput>>,
@@ -1141,7 +1142,14 @@ impl RemoteDesktopView {
         })
         .detach();
 
+        let route = config
+            .options
+            .proxy
+            .as_ref()
+            .and_then(|proxy| proxy.proxy_type.vpn())
+            .unwrap_or_default();
         Self {
+            tab_route: connection_form::vpn::tab_route(route),
             options: config.options,
             title: config.title,
             input_tx: None,

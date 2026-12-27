@@ -88,8 +88,16 @@ pub(super) fn resolve_ssh_reconnect_source(
             .ok_or_else(|| anyhow::anyhow!("SSH connection {id} no longer exists"))?,
         None => connection.clone(),
     };
+    let rule = connection
+        .network_route()?
+        .for_reopen(latest.network_route()?)?;
+    let connection = if rule.is_system() {
+        latest
+    } else {
+        latest.with_network_route(rule)?
+    };
     Ok(Some(SshReconnectSource {
-        connection: latest,
+        connection,
         working_dir: working_dir.clone(),
         sync_path_with_terminal: *sync_path_with_terminal,
     }))

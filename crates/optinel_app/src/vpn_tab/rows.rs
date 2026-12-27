@@ -251,6 +251,20 @@ impl VpnTab {
         let route = conn.clone();
         let edit = conn.clone();
         let ticket = live.map(|s| s.ticket);
+        let location = session.as_ref().and_then(|s| {
+            self.tabs
+                .upgrade()?
+                .read(cx)
+                .vpn_session_location(s.ticket, cx)
+        });
+        let description = match &location {
+            Some(place) => format!("{description} · {place}"),
+            None => description,
+        };
+        let show_session = session
+            .as_ref()
+            .filter(|_| location.is_some())
+            .map(|s| s.ticket);
         let line = h_flex()
             .gap_2()
             .child(icon(glyph, cx.theme().primary))
@@ -289,6 +303,24 @@ impl VpnTab {
                     )
                 },
             ))
+            .child(
+                div()
+                    .w(rems(1.75))
+                    .flex_shrink_0()
+                    .when_some(show_session, |el, token| {
+                        el.child(
+                            Button::new(("remote-vpn-show", i))
+                                .small()
+                                .ghost()
+                                .icon(IconName::ExternalLink)
+                                .tooltip("Show this session’s tab")
+                                .accessibility_label("Show session tab")
+                                .on_click(
+                                    cx.listener(move |s, _, w, cx| s.show_session(token, w, cx)),
+                                ),
+                        )
+                    }),
+            )
             .child(
                 Button::new(("remote-vpn-connect", i))
                     .small()

@@ -641,6 +641,7 @@ pub struct ServerMonitorPanel {
     in_flight: bool,
     last_error: Option<String>,
     refresh_task: Option<Task<()>>,
+    sample_task: Option<Task<()>>,
     current_stats: Option<ServerStats>,
     active_monitor_tab: MonitorTab,
     previous_cpu: Option<Vec<CpuSnapshot>>,
@@ -683,6 +684,7 @@ impl ServerMonitorPanel {
             in_flight: false,
             last_error: None,
             refresh_task: None,
+            sample_task: None,
             current_stats: None,
             active_monitor_tab: MonitorTab::Overview,
             previous_cpu: None,
@@ -738,7 +740,7 @@ impl ServerMonitorPanel {
             Ok::<_, anyhow::Error>(stats)
         });
 
-        cx.spawn(async move |this, cx| match task.await {
+        self.sample_task = Some(cx.spawn(async move |this, cx| match task.await {
             Ok(Ok(stats)) => {
                 let _ = this.update(cx, |this, cx| {
                     this.preparing = false;
@@ -765,14 +767,39 @@ impl ServerMonitorPanel {
                     cx.notify();
                 });
             }
-        })
-        .detach();
+        }));
     }
 
     pub fn stop_monitoring(&mut self, cx: &mut Context<Self>) {
         self.auto_show = false;
         self.monitor_enabled = false;
         self.persist_monitor_enabled(false);
+        self.reset_samples(cx);
+    }
+
+    pub(super) fn bind_vpn_session(
+        &mut self,
+        manager: Arc<SshSessionManager>,
+        cx: &mut Context<Self>,
+    ) {
+        if Arc::ptr_eq(&self.session_manager, &manager) {
+            return;
+        }
+        // Identical IPs on different VPNs can represent unrelated machines.
+        // Do not mix samples or late responses from the previous connection.
+        let resume = self.monitor_enabled || self.preparing;
+        self.reset_samples(cx);
+        self.session_manager = manager;
+        self.session_id = format!("session-{}", Utc::now().timestamp_millis());
+        self.monitor_enabled = resume;
+        if resume {
+            self.refresh_now(cx);
+            self.ensure_refresh_loop(cx);
+        }
+    }
+
+    pub(super) fn reset_samples(&mut self, cx: &mut Context<Self>) {
+        self.sample_task = None;
         self.refresh_task = None;
         self.last_error = None;
         self.preparing = false;
@@ -832,7 +859,7 @@ impl ServerMonitorPanel {
             refresh_remote_stats(session_manager, &session_id, needs_prepare).await
         });
 
-        cx.spawn(async move |this, cx| match task.await {
+        self.sample_task = Some(cx.spawn(async move |this, cx| match task.await {
             Ok(Ok(stats)) => {
                 let _ = this.update(cx, |this, cx| {
                     this.in_flight = false;
@@ -855,8 +882,7 @@ impl ServerMonitorPanel {
                     cx.notify();
                 });
             }
-        })
-        .detach();
+        }));
     }
 
     fn apply_stats(&mut self, mut stats: ServerStats) {
@@ -2917,7 +2943,7 @@ mod tests {
             }
             .summary()
             .as_deref(),
-            Some("网速 ↑1.5K/s ↓2.9K/s")
+            Some("Network ↑1.5K/s ↓2.9K/s")
         );
     }
 

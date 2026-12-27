@@ -185,11 +185,19 @@ impl TerminalView {
         if !self.ssh_tool_panels_pending {
             return;
         }
-        let Some(session_manager) = self.terminal.read(cx).ssh_session_manager().cloned() else {
+        let terminal = self.terminal.read(cx);
+        let routed = self.tab_route.as_ref().and_then(|r| r.ticket()).is_some();
+        if routed && !matches!(terminal.connection_state(), ConnectionState::Connected) {
+            return;
+        }
+        let Some(session_manager) = terminal.ssh_session_manager().cloned() else {
             return;
         };
         self.sidebar.update(cx, |sidebar, cx| {
-            sidebar.install_ssh_tool_panels(session_manager, window, cx);
+            sidebar.install_ssh_tool_panels(session_manager.clone(), window, cx);
+            if routed {
+                sidebar.reconnect_vpn_tools(session_manager, cx);
+            }
         });
         if self.sidebar.read(cx).ssh_tool_panels_ready() {
             self.ssh_tool_panels_pending = false;

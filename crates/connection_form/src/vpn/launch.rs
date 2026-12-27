@@ -147,7 +147,7 @@ impl Launch {
         tunnel.verify()?;
         if let Some((connection, open)) = &self.target {
             let (host, port) = connection.vpn_target()?;
-            let route = optinel_vpn::authorize(
+            let route = manager().authorize(
                 connection.network_route()?.saved(),
                 &tunnel,
                 connection.id,
@@ -156,7 +156,6 @@ impl Launch {
                 port,
             )?;
             let routed = connection.with_network_route(route)?;
-            manager().request_refresh();
             let open = open.clone();
             window.close_dialog(cx);
             window.defer(cx, move |window, cx| open(routed, window, cx));

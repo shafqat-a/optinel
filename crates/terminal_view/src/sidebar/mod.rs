@@ -1055,6 +1055,23 @@ impl TerminalSidebar {
             .cloned()
     }
 
+    pub(crate) fn update_vpn_connection(
+        &mut self,
+        connection: &StoredConnection,
+        cx: &mut Context<Self>,
+    ) {
+        self.stored_connection = Some(connection.clone());
+        if let Some(pending) = &mut self.pending_ssh_tool_panels {
+            pending.stored_connection = Some(connection.clone());
+        }
+        if let Some(panel) = &self.file_manager_panel {
+            panel.update(cx, |panel, cx| panel.update_vpn_connection(connection, cx));
+        }
+        if let Some(panel) = &self.server_monitor_panel {
+            panel.update(cx, |panel, cx| panel.reset_samples(cx));
+        }
+    }
+
     /// 当前终端对应的连接；本地终端返回 `None`。
     pub(crate) fn stored_connection(&self) -> Option<StoredConnection> {
         self.stored_connection.clone()
@@ -2496,6 +2513,21 @@ impl TerminalSidebar {
             fm_panel.update(cx, |panel, _cx| {
                 panel.set_initial_working_dir(reported);
             });
+        }
+    }
+
+    pub(crate) fn reconnect_vpn_tools(
+        &mut self,
+        manager: Arc<SshSessionManager>,
+        cx: &mut Context<Self>,
+    ) {
+        if let Some(panel) = &self.file_manager_panel {
+            panel.update(cx, |panel, cx| {
+                panel.reconnect_vpn_files(manager.clone(), cx)
+            });
+        }
+        if let Some(panel) = &self.server_monitor_panel {
+            panel.update(cx, |panel, cx| panel.bind_vpn_session(manager, cx));
         }
     }
 

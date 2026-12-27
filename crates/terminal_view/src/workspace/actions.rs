@@ -31,6 +31,35 @@ impl TerminalWorkspace {
         let Some(source) = source_pane.read(cx).duplicate_source_snapshot(cx) else {
             return false;
         };
+        let owner = cx.weak_entity();
+        let original = source_pane.entity_id();
+        if source.request_vpn_copy(window, cx, move |approved, w, cx| {
+            owner
+                .update(cx, |this, cx| {
+                    if this
+                        .panes
+                        .get(&target)
+                        .is_none_or(|p| p.entity_id() != original)
+                    {
+                        return false;
+                    }
+                    let pane = cx.new(|cx| {
+                        TerminalView::new_from_duplicate_source(approved, None, w, cx)
+                            .with_workspace_pane()
+                    });
+                    this.insert_pane(
+                        target,
+                        placement,
+                        pane,
+                        TerminalPaneTabMetadata::generated(),
+                        w,
+                        cx,
+                    )
+                })
+                .unwrap_or(false)
+        }) {
+            return true;
+        }
         let profile_title = source_pane.read(cx).local_profile_title();
         let pane = cx.new(|cx| {
             TerminalView::new_from_duplicate_source(source, profile_title, window, cx)
@@ -143,7 +172,7 @@ impl TerminalWorkspace {
         .detach();
     }
 
-    fn activate_entity(&mut self, pane: Entity<TerminalView>, cx: &mut Context<Self>) {
+    pub(super) fn activate_entity(&mut self, pane: Entity<TerminalView>, cx: &mut Context<Self>) {
         let Some(pane_id) = self.pane_id_for_entity(&pane) else {
             return;
         };
