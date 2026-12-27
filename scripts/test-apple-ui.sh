@@ -39,7 +39,8 @@ case ${binary##*/} in
             app_settings_apply_keeps_theme_font_size app_settings_keeps_grid_safe_custom_monospace_fonts)
         ;;
     ssh-*)
-        filters=(vpn_needs_authorization connection_key::tests host_key::tests)
+        filters=(vpn_needs_authorization connection_key::tests host_key::tests
+            ppk::tests::converts_plain_ed25519_v3 public_key_line_for_ppk_file_reads_the_public_section_without_a_passphrase)
         ;;
     connection_tunnel-*)
         filters=(proxy_tests)

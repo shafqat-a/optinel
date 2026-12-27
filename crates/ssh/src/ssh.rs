@@ -2355,7 +2355,7 @@ mod tests {
             .join("src/ppk_fixtures/ed25519_v3_aes.ppk");
         let line = public_key_line_for_file(&path, None).expect("读取公钥");
         assert!(line.starts_with("ssh-ed25519 AAAA"), "unexpected: {line}");
-        assert!(line.ends_with("optinel-ed25519-aes"), "unexpected: {line}");
+        assert_eq!(line.splitn(3, ' ').nth(2), Some("navop-ed25519-aes"));
     }
 
     #[test]

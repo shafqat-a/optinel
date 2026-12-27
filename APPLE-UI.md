@@ -58,10 +58,10 @@ The local export targets Ubuntu 26.04 amd64. Install the desktop build prerequis
 cd ~/git/optinel
 git submodule update --init --recursive
 export CARGO_HOME="$HOME/.cache/optinel-apple/cargo"
-./scripts/export-linux.sh ~/Downloads/Optinel
+./scripts/export-linux.sh
 ```
 
-The script packages the current commit and its recorded extensions revision. Uncommitted edits, local profiles and development configuration stay out of the source archive. It builds with a clean environment and three Cargo jobs by default. Use `CARGO_BUILD_JOBS=2` on a memory-constrained computer. To keep prior exports, choose a new output directory when rebuilding the same commit.
+The script exports the current commit and its recorded extensions revision to `~/Downloads/Optinel`. To use another folder, run `./scripts/export-linux.sh /path/to/folder`. Uncommitted edits, local profiles and development configuration stay out of the source archive. It builds with a clean environment and three Cargo jobs by default. Use `CARGO_BUILD_JOBS=2` on a memory-constrained computer. The script leaves existing files untouched. Choose a new output directory to rebuild the same commit.
 
 | File | Use |
 | --- | --- |

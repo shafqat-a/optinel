@@ -458,7 +458,8 @@ mod tests {
         assert_eq!(key.algorithm(), russh::keys::Algorithm::Ed25519);
         let public = public_key_line(ED25519_V3_PLAIN).expect("导出公钥");
         assert!(public.starts_with("ssh-ed25519 AAAA"));
-        assert!(public.ends_with("optinel-ed25519-plain"));
+        // The comment belongs to the original key, independently of the app name.
+        assert_eq!(public.splitn(3, ' ').nth(2), Some("navop-ed25519-plain"));
     }
 
     #[test]

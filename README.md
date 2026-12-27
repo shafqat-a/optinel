@@ -35,7 +35,7 @@ Optinel is the complete build. The same workspace builds **Optinel Shell** (SSH,
 
 ## Export for Ubuntu
 
-Run `./scripts/export-linux.sh ~/Downloads/Optinel` on Ubuntu 26.04 amd64 to build the current commit. See [Ubuntu quick start](LINUX.md) for how to launch either build. The [export guide](APPLE-UI.md#export-for-ubuntu) covers prerequisites, the Debian installer, the portable app and source checksums.
+On Ubuntu 26.04 amd64, run `./scripts/export-linux.sh` to build the current commit in `~/Downloads/Optinel`. Pass a directory to export somewhere else. See [Ubuntu quick start](LINUX.md) for how to launch either build. The [export guide](APPLE-UI.md#export-for-ubuntu) covers prerequisites, the Debian installer, the portable app and source checksums.
 
 ## Run locally
 

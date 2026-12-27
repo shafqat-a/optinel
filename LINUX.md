@@ -15,7 +15,11 @@ Both packages target Ubuntu 26.04 on amd64. They use the system's graphics drive
 2. Open an SSH or RDP connection. Pick **Ask every time** to choose one of your VPNs per session, or **Require VPN** to restrict it to one profile.
 3. Check the VPN name on the tab. You can open the same host through another tunnel in a second tab. Use **VPNs → Remote connections** to find or end a specific session.
 
-Routed connections need NetworkManager, Python 3, PyGObject and the appropriate network provider. RDP also requires the RDP extension and bubblewrap. The installer leaves system network settings unchanged.
+Routed connections need NetworkManager, Python 3, PyGObject, the NetworkManager bindings, iproute2 and the appropriate VPN provider. The installer leaves system network settings unchanged.
+
+RDP also needs bubblewrap and the RDP extension. The portable app keeps its own extensions. On first use, choose **Download and install** when Optinel prompts for the remote desktop plugin, or install it from **Extensions** before opening the connection.
+
+If you move a portable folder, keep the entire `data/` directory with the app. Imported VPN profiles still refer to the original configuration and certificate paths. Import the profile again if those files moved.
 
 See the [VPN guide](docs/vpn.md) for provider packages, sign-in options, screenshots and troubleshooting. The [interactive preview](docs/design/vpn/preview.html) runs locally.
 

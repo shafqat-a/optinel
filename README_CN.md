@@ -35,7 +35,7 @@ Optinel 是完整版本。同一份源码还会构建 **Optinel Shell**（SSH、
 
 ## 导出 Ubuntu 安装包
 
-在 Ubuntu 26.04 amd64 上运行 `./scripts/export-linux.sh ~/Downloads/Optinel` 即可构建当前提交。启动方法请参阅 [Ubuntu 快速上手](LINUX.md)。详见[导出说明](APPLE-UI.md#export-for-ubuntu)，包括依赖、Debian 安装包、便携版和源码校验。
+在 Ubuntu 26.04 amd64 上运行 `./scripts/export-linux.sh` 即可将当前提交导出到 `~/Downloads/Optinel`。也可将其他输出目录作为参数传入。启动方法请参阅 [Ubuntu 快速上手](LINUX.md)。详见[导出说明](APPLE-UI.md#export-for-ubuntu)，包括依赖、Debian 安装包、便携版和源码校验。
 
 ## 从源码运行
 

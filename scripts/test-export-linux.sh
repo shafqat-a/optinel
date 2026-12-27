@@ -16,6 +16,13 @@ deb=${files[2]}
 sha256sum --check --strict "$base.sha256"
 [[ $(dpkg-deb -f "$deb" Package) == optinel ]]
 [[ $(dpkg-deb -f "$deb" Architecture) == amd64 ]]
+version=$(dpkg-deb -f "$deb" Version)
+[[ "$deb" == "optinel_${version}_amd64.deb" ]]
+[[ "$base" == "Optinel-${version%%+git*}-${version##*.}" ]]
+suggests=$(dpkg-deb -f "$deb" Suggests)
+for dep in iproute2 bubblewrap python3-gi gir1.2-nm-1.0 network-manager; do
+    [[ ", $suggests, " == *", $dep, "* ]] || { echo "Missing VPN package suggestion: $dep" >&2; exit 1; }
+done
 [[ $(dpkg-deb -f "$deb" Depends) == *"libc6 ("* ]]
 [[ $(dpkg-deb -f "$deb" Homepage) == https://github.com/shafqat-a/optinel ]]
 dpkg-deb -R "$deb" "$work/pkg"

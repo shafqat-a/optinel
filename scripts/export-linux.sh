@@ -5,8 +5,12 @@
 set -euo pipefail
 umask 022
 export LC_ALL=C
+if [[ $# == 0 ]]; then
+    set -- "$HOME/Downloads/Optinel"
+fi
 if [[ $# != 1 || "$1" == --help ]]; then
-    echo "Usage: scripts/export-linux.sh OUTPUT_DIRECTORY"
+    echo "Usage: scripts/export-linux.sh [OUTPUT_DIRECTORY]"
+    echo 'The default directory is ~/Downloads/Optinel.'
     echo "Build HEAD and verify a .deb, a portable app, a source archive and checksums."
     [[ ${1:-} == --help ]] && exit 0
     exit 2
@@ -132,7 +136,7 @@ Installed-Size: $(du -sk "$pkg/usr" | cut -f1)
 Homepage: https://github.com/shafqat-a/optinel
 Depends: ${deps#shlibs:Depends=}, libvulkan1, libfontconfig1, libx11-xcb1
 Recommends: xdg-utils, ca-certificates
-Suggests: python3-gi, gir1.2-nm-1.0, bubblewrap, network-manager, network-manager-openvpn, network-manager-l2tp, network-manager-sstp, network-manager-strongswan, openconnect, network-manager-openconnect, network-manager-openconnect-gnome, vpnc-scripts
+Suggests: python3-gi, gir1.2-nm-1.0, iproute2, bubblewrap, network-manager, network-manager-openvpn, network-manager-l2tp, network-manager-sstp, network-manager-strongswan, openconnect, network-manager-openconnect, network-manager-openconnect-gnome, vpnc-scripts
 Description: Manage SSH, remote desktops, VPNs and databases
  Optinel was forked from NavOps. https://github.com/feigeCode/navop
 EOF
