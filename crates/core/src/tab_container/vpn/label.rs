@@ -14,15 +14,6 @@ impl Phase {
             Self::Closed => "Ended",
         }
     }
-
-    fn description(self) -> &'static str {
-        match self {
-            Self::Opening => "VPN connecting",
-            Self::Ready => "VPN connected",
-            Self::Blocked => "VPN blocked",
-            Self::Closed => "VPN session ended",
-        }
-    }
 }
 
 pub(super) fn compact_badges(width_rems: f32, regular: usize, pinned: usize) -> bool {
@@ -59,14 +50,16 @@ pub(super) fn pane(number: u64, title: &str, profile: &str, state: Phase) -> Str
     }
 }
 
-pub(super) fn detail(name: &str, kind: &str, phase: Phase, pinned: bool) -> String {
+pub(super) fn detail(name: &str, kind: &str, pinned: bool) -> String {
     let policy = if pinned {
         "Required VPN"
     } else {
         "Selected for this session"
     };
-    let divider = if kind.is_empty() { "" } else { " · " };
-    format!("{} · {name}\n{kind}{divider}{policy}", phase.description())
+    if kind.is_empty() {
+        return format!("{name}\n{policy}");
+    }
+    format!("VPN · {name}\n{kind} · {policy}")
 }
 
 #[cfg(test)]
@@ -111,20 +104,25 @@ mod tests {
     }
 
     #[test]
+    fn held_tooltip_cannot_claim_a_disconnected_vpn_is_connected() {
+        let original = detail("Client East", "WireGuard", false);
+        assert_eq!(
+            original,
+            "VPN · Client East\nWireGuard · Selected for this session"
+        );
+        assert!(!original.contains("VPN connected"));
+        assert_eq!(
+            detail("Office", "L2TP/IPsec", true),
+            "VPN · Office\nL2TP/IPsec · Required VPN"
+        );
+        assert_eq!(detail("VPN", "", true), "VPN\nRequired VPN");
+    }
+
+    #[test]
     fn compact_or_inactive_tabs_distinguish_opening_closed_and_blocked() {
         assert_eq!(Phase::Ready.chip("Office"), "Office");
         assert_eq!(Phase::Opening.chip("Office"), "Office");
         assert_eq!(Phase::Closed.chip("Office"), "Ended");
         assert_eq!(Phase::Blocked.chip("Office"), "Blocked");
-        assert_eq!(
-            detail("Client East", "WireGuard", Phase::Ready, false),
-            "VPN connected · Client East\nWireGuard · Selected for this session"
-        );
-        assert_eq!(
-            detail("Office", "L2TP/IPsec", Phase::Blocked, true),
-            "VPN blocked · Office\nL2TP/IPsec · Required VPN"
-        );
-        assert!(detail("Lab", "", Phase::Closed, false).contains("ended"));
-        assert!(!detail("Lab", "", Phase::Closed, false).contains(" ·  ·"));
     }
 }

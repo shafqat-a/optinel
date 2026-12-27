@@ -28,7 +28,7 @@ A profile rename keeps the rule attached to the same VPN. Changing the saved rul
 
 ## Find the right session
 
-Each routed tab shows the VPN it opened with. When space is tight, inactive tabs show a shield. Hover over a tab to see the VPN name, type, status and route rule. You can also search **Tabs** by VPN name. For split terminals the main tab follows the focused pane.
+Each routed tab shows the VPN it opened with. When space is tight, inactive tabs show a shield. Hover over a tab to see the VPN name, type and route rule. The tab badge and **VPNs → Remote connections** show the current status. You can also search **Tabs** by VPN name. For split terminals the main tab follows the focused pane.
 
 In **VPNs → Remote connections**, the tab and pane numbers identify sessions even when they have the same host and VPN. Select the arrow beside **End session** to jump to that exact tab or pane. **End session** closes only that session and its attached tools. The VPN stays available to other sessions.
 

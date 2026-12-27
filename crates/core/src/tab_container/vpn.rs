@@ -53,17 +53,10 @@ impl TabRoute {
     }
 
     fn message(&self) -> String {
-        self.phase().map_or_else(
-            || "System routing".to_owned(),
-            |state| {
-                label::detail(
-                    &self.name,
-                    self.kind,
-                    state,
-                    self.route.required().is_some(),
-                )
-            },
-        )
+        if self.route.is_system() {
+            return "System routing".to_owned();
+        }
+        label::detail(&self.name, self.kind, self.route.required().is_some())
     }
 
     pub(super) fn badge(&self, compact: bool, cx: &App) -> Option<Div> {
@@ -113,12 +106,12 @@ pub(super) fn routed_width(
 }
 
 pub(super) fn tooltip(title: SharedString, route: Option<&TabRoute>) -> Tooltip {
-    let Some(route) = route.cloned() else {
+    let Some(route) = route else {
         return Tooltip::new(title);
     };
-    // GPUI retains an open tooltip while the pointer stays on the tab. Read
-    // the live ticket when it paints, including transitions to Blocked or Ended.
-    Tooltip::element(move |_, _| div().child(format!("{title}\n{}", route.message())))
+    // A tooltip can stay open across a disconnect. Only show the fixed route
+    // here and let the tab badge report changes to the live session.
+    Tooltip::new(format!("{title}\n{}", route.message()))
 }
 
 impl TabItem {
