@@ -4,7 +4,7 @@ use gpui::http_client::{AsyncBody, HttpClient, Method, Request};
 use rust_i18n::t;
 
 pub(crate) const GITHUB_API_HOST: &str = "https://api.github.com";
-const USER_AGENT: &str = "onetcli-updater";
+const USER_AGENT: &str = "optinel-updater";
 
 pub(crate) async fn check_network_connectivity(
     http_client: Arc<dyn HttpClient>,
@@ -15,7 +15,7 @@ pub(crate) async fn check_network_connectivity(
         .uri(target_url)
         .header("User-Agent", USER_AGENT)
         .body(AsyncBody::empty())
-        .map_err(|err| format!("构建网络检查请求失败: {}", err))?;
+        .map_err(|err| format!("Could not build network check request: {}", err))?;
 
     let response = http_client
         .send(request)

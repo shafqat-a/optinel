@@ -125,7 +125,7 @@ pub(crate) fn register(
 ///
 /// 窗口解析复用 dev openApp 的兜底思路（活动窗口 → 主窗口），但这里在
 /// 主线程任务里直接拿得到 `cx.defer` + `AnyWindowHandle::update`，不需要
-/// navop_app 的私有 helper。窗口不存在时返回错误文本（settle_dev 会转成
+/// optinel_app 的私有 helper。窗口不存在时返回错误文本（settle_dev 会转成
 /// 参数错误回给页面）。
 pub(crate) fn open_app_on_main(
     extension_id: &str,
@@ -221,14 +221,14 @@ fn register_post(channel: &HostChannel, abi: &Arc<HostAbi>) {
             let Some(reply) = call.into_reply() else {
                 return;
             };
-            reject(reply, invalid_argument("navop.log 只能通过 host.post 发送"));
+            reject(reply, invalid_argument("Send navop.log only through host.post"));
             return;
         }
         if !abi_for.has_module("navop.log") {
             tracing::debug!(
                 extension_id = %abi_for.extension_id,
                 route = ?abi_for.route,
-                "页面调用了未声明的 log 模块，日志丢弃"
+                "The page used an undeclared log module. Log entry discarded."
             );
             return;
         }
@@ -289,14 +289,14 @@ fn register_dev(
                     Arguments::One => match first {
                         Some(first) => (first, String::new()),
                         None => {
-                            reject(reply, invalid_argument(format!("{name} 需要参数")));
+                            reject(reply, invalid_argument(format!("{name} requires arguments")));
                             return;
                         }
                     },
                     Arguments::OneOrTwo => match first {
                         Some(first) => (first, second.unwrap_or_default()),
                         None => {
-                            reject(reply, invalid_argument(format!("{name} 需要参数")));
+                            reject(reply, invalid_argument(format!("{name} requires arguments")));
                             return;
                         }
                     },
@@ -392,7 +392,7 @@ impl DevOp {
 /// 宿主不再内置 AI 侧栏：页面要自己挂 `nativeComponent("navop.ai")`。
 fn ai_unavailable() -> HostFailure {
     invalid_argument(
-        "宿主不再内置 AI 侧栏；请在页面里用 nativeComponent(\"navop.ai\") 自己挂一个",
+        "The host no longer includes an AI sidebar. Add nativeComponent(\"navop.ai\") to the page.",
     )
 }
 
@@ -409,7 +409,7 @@ fn register_ai_plane(
         let context = call.data().clone();
         if !call.is_post() {
             if let Some(reply) = call.into_reply() {
-                reject(reply, invalid_argument("navop.ai.context 只接受 host.post"));
+                reject(reply, invalid_argument("navop.ai.context only accepts host.post"));
             }
             return;
         }
@@ -472,7 +472,7 @@ fn register_capability_plane(
         respond(call, &abi_for_runtime, "navop.runtime", |abi| {
             let backend = backend
                 .or_else(|| abi.single_backend())
-                .ok_or_else(|| invalid_argument("navop.runtime.info 需要 backend 参数"))?;
+                .ok_or_else(|| invalid_argument("navop.runtime.info requires backend"))?;
             session_for_runtime
                 .runtime_info(&backend)
                 .map_err(capability_failure)
@@ -504,7 +504,7 @@ fn register_capability_plane(
             let Some((backend, resource_type)) = backend.zip(resource_type) else {
                 reject(
                     reply,
-                    invalid_argument("navop.resource.open 需要 backend 与 resourceType 参数"),
+                    invalid_argument("navop.resource.open requires backend and resourceType"),
                 );
                 return;
             };
@@ -542,7 +542,7 @@ fn register_capability_plane(
                 let Some(handle) = handle else {
                     reject(
                         reply,
-                        invalid_argument(format!("navop.resource.{pick} 需要 handle 参数")),
+                        invalid_argument(format!("navop.resource.{pick} requires handle")),
                     );
                     return;
                 };
@@ -553,7 +553,7 @@ fn register_capability_plane(
                                 .invoke_resource(&handle, method, params, cancel)
                                 .await
                         }
-                        None => Err(invalid_argument("navop.resource.invoke 需要 method 参数")),
+                        None => Err(invalid_argument("navop.resource.invoke requires method")),
                     },
                     "ping" => session.ping_resource(&handle, cancel).await,
                     _ => session.close_resource(&handle, cancel).await,
@@ -588,7 +588,7 @@ fn register_capability_plane(
             let Some((handle, method)) = handle.zip(method) else {
                 reject(
                     reply,
-                    invalid_argument("navop.job.start 需要 handle 与 method 参数"),
+                    invalid_argument("navop.job.start requires handle and method"),
                 );
                 return;
             };
@@ -625,7 +625,7 @@ fn register_capability_plane(
                 let Some(handle) = handle else {
                     reject(
                         reply,
-                        invalid_argument(format!("navop.job.{pick} 需要 handle 参数")),
+                        invalid_argument(format!("navop.job.{pick} requires handle")),
                     );
                     return;
                 };
@@ -666,7 +666,7 @@ fn register_capability_plane(
             let (Some(handle), Some(kind)) = (handle, kind) else {
                 reject(
                     reply,
-                    invalid_argument("navop.event.subscribe 需要 handle 与 kind 参数"),
+                    invalid_argument("navop.event.subscribe requires handle and kind"),
                 );
                 return;
             };
@@ -697,7 +697,7 @@ fn register_capability_plane(
             let Some(handle) = handle else {
                 reject(
                     reply,
-                    invalid_argument("navop.event.unsubscribe 需要 handle 参数"),
+                    invalid_argument("navop.event.unsubscribe requires handle"),
                 );
                 return;
             };
@@ -742,7 +742,7 @@ fn register_capability_plane(
                 let Some(handle) = handle else {
                     reject(
                         reply,
-                        invalid_argument(format!("navop.blob.{pick} 需要 handle 参数")),
+                        invalid_argument(format!("navop.blob.{pick} requires handle")),
                     );
                     return;
                 };
@@ -759,8 +759,8 @@ fn register_capability_plane(
     }
 }
 
-/// 把 `NavopError` 摊平成 handler 侧统一的失败类型。
-fn capability_failure(error: crate::host_error::NavopError) -> HostFailure {
+/// 把 `OptinelError` 摊平成 handler 侧统一的失败类型。
+fn capability_failure(error: crate::host_error::OptinelError) -> HostFailure {
     error
 }
 
@@ -780,7 +780,7 @@ fn blob_chunk(chunk: Value) -> Result<Value, HostFailure> {
         .map_err(|error| {
             let mut failure = HostFailure::new(
                 crate::host_error::ErrorCode::ProtocolError,
-                format!("provider 返回的 blob 数据不是合法 Base64: {error}"),
+                format!("The provider returned invalid Base64 data: {error}"),
             );
             failure.details = Some(chunk.clone());
             failure
@@ -792,7 +792,7 @@ fn blob_chunk(chunk: Value) -> Result<Value, HostFailure> {
 }
 
 /// 在 tokio 线程上把结论回填给页面。
-fn settle(reply: HostReply, result: Result<Value, crate::host_error::NavopError>) {
+fn settle(reply: HostReply, result: Result<Value, crate::host_error::OptinelError>) {
     match result {
         Ok(value) => reply.resolve(value),
         Err(error) => reply.reject_error(error.to_js_error()),
@@ -861,7 +861,7 @@ fn log(abi: &HostAbi, level: &str, message: Option<String>, fields: Option<Value
         tracing::warn!(
             extension_id = %abi.extension_id,
             route = ?abi.route,
-            "navop.log 缺少 message，日志丢弃"
+            "navop.log is missing message. Log entry discarded."
         );
         return;
     };
@@ -869,7 +869,7 @@ fn log(abi: &HostAbi, level: &str, message: Option<String>, fields: Option<Value
         tracing::warn!(
             extension_id = %abi.extension_id,
             route = ?abi.route,
-            "navop.log 的 message 超过 16 KiB，已截断"
+            "The navop.log message exceeded 16 KiB and was truncated"
         );
         let mut cut = 16 * 1024;
         while !message.is_char_boundary(cut) {
@@ -897,12 +897,12 @@ fn log(abi: &HostAbi, level: &str, message: Option<String>, fields: Option<Value
 }
 
 /// 与 gpui-shell 平面同一个错误词汇表：统一走 [`crate::host_error`]。
-type HostFailure = crate::host_error::NavopError;
+type HostFailure = crate::host_error::OptinelError;
 
 pub(crate) fn cancelled() -> HostFailure {
     HostFailure::new(
         crate::host_error::ErrorCode::RequestCancelled,
-        "页面已关闭，调用取消",
+        "Call canceled because the page closed",
     )
 }
 
@@ -913,7 +913,7 @@ pub(crate) fn invalid_argument(message: impl Into<String>) -> HostFailure {
 fn permission_denied(module: &str) -> HostFailure {
     let mut error = HostFailure::new(
         crate::host_error::ErrorCode::PermissionDenied,
-        format!("扩展没有声明 {module} 模块（或没有调用该能力的权限）"),
+        format!("The extension did not declare {module} or lacks permission to use it"),
     );
     error.details = Some(json!({ "module": module }));
     error

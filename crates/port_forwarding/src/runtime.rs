@@ -245,7 +245,10 @@ fn build_ssh_connect_config(params: &SshParams) -> SshConnectConfig {
         keepalive_interval: params.keepalive_interval.map(Duration::from_secs),
         keepalive_max: params.keepalive_max,
         jump_server: params.jump_server.as_ref().map(jump_connect_config),
-        proxy: params.proxy.as_ref().map(proxy_connect_config),
+        proxy: ssh::ProxyConnectConfig::routed(
+            params.network_route,
+            params.proxy.as_ref().map(proxy_connect_config),
+        ),
         keyboard_interactive_responder: None,
         host_key_verifier: HostKeyVerifier::default(),
         x11_forwarding: false,

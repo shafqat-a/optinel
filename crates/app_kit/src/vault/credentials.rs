@@ -24,7 +24,7 @@ const REUSE_KEY: &str = "app-kit-credential-vault";
 /// 打开凭据库弹窗（已打开则复用同一个窗口）。
 pub fn open_credential_vault(window: &mut Window, cx: &mut App) {
     open_reusable_popup_window(
-        PopupWindowOptions::new("钥匙串").size(860., 640.),
+        PopupWindowOptions::new("Keychain").size(860., 640.),
         REUSE_KEY,
         move |window, cx| cx.new(|cx| CredentialVaultView::new(window, cx)),
         Some(window),
@@ -45,7 +45,7 @@ impl CredentialVaultView {
     fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let storage = cx.global::<GlobalStorageState>().storage.clone();
         let search_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder("按名称、类型或用户名搜索"));
+            cx.new(|cx| InputState::new(window, cx).placeholder("Search by name, type or username"));
         let subscription = cx.subscribe(&search_input, |_, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
                 cx.notify();
@@ -66,7 +66,7 @@ impl CredentialVaultView {
     fn repository(&self) -> Result<std::sync::Arc<CredentialRepository>, String> {
         self.storage
             .get::<CredentialRepository>()
-            .ok_or_else(|| "凭据仓库尚未注册".to_string())
+            .ok_or_else(|| "The credential store is not registered".to_string())
     }
 
     pub(super) fn reload(&mut self, cx: &mut Context<Self>) {
@@ -135,11 +135,11 @@ impl CredentialVaultView {
                     })),
                 );
             }
-            Ok(None) => push_error(window, cx, "凭据不存在，可能已被删除。"),
+            Ok(None) => push_error(window, cx, "Credential not found. It may have been deleted."),
             Err(error) => push_error(
                 window,
                 cx,
-                &format!("无法打开凭据：{error}。若钥匙串已锁定，请先解锁主密钥。"),
+                &format!("Could not open credential: {error}. If the keychain is locked, unlock your master key first."),
             ),
         }
     }
@@ -157,9 +157,9 @@ impl CredentialVaultView {
             let storage = storage.clone();
             let view = view.clone();
             alert
-                .title("删除凭据")
+                .title("Delete credential")
                 .description(format!(
-                    "确定删除“{name}”吗？如果有连接仍在引用它，删除会被安全拒绝。"
+                    "Delete “{name}”? Optinel will prevent deletion if any connection still uses this credential."
                 ))
                 .confirm()
                 .on_ok(move |_, window, cx: &mut App| {
@@ -176,7 +176,7 @@ fn require_unlocked(window: &mut Window, cx: &mut App) -> bool {
     }
     crate::vault::unlock::show_master_key_dialog(window, cx);
     window.push_notification(
-        Notification::warning("请先解锁主密钥后再编辑凭据").autohide(true),
+        Notification::warning("Unlock your master key before editing credentials").autohide(true),
         cx,
     );
     false
@@ -196,7 +196,7 @@ fn delete_credential(
         }
         Ok((DeleteCredentialOutcome::NotFound, _, _)) => {
             let _ = view.update(cx, |view, cx| view.reload(cx));
-            window.push_notification(Notification::warning("凭据已不存在").autohide(true), cx);
+            window.push_notification(Notification::warning("This credential no longer exists").autohide(true), cx);
             true
         }
         Ok((DeleteCredentialOutcome::Referenced(hits), _, _)) => {
@@ -207,7 +207,7 @@ fn delete_credential(
             false
         }
         Err(error) => {
-            push_error(window, cx, &format!("删除凭据失败：{error}"));
+            push_error(window, cx, &format!("Could not delete credential: {error}"));
             false
         }
     }
@@ -221,7 +221,7 @@ fn delete_and_collect(
 ) -> Result<(DeleteCredentialOutcome, Option<String>, Option<i64>), String> {
     let repo = storage
         .get::<CredentialRepository>()
-        .ok_or_else(|| "凭据仓库尚未注册".to_string())?;
+        .ok_or_else(|| "The credential store is not registered".to_string())?;
     let summary = repo.get_summary(id).map_err(|error| error.to_string())?;
     let cloud_id = summary
         .as_ref()
@@ -253,20 +253,20 @@ fn finish_deleted(
         cx,
     );
     let _ = view.update(cx, |view, cx| view.reload(cx));
-    window.push_notification(Notification::success("凭据已删除").autohide(true), cx);
+    window.push_notification(Notification::success("Credential deleted").autohide(true), cx);
 }
 
 /// 被引用时列出前 5 个连接，剩下的用数量概括
 fn referenced_message(hits: &[one_core::storage::CredentialReferenceHit]) -> String {
-    let mut message = String::from("该凭据仍被以下连接引用，请先取消引用：");
+    let mut message = String::from("Remove this credential from these connections first:");
     for hit in hits.iter().take(5) {
         message.push_str(&format!(
-            "\n· {}（连接 #{}）",
+            "\n· {} (connection #{})",
             hit.connection_name, hit.connection_id
         ));
     }
     if hits.len() > 5 {
-        message.push_str(&format!("\n… 另有 {} 个", hits.len() - 5));
+        message.push_str(&format!("\n… and {} more", hits.len() - 5));
     }
     message
 }

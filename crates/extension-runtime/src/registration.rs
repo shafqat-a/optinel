@@ -417,8 +417,8 @@ impl ExtensionRuntimeCatalog {
             RegisteredShellAppContribution {
                 extension_id: manifest.id.clone(),
                 extension_version: manifest.version.clone(),
-                title: app.title.clone().unwrap_or_else(|| manifest.name.clone()),
-                description: app.description.clone(),
+                title: crate::english_display::title(app.title.clone().unwrap_or_else(|| manifest.name.clone())),
+                description: app.description.clone().map(crate::english_display::description),
                 icon_path: app
                     .icon
                     .as_deref()
@@ -453,7 +453,7 @@ impl ExtensionRuntimeCatalog {
                 extension_id: manifest.id.clone(),
                 extension_version: manifest.version.clone(),
                 id: panel.id.clone(),
-                title: panel.title.clone().unwrap_or_else(|| app.title.clone().unwrap_or_else(|| manifest.name.clone())),
+                title: crate::english_display::title(panel.title.clone().unwrap_or_else(|| app.title.clone().unwrap_or_else(|| manifest.name.clone()))),
                 // 面板没写 icon 就回落到 app 图标：一个扩展通常只有一张
                 // 品牌图标，没必要时每个面板都重复声明。
                 icon_path: panel
@@ -484,14 +484,14 @@ impl ExtensionRuntimeCatalog {
             let Some(runtime_id) = app.backends.get(&tool.backend) else {
                 return Err(ExtensionRuntimeError::InvalidTool {
                     tool_id: tool.id.clone(),
-                    reason: format!("backend `{}` 不在 shellApp.backends 里", tool.backend),
+                    reason: format!("Backend `{}` is not listed in shellApp.backends", tool.backend),
                 });
             };
             let key = runtime_key(&manifest.id, &tool.id);
             if self.tools.contains_key(&key) {
                 return Err(ExtensionRuntimeError::InvalidTool {
                     tool_id: tool.id.clone(),
-                    reason: "同一扩展内的工具 id 不能重复".to_string(),
+                    reason: "Tool IDs must be unique within an extension".to_string(),
                 });
             }
             self.tools.insert(

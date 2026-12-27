@@ -140,8 +140,8 @@ mod tests {
     fn openssh_accepts_the_generated_ecdsa_private_key() {
         use std::process::Command;
 
-        let key = generate_ssh_key(SshKeyAlgorithm::EcdsaP256, "navop-test").expect("generated");
-        let dir = std::env::temp_dir().join(format!("navop-keygen-ecdsa-{}", std::process::id()));
+        let key = generate_ssh_key(SshKeyAlgorithm::EcdsaP256, "optinel-test").expect("generated");
+        let dir = std::env::temp_dir().join(format!("optinel-keygen-ecdsa-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create temp dir");
         let path = dir.join("id_ecdsa");
         std::fs::write(&path, &key.private_key_openssh).expect("write private key");

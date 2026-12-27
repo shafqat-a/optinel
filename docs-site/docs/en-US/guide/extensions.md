@@ -6,7 +6,7 @@ Extensions add database drivers, middleware, native resource workbenches, ACP Ag
 
 Database drivers add connection types. ACP Agent extensions connect external agents. Import extensions read other applications. Remote desktop providers enable RDP/VNC. Language extensions add UI locales. Native resource workbench extensions (such as Docker) let the host render collections, detail pages, and operations. A composite extension bundles several panels into one package, and its panels appear in the terminal, database, or note sidebar. An "updates available" filter in the marketplace shows only extensions with newer releases.
 
-A product name in a compatibility list does not mean its driver is installed. Check the marketplace entry, current platform, and Navop version first.
+A product name in a compatibility list does not mean its driver is installed. Check the marketplace entry, current platform, and Optinel version first.
 
 ## First-party extension repository
 
@@ -26,9 +26,9 @@ Platform support, minimum versions, and method contracts are defined by each mar
 
 ## Install, update, and reload
 
-Review publisher, description, permissions, and release notes before installation. Reload extensions or restart when requested. Navop refreshes capabilities by extension kind and keeps language parsers lazy, so an unrelated extension change does not compile every language WASM parser. Save work before updating a driver or provider because connection behavior may change.
+Review publisher, description, permissions, and release notes before installation. Reload extensions or restart when requested. Optinel refreshes capabilities by extension kind and keeps language parsers lazy, so an unrelated extension change does not compile every language WASM parser. Save work before updating a driver or provider because connection behavior may change.
 
-On startup, Navop checks the marketplace in the background and compares it with installed versions. When updates are found, a notification links straight to the marketplace; each batch is announced only once. The "updates available" filter in the marketplace page shows only extensions that can be updated.
+On startup, Optinel checks the marketplace in the background and compares it with installed versions. When updates are found, a notification links straight to the marketplace; each batch is announced only once. The "updates available" filter in the marketplace page shows only extensions that can be updated.
 
 For failures, disable and re-enable or reload the extension, then inspect logs and versions. Do not update the driver currently handling a production task.
 
@@ -44,7 +44,7 @@ Plugins built on the nsh runtime can declare `contributes.tools` and expose tool
 
 Development and restricted-network environments can install a local extension or offline package. Verify origin and integrity because local packages may not receive marketplace distribution checks. Test with non-production resources and a separate workspace.
 
-Keep manifests, binaries, and resources together. Prepare dependencies for an offline machine, and retest compatibility after upgrading Navop.
+Keep manifests, binaries, and resources together. Prepare dependencies for an offline machine, and retest compatibility after upgrading Optinel.
 
 ## Review permissions and limits
 
@@ -56,4 +56,4 @@ WASM and other controlled runtimes have resource and timeout limits. When an ext
 
 Close dependent connections, ACP sessions, and remote desktops before uninstalling. Removal runs in the background and reports its current state; do not start another install, reload, or removal until it finishes. Removal usually deletes the capability, not the remote data; saved connections may work again after reinstalling a compatible extension.
 
-Reports should include Navop version, extension and version, platform, steps, and redacted logs. Never attach passwords, private keys, API keys, master keys, or complete import files.
+Reports should include Optinel version, extension and version, platform, steps, and redacted logs. Never attach passwords, private keys, API keys, master keys, or complete import files.

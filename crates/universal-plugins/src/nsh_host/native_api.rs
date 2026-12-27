@@ -3,7 +3,7 @@
 //! nsh 给页面两条 JS → Rust 的路：
 //!
 //! 1. `host.call(name, …)` / `host.post` / `host.on`——字符串名字的通道，
-//!    navop 的 provider 面（`navop.resource.*` / `navop.job.*` /
+//!    optinel 的 provider 面（`navop.resource.*` / `navop.job.*` /
 //!    `navop.event.*`）走这条；
 //! 2. `nativeModule(specifier)`——宿主注册的 **UI set** 里的 `#[module]`，
 //!    页面拿到的是强类型对象（`nativeModule<{ Db: DbApi }>("navop").Db`），
@@ -47,7 +47,7 @@ pub(crate) const UI_SET: &str = "navop";
 /// 面板放大的宿主回调：页面调 `App.maximize()` 时由宿主决定“放大到哪”。
 ///
 /// 用不透明回调而不是暴露侧栏类型：universal-plugins 不依赖终端侧栏，
-/// 宿主（navop_app）在打开面板时把“把这个面板铺满内容区”的动作注进来。
+/// 宿主（optinel_app）在打开面板时把“把这个面板铺满内容区”的动作注进来。
 pub type PanelMaximizeHandler = Arc<dyn Fn(&mut gpui::App) -> bool + Send + Sync>;
 
 /// 一个 surface（tab / 面板）的宿主上下文，经 `AppOptions::context` 注入，
@@ -130,7 +130,7 @@ impl SurfaceApi {
     /// 当前引擎线程上的 surface 上下文（nsh 在引擎线程进入）。
     pub(crate) fn current() -> Result<Arc<Self>, String> {
         engine_context::<Self>()
-            .ok_or_else(|| "navop: 当前引擎没有宿主上下文（不是 navop 打开的页面）".to_string())
+            .ok_or_else(|| "Optinel: this engine has no host context because Optinel did not open the page".to_string())
     }
 
     /// 第一道闸门：清单声明了这个能力面没有（`modules: ["db"]` → `navop.db`）。
@@ -139,7 +139,7 @@ impl SurfaceApi {
             return Ok(());
         }
         Err(format!(
-            "PERMISSION_DENIED: 清单没有声明 `{module}` 能力面（contributes.shellApp.modules）"
+            "PERMISSION_DENIED: manifest does not declare `{module}` in contributes.shellApp.modules"
         ))
     }
 
@@ -160,9 +160,9 @@ pub(crate) fn registry() -> Registry {
     registry
 }
 
-/// 装上 navop 的能力面（连同 `nsh/base`；UI set 是整表替换）。
+/// 装上 optinel 的能力面（连同 `nsh/base`；UI set 是整表替换）。
 ///
-/// 在创建任何 `AppView` 之前调用一次（navop app 的 init 里）。
+/// 在创建任何 `AppView` 之前调用一次（optinel app 的 init 里）。
 pub fn install() {
     nsh_platform_gpui::set_ui_sets(vec![nsh_base::registry(), registry()]);
 }
@@ -181,7 +181,7 @@ impl App {
         let api = SurfaceApi::current()?;
         api.require("navop.app")?;
         if api.cancelled() {
-            return Err("CANCELLED: 页面正在关闭".to_string());
+            return Err("CANCELLED: the page is closing".to_string());
         }
         let opts = opts.unwrap_or(Value::Null);
         let extension_id = opts
@@ -247,12 +247,12 @@ impl Ui {
             .unwrap_or("info")
             .to_string();
         if !matches!(level.as_str(), "info" | "success" | "warning" | "error") {
-            return Err("INVALID_ARGUMENT: level 只认 info/success/warning/error".to_string());
+            return Err("INVALID_ARGUMENT: level must be info, success, warning or error".to_string());
         }
         let title = opts
             .get("title")
             .and_then(Value::as_str)
-            .ok_or_else(|| "INVALID_ARGUMENT: Ui.notify 需要 title".to_string())?
+            .ok_or_else(|| "INVALID_ARGUMENT: Ui.notify requires title".to_string())?
             .to_string();
         let message = opts
             .get("message")
@@ -285,7 +285,7 @@ impl Db {
         let api = SurfaceApi::current()?;
         api.require("navop.db")?;
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         super::abi_db::gateway(&api.abi, db_state)
             .list_connections()
             .map(super::abi_db::connections_json)
@@ -302,7 +302,7 @@ impl Db {
             .and_then(Value::as_str)
             .map(str::to_string);
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let resource = super::abi_db::gateway(&api.abi, db_state)
             .open_session(extension_component::protocol::OpenSessionRequest {
                 connection_id,
@@ -328,11 +328,11 @@ impl Db {
         let resource = api
             .db_plane
             .get(&session_id)
-            .ok_or_else(|| "会话不存在或已关闭".to_string())?;
+            .ok_or_else(|| "Session not found or already closed".to_string())?;
         let connection_id = resource.connection_id().to_string();
         let session_id_for_event = resource.session_id().to_string();
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let request = extension_component::protocol::ExecuteSqlRequest {
             session_id: resource.session_id().to_string(),
             connection_id: resource.connection_id().to_string(),
@@ -373,7 +373,7 @@ impl Db {
         let opts = opts.unwrap_or(Value::Null);
         let (connection_id, _) = metadata_source(&api, &opts, "Db.listDatabases")?;
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let databases = super::abi_db::gateway(&api.abi, db_state)
             .list_databases(connection_id)
             .await
@@ -386,9 +386,9 @@ impl Db {
         let api = SurfaceApi::current()?;
         api.require("navop.db")?;
         let (connection_id, database) = metadata_source(&api, &opts, "Db.listSchemas")?;
-        let database = database.ok_or_else(|| "INVALID_ARGUMENT: Db.listSchemas 需要 database".to_string())?;
+        let database = database.ok_or_else(|| "INVALID_ARGUMENT: Db.listSchemas requires database".to_string())?;
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let schemas = super::abi_db::gateway(&api.abi, db_state)
             .list_schemas(connection_id, database)
             .await
@@ -404,7 +404,7 @@ impl Db {
         let (connection_id, database) = metadata_source(&api, &opts, "Db.listTables")?;
         let schema = optional_str(&opts, "schema");
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let tables = super::abi_db::gateway(&api.abi, db_state)
             .list_tables(connection_id, database, schema)
             .await
@@ -423,7 +423,7 @@ impl Db {
         let schema = optional_str(&opts, "schema");
         let table = required_str(&opts, "table", "Db.describeTable")?;
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let metadata = super::abi_db::gateway(&api.abi, db_state)
             .describe_table(connection_id, database, schema, table)
             .await
@@ -443,7 +443,7 @@ impl Db {
         let (connection_id, database) = metadata_source(&api, &opts, "Db.listFunctions")?;
         let schema = optional_str(&opts, "schema");
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         let functions = super::abi_db::gateway(&api.abi, db_state)
             .list_functions(connection_id, database, schema)
             .await
@@ -461,9 +461,9 @@ impl Db {
         let mut resource = api
             .db_plane
             .take(&session_id)
-            .ok_or_else(|| "会话不存在或已关闭".to_string())?;
+            .ok_or_else(|| "Session not found or already closed".to_string())?;
         let db_state = super::abi_db::current_db_state()
-            .ok_or_else(|| "数据库状态未初始化".to_string())?;
+            .ok_or_else(|| "Database state is not initialized".to_string())?;
         super::abi_db::gateway(&api.abi, db_state)
             .close_session(&mut resource)
             .await
@@ -520,7 +520,7 @@ impl Terminal {
         api.dispatcher
             .run(|cx| {
                 let Some(registry) = terminal_view::public_mcp::registry(cx) else {
-                    return Err("终端注册表未初始化".to_string());
+                    return Err("Terminal registry is not initialized".to_string());
                 };
                 let sessions = registry
                     .list_sessions()
@@ -570,7 +570,7 @@ impl Terminal {
         api.require("navop.terminal")?;
         let text = required_str(&opts, "text", "Terminal.write")?;
         if text.is_empty() {
-            return Err("INVALID_ARGUMENT: Terminal.write 的 text 不能为空".to_string());
+            return Err("INVALID_ARGUMENT: Terminal.write requires nonempty text".to_string());
         }
         let session_id = opts
             .get("sessionId")
@@ -635,7 +635,7 @@ impl Terminal {
                 return Ok(super::abi_terminal::with_change_flag(snapshot, false));
             }
             if api.cancelled() {
-                return Err("CANCELLED: 页面正在关闭".to_string());
+                return Err("CANCELLED: the page is closing".to_string());
             }
             tokio::time::sleep(std::time::Duration::from_millis(150)).await;
         }
@@ -663,7 +663,7 @@ impl Terminal {
                 .into_iter()
                 .find(|session| session.connected)
                 .map(|session| session.session_id)
-                .ok_or_else(|| "没有已连接的终端会话".to_string())?,
+                .ok_or_else(|| "No connected terminal sessions".to_string())?,
         };
 
         let request = public_mcp::terminal_exec::TerminalExecRequest {
@@ -694,7 +694,7 @@ impl Terminal {
         let result = registry
             .terminal_exec(&target, request, cancellation)
             .await
-            .map_err(|error| format!("终端执行失败: {error}"));
+            .map_err(|error| format!("Terminal command failed: {error}"));
         bridge.abort();
         let result = result?;
 
@@ -732,7 +732,7 @@ impl Terminal {
                 .filter_map(|(key, value)| value.as_str().map(|value| (key.clone(), value.to_string())))
                 .collect(),
             Some(_) => {
-                return Err("INVALID_ARGUMENT: Terminal.sshExec 的 env 必须是字符串对象".to_string())
+                return Err("INVALID_ARGUMENT: Terminal.sshExec requires env to be an object with string values".to_string())
             }
         };
         let mode = match opts.get("mode").and_then(Value::as_str) {
@@ -740,7 +740,7 @@ impl Terminal {
             Some("foreground") | None => public_mcp::remote_ops::RemoteCommandMode::Foreground,
             Some(other) => {
                 return Err(format!(
-                    "INVALID_ARGUMENT: Terminal.sshExec 的 mode 只能是 foreground/background（收到 {other}）"
+                    "INVALID_ARGUMENT: Terminal.sshExec mode must be foreground or background (received {other})"
                 ))
             }
         };
@@ -760,8 +760,8 @@ impl Terminal {
             .tokio()
             .spawn_blocking(move || registry.remote_exec(&session_id, request))
             .await
-            .map_err(|error| format!("终端执行任务失败: {error}"))?
-            .map_err(|error| format!("终端执行失败: {error}"))?;
+            .map_err(|error| format!("Terminal task failed: {error}"))?
+            .map_err(|error| format!("Terminal command failed: {error}"))?;
 
         Ok(serde_json::json!({
             "sessionId": target,
@@ -786,7 +786,7 @@ impl Terminal {
             .remote_command_poll(public_mcp::remote_ops::RemoteCommandPollRequest {
                 command_id: command_id.clone(),
             })
-            .map_err(|error| format!("轮询后台命令失败: {error}"))?;
+            .map_err(|error| format!("Failed to poll background command: {error}"))?;
         Ok(serde_json::json!({
             "commandId": result.command_id,
             "status": result.status,
@@ -825,7 +825,7 @@ impl Terminal {
                 stderr_offset,
                 limit_bytes,
             })
-            .map_err(|error| format!("读取后台命令输出失败: {error}"))?;
+            .map_err(|error| format!("Failed to read background command output: {error}"))?;
         Ok(serde_json::json!({
             "commandId": result.command_id,
             "stdout": result.stdout,
@@ -850,7 +850,7 @@ impl Terminal {
             Some("sigint") | None => public_mcp::remote_ops::RemoteCommandSignal::Sigint,
             Some(other) => {
                 return Err(format!(
-                    "INVALID_ARGUMENT: Terminal.sshCancel 的 signal 只能是 sigint/sigterm（收到 {other}）"
+                    "INVALID_ARGUMENT: Terminal.sshCancel signal must be sigint or sigterm (received {other})"
                 ))
             }
         };
@@ -860,7 +860,7 @@ impl Terminal {
                 command_id: command_id.clone(),
                 signal,
             })
-            .map_err(|error| format!("取消后台命令失败: {error}"))?;
+            .map_err(|error| format!("Failed to cancel background command: {error}"))?;
         Ok(serde_json::json!({
             "commandId": result.command_id,
             "status": result.status,
@@ -877,7 +877,7 @@ async fn terminal_registry(
         .dispatcher
         .run_with(|cx| Ok(terminal_view::public_mcp::registry(cx)))
         .await?;
-    registry.ok_or_else(|| "终端注册表未初始化".to_string())
+    registry.ok_or_else(|| "Terminal registry is not initialized".to_string())
 }
 
 /// 取必填字符串参数；缺失时给出带方法名的错误。
@@ -886,7 +886,7 @@ fn required_str(opts: &Value, key: &str, method: &str) -> Result<String, String>
     opts.get(key)
         .and_then(Value::as_str)
         .map(str::to_string)
-        .ok_or_else(|| format!("INVALID_ARGUMENT: {method} 需要 {key}"))
+        .ok_or_else(|| format!("INVALID_ARGUMENT: {method} requires {key}"))
 }
 
 /// 取可选字符串参数（空串按缺省处理）。
@@ -914,13 +914,13 @@ fn metadata_source(
     }
     let Some(session_id) = optional_str(opts, "sessionId") else {
         return Err(format!(
-            "INVALID_ARGUMENT: {method} 需要 sessionId 或 connectionId"
+            "INVALID_ARGUMENT: {method} requires sessionId or connectionId"
         ));
     };
     let resource = api
         .db_plane
         .get(&session_id)
-        .ok_or_else(|| "会话不存在或已关闭".to_string())?;
+        .ok_or_else(|| "Session not found or already closed".to_string())?;
     Ok((resource.connection_id().to_string(), database))
 }
 

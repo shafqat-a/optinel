@@ -19,7 +19,7 @@ use std::{
     },
 };
 
-const SERVER_NAME: &str = "navop-public-mcp";
+const SERVER_NAME: &str = "optinel-public-mcp";
 const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Clone)]
@@ -114,7 +114,7 @@ impl ServerHandler for PublicMcpServer {
         let permission_mode = self.permission_mode.get();
         ServerInfo::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(
-                Implementation::new(SERVER_NAME, SERVER_VERSION).with_title("Navop Public MCP"),
+                Implementation::new(SERVER_NAME, SERVER_VERSION).with_title("Optinel Public MCP"),
             )
             .with_instructions(server_instructions(permission_mode))
     }
@@ -163,11 +163,11 @@ fn server_instructions(mode: PermissionMode) -> String {
     let (id, approval) = match mode {
         PermissionMode::Deny => (
             "deny",
-            "mutating tools are denied; enable confirmation or automatic mode in Navop when the user wants writes",
+            "mutating tools are denied; enable confirmation or automatic mode in Optinel when the user wants writes",
         ),
         PermissionMode::Ask => (
             "ask",
-            "mutating tools require approval in Navop; preserve rejections and never bypass them",
+            "mutating tools require approval in Optinel; preserve rejections and never bypass them",
         ),
         PermissionMode::Allow => (
             "allow",
@@ -175,7 +175,7 @@ fn server_instructions(mode: PermissionMode) -> String {
         ),
     };
     format!(
-        "Navop Public MCP permission_mode={id}: {approval}. Available tools also depend on Navop Tool Exposure settings and active connection sessions. If a tool is missing, ask the user to enable its tool group and open the relevant connection/session."
+        "Optinel Public MCP permission_mode={id}: {approval}. Available tools also depend on Optinel Tool Exposure settings and active connection sessions. If a tool is missing, ask the user to enable its tool group and open the relevant connection/session."
     )
 }
 

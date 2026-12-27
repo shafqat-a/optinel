@@ -11,7 +11,7 @@ constexpr char kReplacementCharacter[] = "\xEF\xBF\xBD";
 
 // Native stage traces are diagnostics for white-screen / z-order issues and
 // run on every presentation-state poll. Keep them off by default so normal
-// operation does not flood stderr; set `NAVOP_REMOTE_DESKTOP_DIAGNOSTICS`
+// operation does not flood stderr; set `OPTINEL_REMOTE_DESKTOP_DIAGNOSTICS`
 // (the same switch as the Rust-side remote desktop diagnostics) to re-enable.
 bool native_trace_enabled() noexcept {
     static const bool enabled = []() noexcept {
@@ -19,7 +19,7 @@ bool native_trace_enabled() noexcept {
         const errno_t error = _dupenv_s(
             &value,
             nullptr,
-            "NAVOP_REMOTE_DESKTOP_DIAGNOSTICS");
+            "OPTINEL_REMOTE_DESKTOP_DIAGNOSTICS");
         if (error != 0 || value == nullptr) {
             return false;
         }
@@ -175,7 +175,7 @@ void trace_native_hresult(
 
 void trace_native_result(
     const char* stage,
-    NavopRdpResult result) noexcept {
+    OptinelRdpResult result) noexcept {
     if (!native_trace_enabled()) {
         return;
     }

@@ -8752,6 +8752,7 @@ mod tests {
         StoredConnection::new_ssh(
             "SFTP entity test".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,

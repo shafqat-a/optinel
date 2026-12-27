@@ -16,7 +16,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_REMOTE_IMAGE_PREVIEW_BYTES: usize = 25 * 1024 * 1024;
-const CLIPBOARD_UPLOAD_IMAGE_PREFIX: &str = "navop-clipboard-upload";
+const CLIPBOARD_UPLOAD_IMAGE_PREFIX: &str = "optinel-clipboard-upload";
 
 static CLIPBOARD_UPLOAD_IMAGE_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
@@ -371,7 +371,7 @@ mod tests {
         assert!(
             path.file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| name.starts_with("navop-clipboard-upload-")),
+                .is_some_and(|name| name.starts_with("optinel-clipboard-upload-")),
             "临时文件应使用产品前缀: {}",
             path.display()
         );

@@ -1,4 +1,6 @@
-# Navop Release Operations
+# Optinel Release Operations
+
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
 
 ## Normal release
 
@@ -8,13 +10,13 @@
 python3 script/changelog.py upsert \
   --tag v0.10.1 \
   --date 2026-08-01 \
-  --notes-file /private/tmp/navop-v0.10.1-release-notes.md \
+  --notes-file /private/tmp/optinel-v0.10.1-release-notes.md \
   --changelog CHANGELOG.md
 
 python3 script/changelog.py extract \
   --tag v0.10.1 \
   --changelog CHANGELOG.md \
-  --output /private/tmp/navop-v0.10.1-release-notes-from-changelog.md
+  --output /private/tmp/optinel-v0.10.1-release-notes-from-changelog.md
 
 git diff -- CHANGELOG.md
 ```
@@ -24,12 +26,12 @@ Review the extracted Markdown and make sure it matches the source notes, includi
 The normal release sequence is:
 
 1. Generate, review, and commit the target version entry in `CHANGELOG.md`.
-2. Bump the application version **in all four manifests at once** (`crates/navop_app/Cargo.toml`, `apps/navop/Cargo.toml`, `apps/navop-shell/Cargo.toml`, `apps/navop-data/Cargo.toml`, plus `Cargo.lock`) to the target `X.Y.Z` **inside the same `dev` → `main` release pull request**. `main` is a protected branch (PR + `CI gate`, `enforce_admins=true`), so the version change cannot be pushed to `main` directly.
+2. Bump the application version **in all four manifests at once** (`crates/optinel_app/Cargo.toml`, `apps/optinel/Cargo.toml`, `apps/optinel-shell/Cargo.toml`, `apps/optinel-data/Cargo.toml`, plus `Cargo.lock`) to the target `X.Y.Z` **inside the same `dev` → `main` release pull request**. `main` is a protected branch (PR + `CI gate`, `enforce_admins=true`), so the version change cannot be pushed to `main` directly.
 3. Merge the release pull request once CI passes; `main` now carries both the changelog entry and the bumped version.
 4. On `main`, run `script/release-tag.sh vX.Y.Z`. The script refuses to proceed unless all four manifests already equal the tag and the bilingual changelog entry is present; it then creates and pushes the `v*` tag (tag pushes are not branch-protected).
 5. `Release Trigger` dispatches the shared `Release` workflow on the `main` branch.
 6. The workflow checks the unified application version (all four manifests) and the tagged changelog entry before starting expensive builds.
-7. The full `navop` product builds its six platforms (macOS ARM64/x86_64, Linux x86_64/ARM64, Windows x86_64/x86); `navop-shell` and `navop-data` additionally build their four primary platforms (macOS ARM64/x86_64, Linux x86_64, Windows x64) — all in one matrix. The `products` input (`all` / `full` / `standalone`) trims the matrix when repairing a release.
+7. The full `optinel` product builds its six platforms (macOS ARM64/x86_64, Linux x86_64/ARM64, Windows x86_64/x86); `optinel-shell` and `optinel-data` additionally build their four primary platforms (macOS ARM64/x86_64, Linux x86_64, Windows x64) — all in one matrix. The `products` input (`all` / `full` / `standalone`) trims the matrix when repairing a release.
 8. After all requested platforms finish, the workflow extracts the tagged entry, uses it as the GitHub Release body, and writes the same Markdown to every R2 manifest's `release_notes` field (up to six manifests per channel run: one per product).
 9. Once every uploaded object has been verified, the other `releases/<tag>/` prefixes are pruned. R2 keeps the tag that was just uploaded plus the tags that `updates/latest.json` and `updates/beta/latest.json` point at: a stable upload has already moved the stable manifest to itself, so in practice the bucket keeps the new stable tag and the current beta, while a beta upload keeps the new beta and the current stable. Nothing becomes unreachable — every `updates/**/latest.json` points at a retained tag, and older installers stay on their GitHub Release and on the CNB mirror.
 
@@ -39,8 +41,8 @@ The build workflow checks out the requested tag, while the workflow itself runs 
 
 A pull request that only carries the `CHANGELOG.md` entry and the version bump does not need the platform matrix. `.github/workflows/ci.yml` classifies every pull request in the `classify` job through `script/release_pr.py check`:
 
-- The pull request qualifies only when every changed file is `CHANGELOG.md`, `Cargo.lock`, or one of the four version manifests (`crates/navop_app/Cargo.toml`, `apps/navop/Cargo.toml`, `apps/navop-shell/Cargo.toml`, `apps/navop-data/Cargo.toml`), and the `Cargo.toml` / `Cargo.lock` diff contains nothing but `version = "..."` lines. Any other file, or a dependency change in any manifest, keeps the full matrix.
-- When it qualifies, the per-platform `build` jobs are skipped and the release metadata is validated instead: all four manifests must carry the same version as the `navop_app` package in `Cargo.lock`, and the bilingual entry for that version must exist, be complete (`更新内容` / `修复与优化` plus `What's New` / `Fixes and Improvements`) and carry the CNB mirror line.
+- The pull request qualifies only when every changed file is `CHANGELOG.md`, `Cargo.lock`, or one of the four version manifests (`crates/optinel_app/Cargo.toml`, `apps/optinel/Cargo.toml`, `apps/optinel-shell/Cargo.toml`, `apps/optinel-data/Cargo.toml`), and the `Cargo.toml` / `Cargo.lock` diff contains nothing but `version = "..."` lines. Any other file, or a dependency change in any manifest, keeps the full matrix.
+- When it qualifies, the per-platform `build` jobs are skipped and the release metadata is validated instead: all four manifests must carry the same version as the `optinel_app` package in `Cargo.lock`, and the bilingual entry for that version must exist, be complete (`更新内容` / `修复与优化` plus `What's New` / `Fixes and Improvements`) and carry the CNB mirror line.
 - Each CI `build` job is one runner that normally runs that platform's tests, the three products' build-shape checks, the opt-in `embedded-webview` check (Linux) and the Windows RDP probe after `push` to `main` — the same "one runner per platform, products looped inside the runner" layout as `release.yml`.
 - `CI gate` stays the only required status check, and it still fails the pull request when the classification itself fails, so an invalid release entry cannot reach `main`.
 - If the diff cannot be computed (for example a fork pull request whose head commit was not fetched), the classifier falls back to the full matrix.
@@ -51,16 +53,16 @@ A release pull request keeps the fast path after `main` is merged back into `dev
 
 - `dev` is the beta development branch. Changes are pushed and validated here before a release.
 - `main` is the stable release branch and is protected: changes land via pull request, and CI must pass before merging.
-- Cut a release by merging the validated work from `dev` into `main` — including the four-manifest version bump (`crates/navop_app/Cargo.toml` + `apps/*/Cargo.toml`) and `Cargo.lock` — then creating the `v*` tag on `main` with `script/release-tag.sh`. The version bump must ride the pull request because direct pushes to `main` are rejected (GH006); only the tag is pushed directly.
+- Cut a release by merging the validated work from `dev` into `main` — including the four-manifest version bump (`crates/optinel_app/Cargo.toml` + `apps/*/Cargo.toml`) and `Cargo.lock` — then creating the `v*` tag on `main` with `script/release-tag.sh`. The version bump must ride the pull request because direct pushes to `main` are rejected (GH006); only the tag is pushed directly.
 
 ## Unified product releases（统一 tag 三产品发布）
 
-一个 tag 同时发布三个产品：全量 `navop`、独立 `navop-shell`、独立 `navop-data`。三个 app crate 的 `[package].version` 必须与 `navop_app` 完全一致（`env!("CARGO_PKG_VERSION")` 编译进各自二进制，feed 比较依赖它）。
+一个 tag 同时发布三个产品：全量 `optinel`、独立 `optinel-shell`、独立 `optinel-data`。三个 app crate 的 `[package].version` 必须与 `optinel_app` 完全一致（`env!("CARGO_PKG_VERSION")` 编译进各自二进制，feed 比较依赖它）。
 
-- **矩阵**：`release.yml` 的 `Resolve platform matrix` 步骤按平台生成 6 个条目，每个条目只启动一个 runner；`products` 是空格分隔的 cargo 包名列表，四个主平台为 `navop navop-shell navop-data`，linux-arm64 / win32 仅 `navop`。runner 内按产品依次调用 Cargo，共享 target、sccache 和相同编译单元，但不合并三个产品的 features；各产品保持独立依赖裁剪，之后按产品循环打包。全量与独立打包步骤分别由精确的 `has_full` / `has_standalone` 布尔矩阵字段控制。
+- **矩阵**：`release.yml` 的 `Resolve platform matrix` 步骤按平台生成 6 个条目，每个条目只启动一个 runner；`products` 是空格分隔的 cargo 包名列表，四个主平台为 `optinel optinel-shell optinel-data`，linux-arm64 / win32 仅 `optinel`。runner 内按产品依次调用 Cargo，共享 target、sccache 和相同编译单元，但不合并三个产品的 features；各产品保持独立依赖裁剪，之后按产品循环打包。全量与独立打包步骤分别由精确的 `has_full` / `has_standalone` 布尔矩阵字段控制。
 - **`products` 输入**：`all`（默认）= 全量 + 两独立产品；`full` = 仅全量；`standalone` = 仅独立产品（选 linux-arm64/windows-x86 平台时会显式报错，因为独立产品不覆盖这两个平台）。
-- **产物命名**：公开安装包统一 `{product}-{version}-{public_label}`（如 `navop-shell-0.23.0-macos-arm64.dmg`、`navop-data-0.23.0-windows-x64.msi`）；自更新器直连的 updater 资产为 `{binary}-{target}.tar.gz|.zip`。独立产品不做 deb/rpm/AppImage/GPU stack。
-- **更新清单（6 份 = 3 产品 × 2 通道）**：全量 `updates/latest.json`（stable）/ `updates/beta/latest.json`（beta）；navop-shell `updates/navop-shell/shell/[beta/]latest.json`；navop-data `updates/navop-data/data/[beta/]latest.json`。键位与 `crates/app_kit/src/update/config.rs` 的 `feed_url()` 推导一致，schema 相同、共用同一份 release_notes。
+- **产物命名**：公开安装包统一 `{product}-{version}-{public_label}`（如 `optinel-shell-0.23.0-macos-arm64.dmg`、`optinel-data-0.23.0-windows-x64.msi`）；自更新器直连的 updater 资产为 `{binary}-{target}.tar.gz|.zip`。独立产品不做 deb/rpm/AppImage/GPU stack。
+- **更新清单（6 份 = 3 产品 × 2 通道）**：全量 `updates/latest.json`（stable）/ `updates/beta/latest.json`（beta）；optinel-shell `updates/optinel-shell/shell/[beta/]latest.json`；optinel-data `updates/optinel-data/data/[beta/]latest.json`。键位与 `crates/app_kit/src/update/config.rs` 的 `feed_url()` 推导一致，schema 相同、共用同一份 release_notes。
 - **自更新安装**：`install.rs` 按运行时 identity（`crate::identity()`）参数化 bundle/exe/binary 候选名，独立产品可自更新；全量保留 `OnetCli.app` / `onetcli.exe` legacy 兼容。
 
 ## Beta 发布通道
@@ -77,11 +79,11 @@ beta 通道把测试版与稳定版的更新清单彻底分开：稳定通道继
 
 ### 一条命令发 beta
 
-beta 版本线走 `dev` 分支，前置条件是工作区干净、`dev` 已同步、四个 manifest 版本已对齐。脚本会把 `crates/navop_app/Cargo.toml` 与三个 app crate 的版本统一改成 `X.Y.Z-beta.N`、同步 `Cargo.lock`、写入 `CHANGELOG.md` 双语条目、提交、打 tag，并推送 `dev` 与 tag：
+beta 版本线走 `dev` 分支，前置条件是工作区干净、`dev` 已同步、四个 manifest 版本已对齐。脚本会把 `crates/optinel_app/Cargo.toml` 与三个 app crate 的版本统一改成 `X.Y.Z-beta.N`、同步 `Cargo.lock`、写入 `CHANGELOG.md` 双语条目、提交、打 tag，并推送 `dev` 与 tag：
 
 ```bash
-script/beta-release.sh --base 0.23.0 --notes-file /private/tmp/navop-v0.23.0-beta.1.md
-script/beta-release.sh --next --notes-file /private/tmp/navop-v0.23.0-beta.2.md
+script/beta-release.sh --base 0.23.0 --notes-file /private/tmp/optinel-v0.23.0-beta.1.md
+script/beta-release.sh --next --notes-file /private/tmp/optinel-v0.23.0-beta.2.md
 ```
 
 - `--base X.Y.Z`：把版本设为 `X.Y.Z-beta.1`。
@@ -109,16 +111,16 @@ beta 验证稳定后，按正常发布流程把 `dev` 合进 `main`：在 releas
 
 ## Update feed assets and the CNB mirror（feed 资产与 CNB 镜像）
 
-Every run of `upload-r2.yml` also copies the channel manifests onto the GitHub Release under flat `feed-*.json` asset names: `feed-navop.json` / `feed-navop-shell.json` / `feed-navop-data.json` on the stable channel and `feed-navop-beta.json` / `feed-navop-shell-beta.json` / `feed-navop-data-beta.json` on beta. This is not a second feed format — it exists because the CNB mirror (`https://cnb.cool/navop-dev/navop`) only synchronizes **GitHub Release assets**, and repository file raw URLs are not anonymously readable there. The Release assets are therefore the only place the CNB side can serve a manifest from a plain GET.
+Every run of `upload-r2.yml` also copies the channel manifests onto the GitHub Release under flat `feed-*.json` asset names: `feed-optinel.json` / `feed-optinel-shell.json` / `feed-optinel-data.json` on the stable channel and `feed-optinel-beta.json` / `feed-optinel-shell-beta.json` / `feed-optinel-data-beta.json` on beta. This is not a second feed format — it exists because the CNB mirror (`https://cnb.cool/navop-dev/navop`) only synchronizes **GitHub Release assets**, and repository file raw URLs are not anonymously readable there. The Release assets are therefore the only place the CNB side can serve a manifest from a plain GET.
 
-- **稳定发布同时刷新 beta 清单**：a stable run also publishes the exact same stable manifests as `feed-<product>-beta.json` and overwrites the R2 beta keys (`updates/beta/latest.json`, `updates/navop-shell/shell/beta/latest.json`, `updates/navop-data/data/beta/latest.json`) with that same stable manifest. Beta clients only read the beta feed/assets; without this refresh they would stay pinned to the last beta forever and never receive a new stable release. A beta run still writes only the beta keys and beta asset names, so the stable feed and the un-suffixed asset names are never touched.
+- **稳定发布同时刷新 beta 清单**：a stable run also publishes the exact same stable manifests as `feed-<product>-beta.json` and overwrites the R2 beta keys (`updates/beta/latest.json`, `updates/optinel-shell/shell/beta/latest.json`, `updates/optinel-data/data/beta/latest.json`) with that same stable manifest. Beta clients only read the beta feed/assets; without this refresh they would stay pinned to the last beta forever and never receive a new stable release. A beta run still writes only the beta keys and beta asset names, so the stable feed and the un-suffixed asset names are never touched.
 - **CNB 同步由 `upload-r2.yml` 最后派发**：`sync-cnb-release-assets.yml` must run after the `feed-*.json` assets exist. The dispatch used to live at the end of `release.yml`, which raced the concurrent `upload-r2.yml` run and could complete before the feed assets were uploaded. `release.yml` now dispatches only `upload-r2.yml` (with `-f channel`), and the CNB sync is dispatched by the last step of `upload-r2.yml`.
-- **`feed-*.json` 不会被误当成安装包**：the installer download/upload globs are `navop-*` / `navop_*`, and the manifest's `packages` list keeps only names matching `/^navop[-_]/`, so feed assets never appear in `downloads`, `fallback_downloads` or `packages`, and never land under the R2 `releases/<tag>/` prefix.
+- **`feed-*.json` 不会被误当成安装包**：the installer download/upload globs are `optinel-*` / `optinel_*`, and the manifest's `packages` list keeps only names matching `/^optinel[-_]/`, so feed assets never appear in `downloads`, `fallback_downloads` or `packages`, and never land under the R2 `releases/<tag>/` prefix.
 - **CNB 只保留最新 5 个版本**：CNB 对象存储免费额度 100 GiB，统计「制品、LFS 对象、图片及附件」，而单版镜像（三个产品 × 多平台 × 多种包格式）已涨到约 3 GiB，历史 Release 会持续吃额度直到按 ¥1/GiB/月 计费。因此 `sync-cnb-release-assets.yml` 在每同步完一个 tag 后会调用 `.github/scripts/prune-cnb-releases.sh`，只保留版本号最大的 5 个 Release，并额外保底保留最新稳定版与最新 beta 各一个（两条通道的客户端都按「最新 tag」取 `feed-*.json`，保底保证任何情况下都拿得到清单）。清理**只删 CNB Release，不动 git tag** —— 更新器靠 git refs 广告发现新版本，tag 没了就永远收不到更新。脚本拒绝在「本次同步的 tag 不在 CNB 上」时清理，避免镜像没传成功反而把旧版本删光；令牌缺 `repo-release:rw` 时任务报错并提示更新 `CNB_TOKEN`。
 
 ## Changelog format
 
-The newest entry belongs immediately after the `<!-- NAVOP_RELEASES -->` marker:
+The newest entry belongs immediately after the `<!-- OPTINEL_RELEASES -->` marker:
 
 ```markdown
 ## [v0.10.1] - 2026-08-01

@@ -1,7 +1,7 @@
 //! 终端侧栏 AI 面板的底栏上下文：工作区 / 分支 / Worktree。
 //!
 //! 侧栏面板是在 `terminal_view` 里建的，拿不到 AI 工作台那份宿主数据源
-//! （它长在 `navop_app` 的 `WorkbenchShell` 上），于是底栏只剩一颗空的
+//! （它长在 `optinel_app` 的 `WorkbenchShell` 上），于是底栏只剩一颗空的
 //! 「选择工作区」，分支与 Worktree 永远不渲染。为了和 AI 工作台看到同一套东西，
 //! 这里直接按「当前工作区」自己算一份：
 //!
@@ -191,7 +191,7 @@ pub(crate) fn composer_context_source(
     let prepare_worktree = Arc::new(move |cx: &mut App| -> Task<Result<(), SharedString>> {
         let root = workspace_root(cx);
         let Some(repository) = discover(&root) else {
-            return Task::ready(Err(SharedString::from("当前工作区不是 Git 仓库")));
+            return Task::ready(Err(SharedString::from("The current workspace is not a Git repository.")));
         };
         // `git worktree add` 是子进程，大仓库要数秒：放后台跑，别冻结输入框。
         let create = cx.background_spawn(async move {
@@ -473,6 +473,6 @@ mod tests {
 
     #[test]
     fn workspace_label_uses_the_directory_name() {
-        assert_eq!("navop", workspace_label(Path::new("/tmp/navop")));
+        assert_eq!("optinel", workspace_label(Path::new("/tmp/optinel")));
     }
 }

@@ -1,13 +1,13 @@
 # Native resource workbench
 
-The native resource workbench is a class of native UI that Navop provides to extensions. An extension declares resources, collections, tables, detail pages, and operations in its manifest, and the host renders a browsable, actionable workbench with native GPUI — the extension does not ship its own UI. Docker and Elasticsearch extensions use this mechanism.
+The native resource workbench is a class of native UI that Optinel provides to extensions. An extension declares resources, collections, tables, detail pages, and operations in its manifest, and the host renders a browsable, actionable workbench with native GPUI — the extension does not ship its own UI. Docker and Elasticsearch extensions use this mechanism.
 
 ![Extension marketplace](/images/extension.png)
 
 ## How it differs from regular connection extensions
 
 - A regular connection extension usually provides only a connection form and one custom page.
-- The host renders navigation, collection tables, detail pages, and action buttons for a resource workbench; the extension only declares data paths and operation methods. Appearance, sorting, paging, and interaction therefore follow the Navop theme and design system.
+- The host renders navigation, collection tables, detail pages, and action buttons for a resource workbench; the extension only declares data paths and operation methods. Appearance, sorting, paging, and interaction therefore follow the Optinel theme and design system.
 - Operations are classified by effect as read, write, or destructive; destructive operations show a confirmation before they run.
 
 ## Docker workbench

@@ -284,7 +284,7 @@ impl MongoTreeView {
                         }
                     });
                     let error_message = format!("{:#}", error);
-                    error!("MongoDB 连接失败，节点 {}: {}", node_id, error_message);
+                    error!("Could not connect to MongoDB node {}: {}", node_id, error_message);
                     let connection_name = connection.name.clone();
                     _ = this.update(cx, |view, cx| {
                         view.loading_nodes.remove(&node_id);

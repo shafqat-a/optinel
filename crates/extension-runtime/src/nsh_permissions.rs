@@ -138,7 +138,7 @@ impl PermissionStore {
     pub fn in_memory() -> Self {
         Self {
             path: std::env::temp_dir().join(format!(
-                "navop-permission-test-{}-{}.json",
+                "optinel-permission-test-{}-{}.json",
                 std::process::id(),
                 std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -162,7 +162,7 @@ impl PermissionStore {
             return Ok(());
         }
         if let Some(error) = &self.persistence_error {
-            bail!("扩展权限批准记录不可用，不能授权：{error}");
+            bail!("Cannot grant permission because the approval record is unavailable: {error}");
         }
 
         // 同一扩展只保留当前身份；旧权限集合不再隐式匹配（版本不进键）。
@@ -182,10 +182,10 @@ impl PermissionStore {
             version: PERMISSION_FILE_VERSION,
             approvals: self.approvals.values().cloned().collect(),
         };
-        let bytes = serde_json::to_vec_pretty(&file).context("序列化 NSH 扩展权限批准记录失败")?;
+        let bytes = serde_json::to_vec_pretty(&file).context("Failed to serialize the NSH extension permissions")?;
         atomic_write(&self.path, &bytes).with_context(|| {
             format!(
-                "保存 NSH 扩展权限批准记录失败（{}），扩展未启动",
+                "Failed to save NSH extension permissions ({}). The extension did not start.",
                 self.path.display()
             )
         })
@@ -260,7 +260,7 @@ fn build_request(
     clipboard: bool,
 ) -> Result<Option<PermissionRequest>> {
     let review = build_permission_review(&without_clipboard(permissions))
-        .map_err(|error| anyhow!("扩展权限声明无效，已阻止打开：{error}"))?;
+        .map_err(|error| anyhow!("Cannot open the extension because its permission declaration is invalid: {error}"))?;
     let high_risk_permissions = review
         .permissions
         .into_iter()
@@ -315,9 +315,9 @@ fn page_requests_clipboard(entry: &Path) -> Result<bool> {
 }
 
 fn read_json(path: &Path) -> Result<serde_json::Value> {
-    let bytes = std::fs::read(path).with_context(|| format!("读取 {} 失败", path.display()))?;
+    let bytes = std::fs::read(path).with_context(|| format!("Failed to read {}", path.display()))?;
     serde_json::from_slice(&bytes)
-        .with_context(|| format!("解析 {} 失败，已阻止打开", path.display()))
+        .with_context(|| format!("Cannot open the extension because {} could not be parsed", path.display()))
 }
 
 fn read_approvals(path: &Path) -> Result<BTreeMap<IdentityKey, PermissionRequest>> {
@@ -325,12 +325,12 @@ fn read_approvals(path: &Path) -> Result<BTreeMap<IdentityKey, PermissionRequest
         return Ok(BTreeMap::new());
     }
     let bytes = std::fs::read(path)
-        .with_context(|| format!("读取 NSH 扩展权限批准记录失败（{}）", path.display()))?;
+        .with_context(|| format!("Failed to read NSH extension permissions ({})", path.display()))?;
     let file: PermissionFile = serde_json::from_slice(&bytes)
-        .with_context(|| format!("NSH 扩展权限批准记录损坏（{}）", path.display()))?;
+        .with_context(|| format!("The NSH extension permission record is corrupt ({})", path.display()))?;
     if file.version != PERMISSION_FILE_VERSION {
         bail!(
-            "NSH 扩展权限批准记录版本 {} 不受支持（{}）",
+            "Unsupported NSH permission record version {} ({})",
             file.version,
             path.display()
         );
@@ -346,25 +346,25 @@ fn read_approvals(path: &Path) -> Result<BTreeMap<IdentityKey, PermissionRequest
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
     let parent = path
         .parent()
-        .ok_or_else(|| anyhow!("权限记录路径缺少父目录"))?;
-    std::fs::create_dir_all(parent).context("创建 NSH 扩展权限记录目录失败")?;
+        .ok_or_else(|| anyhow!("The permission record path has no parent directory"))?;
+    std::fs::create_dir_all(parent).context("Failed to create the NSH permissions directory")?;
     let mut temporary =
-        tempfile::NamedTempFile::new_in(parent).context("创建权限记录临时文件失败")?;
+        tempfile::NamedTempFile::new_in(parent).context("Failed to create a temporary permissions file")?;
     temporary
         .write_all(bytes)
-        .context("写入权限记录临时文件失败")?;
+        .context("Failed to write the temporary permissions file")?;
     temporary
         .as_file()
         .sync_all()
-        .context("同步权限记录临时文件失败")?;
+        .context("Failed to sync the temporary permissions file")?;
     temporary
         .persist(path)
         .map_err(|error| anyhow!(error.error))
-        .context("原子替换 NSH 扩展权限批准记录失败")?;
+        .context("Failed to atomically replace the NSH permission record")?;
     #[cfg(unix)]
     std::fs::File::open(parent)
         .and_then(|directory| directory.sync_all())
-        .context("同步 NSH 扩展权限记录目录失败")?;
+        .context("Failed to sync the NSH permissions directory")?;
     Ok(())
 }
 

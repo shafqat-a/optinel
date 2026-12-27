@@ -135,7 +135,7 @@ fn mounted_flag_is_only_set_for_mounted_roots() {
 
 #[test]
 fn read_directory_treats_a_missing_directory_as_empty() {
-    let missing = std::env::temp_dir().join("navop-sql-library-missing-dir");
+    let missing = std::env::temp_dir().join("optinel-sql-library-missing-dir");
     assert!(!missing.exists());
     assert!(read_directory(&missing).unwrap().is_empty());
 }

@@ -42,9 +42,9 @@ pub fn show_credential_form(
     let on_saved = shared_callback(on_saved);
     let focus_input = name_input.clone();
     let title = if editing {
-        "编辑凭据"
+        "Edit credential"
     } else {
-        "新增凭据"
+        "Add credential"
     };
 
     window.open_dialog(cx, move |dialog, _window, cx| {
@@ -79,7 +79,7 @@ pub fn show_credential_form(
 fn submit_form(state: &FormSubmit, window: &mut Window, cx: &mut App) -> bool {
     let name = state.name.read(cx).value().trim().to_string();
     if name.is_empty() {
-        set_error(&state.error, "凭据名称不能为空", cx);
+        set_error(&state.error, "Enter a credential name", cx);
         return false;
     }
     let mut updated = state.entry.clone();
@@ -92,9 +92,9 @@ fn submit_form(state: &FormSubmit, window: &mut Window, cx: &mut App) -> bool {
             emit_connection_event_from_app(connection_event(id, state.editing), cx);
             window.push_notification(
                 if state.editing {
-                    "凭据已更新"
+                    "Credential updated"
                 } else {
-                    "凭据已创建"
+                    "Credential created"
                 },
                 cx,
             );
@@ -122,20 +122,20 @@ fn form_body(
     v_flex()
         .gap_4()
         .p_4()
-        .child(field_row("名称", name))
-        .child(field_row("用户名", user))
+        .child(field_row("Name", name))
+        .child(field_row("Username", user))
         .child(
             h_flex()
                 .items_center()
                 .gap_3()
-                .child(div().text_sm().flex_shrink_0().w(px(80.)).child("密码"))
+                .child(div().text_sm().flex_shrink_0().w(px(80.)).child("Password"))
                 .child(Input::new(password).mask_toggle().w_full()),
         )
         .child(
             div()
                 .text_xs()
                 .text_color(cx.theme().muted_foreground)
-                .child("敏感字段使用主密钥加密保存；未解锁主密钥时无法保存。"),
+                .child("Sensitive fields are encrypted with your master key. Unlock it before saving."),
         )
         .when_some(error.read(cx).clone(), |this, message| {
             this.child(div().text_sm().text_color(cx.theme().danger).child(message))
@@ -152,17 +152,17 @@ fn build_inputs(
     gpui::Entity<InputState>,
     gpui::Entity<InputState>,
 ) {
-    let name = text_input(window, cx, "例如：生产环境账号", entry.name.clone());
+    let name = text_input(window, cx, "e.g. Production account", entry.name.clone());
     let user = text_input(
         window,
         cx,
-        "可选用户名",
+        "Username (optional)",
         entry.username.clone().unwrap_or_default(),
     );
     let password = masked_input(
         window,
         cx,
-        "可选密码",
+        "Password (optional)",
         entry.password.clone().unwrap_or_default(),
     );
     (name, user, password)
@@ -222,11 +222,11 @@ fn save(entry: &mut CredentialEntry, editing: bool, cx: &mut App) -> Result<i64,
     let storage = cx.global::<GlobalStorageState>().storage.clone();
     let repository = storage
         .get::<CredentialRepository>()
-        .ok_or_else(|| "凭据仓库尚未注册".to_string())?;
+        .ok_or_else(|| "The credential store is not registered".to_string())?;
     if editing {
         let id = entry
             .id
-            .ok_or_else(|| "凭据不存在，可能已被删除。".to_string())?;
+            .ok_or_else(|| "Credential not found. It may have been deleted.".to_string())?;
         repository
             .update(entry)
             .map_err(|error| error.to_string())?;

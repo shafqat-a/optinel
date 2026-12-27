@@ -239,7 +239,7 @@ fn runtime_tool_to_mcp_tool(descriptor: ToolDescriptor) -> Tool {
 fn resource_sessions_tool() -> Tool {
     Tool::new(
         CONNECTIONS_LIST_SESSIONS_TOOL,
-        "List saved and active Navop connection sessions from the current resource pool. Copy the exact `id` of a compatible result into another tool's `target`. Pass kind, connection_type, or capability to filter; for ssh.exec use capability=\"remote_exec\".",
+        "List saved and active Optinel connection sessions from the current resource pool. Copy the exact `id` of a compatible result into another tool's `target`. Pass kind, connection_type, or capability to filter; for ssh.exec use capability=\"remote_exec\".",
         schema_object(resource_sessions_schema()),
     )
     .with_annotations(

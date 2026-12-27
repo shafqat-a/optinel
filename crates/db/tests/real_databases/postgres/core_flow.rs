@@ -96,7 +96,7 @@ async fn postgres_real_script_query_error_transaction_and_metadata_flow() {
 }
 
 pub(crate) fn unique_schema(slug: &str) -> String {
-    format!("navop_real_pg_{}_{slug}", std::process::id())
+    format!("optinel_real_pg_{}_{slug}", std::process::id())
 }
 
 pub(crate) async fn execute(

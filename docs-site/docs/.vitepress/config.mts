@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type DefaultTheme } from "vitepress";
+import { forkCredit, optinelGitHub, upstreamGitHub } from "./projects";
 
 const docsRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -14,7 +15,7 @@ type LocaleOptions = {
   groups: [string, string, string, string, string];
   outline: string;
   lastUpdated: string;
-  editPage: string;
+
   previous: string;
   next: string;
 };
@@ -35,6 +36,7 @@ const guideOrder = [
   "ftp-remote-files",
   "port-forwarding",
   "remote-access",
+  "vpn",
   "resource-workbench",
   "notes",
   "ai-workbench",
@@ -48,40 +50,37 @@ const guideOrder = [
 const localeOptions: Record<string, LocaleOptions> = {
   root: {
     prefix: "",
-    title: "Navop 使用说明",
+    title: "Optinel 使用说明",
     quickStart: "快速开始",
-    productSite: "产品官网",
-    releases: "下载桌面端",
+    productSite: "上游项目",
+    releases: "上游下载",
     groups: ["开始使用", "数据库与数据", "远程工作", "笔记与 AI", "团队与设置"],
     outline: "本页目录",
     lastUpdated: "最后更新",
-    editPage: "在 GitHub 上编辑此页",
     previous: "上一章",
     next: "下一章"
   },
   "zh-TW": {
     prefix: "/zh-TW",
-    title: "Navop 使用說明",
+    title: "Optinel 使用說明",
     quickStart: "快速開始",
-    productSite: "產品官網",
-    releases: "下載桌面端",
+    productSite: "上游專案",
+    releases: "上游下載",
     groups: ["開始使用", "資料庫與資料", "遠端工作", "筆記與 AI", "團隊與設定"],
     outline: "本頁目錄",
     lastUpdated: "最後更新",
-    editPage: "在 GitHub 上編輯此頁",
     previous: "上一章",
     next: "下一章"
   },
   "en-US": {
     prefix: "/en-US",
-    title: "Navop Usage Guide",
+    title: "Optinel Usage Guide",
     quickStart: "Quick start",
-    productSite: "Product website",
-    releases: "Download desktop app",
+    productSite: "Upstream project",
+    releases: "Upstream downloads",
     groups: ["Getting started", "Databases and data", "Remote work", "Notes and AI", "Teams and settings"],
     outline: "On this page",
     lastUpdated: "Last updated",
-    editPage: "Edit this page on GitHub",
     previous: "Previous",
     next: "Next"
   }
@@ -107,9 +106,9 @@ function guideItems(options: LocaleOptions): DefaultTheme.SidebarItem[] {
   const ranges: Array<[number, number]> = [
     [0, 3],
     [3, 10],
-    [10, 16],
-    [16, 20],
-    [20, 23]
+    [10, 17],
+    [17, 21],
+    [21, 24]
   ];
 
   return ranges.map(([start, end], index) => ({
@@ -123,24 +122,24 @@ function localeTheme(options: LocaleOptions): DefaultTheme.LocaleConfig<DefaultT
   return {
     nav: [
       { text: options.quickStart, link: `${options.prefix}/guide/quick-start` },
-      { text: options.productSite, link: "https://navop.dev", target: "_blank", rel: "noopener" },
+      { text: options.productSite, link: upstreamGitHub, target: "_blank", rel: "noopener" },
       { text: options.releases, link: `https://navop.dev${options.prefix}/extensions`, target: "_blank", rel: "noopener" },
       { text: "LINUX DO", link: "https://linux.do", target: "_blank", rel: "noopener" }
     ],
     sidebar: guideItems(options),
+    footer: {
+      message: forkCredit(options.prefix),
+      copyright: "© Navop contributors"
+    },
     outline: { level: [2, 3], label: options.outline },
     docFooter: { prev: options.previous, next: options.next },
-    lastUpdated: { text: options.lastUpdated },
-    editLink: {
-      pattern: "https://github.com/feigeCode/navop/edit/dev/docs-site/docs/:path",
-      text: options.editPage
-    }
+    lastUpdated: { text: options.lastUpdated }
   };
 }
 
 export default defineConfig({
-  title: "Navop",
-  description: "Navop — AI 时代的开发和运维工作台。数据库、SSH、SFTP、终端、Notes、远程桌面、AI Agent 与团队同步使用说明。",
+  title: "Optinel",
+  description: "Optinel — AI 时代的开发和运维工作台。数据库、SSH、SFTP、终端、Notes、远程桌面、AI Agent 与团队同步使用说明。",
   cleanUrls: true,
   lastUpdated: true,
   lang: "zh-CN",
@@ -166,16 +165,12 @@ export default defineConfig({
   },
   head: [
     ["meta", { name: "theme-color", content: "#0d6eaf" }],
-    ["link", { rel: "icon", href: "/navop-icon.png" }]
+    ["link", { rel: "icon", href: "/optinel-icon.png" }]
   ],
   themeConfig: {
-    logo: "/navop-icon.png",
-    siteTitle: "Navop",
-    socialLinks: [{ icon: "github", link: "https://github.com/feigeCode/navop" }],
-    search: { provider: "local" },
-    footer: {
-      message: 'Navop · AI 时代的开发和运维工作台 · <a href="https://linux.do" target="_blank" rel="noopener">LINUX DO 社区</a>',
-      copyright: "Copyright © Navop"
-    }
+    logo: "/optinel-icon.png",
+    siteTitle: "Optinel",
+    socialLinks: [{ icon: "github", link: optinelGitHub, ariaLabel: "Optinel · GitHub" }],
+    search: { provider: "local" }
   }
 });

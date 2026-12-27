@@ -29,7 +29,7 @@ fn parsed_recording(
             width: 80,
             height: 24,
             timestamp: 1_700_000_000,
-            navop: RecordingHeaderMetadata {
+            optinel: RecordingHeaderMetadata {
                 format_version: 1,
                 recording_id: "recording-id".to_string(),
                 session_id: "session-id".to_string(),

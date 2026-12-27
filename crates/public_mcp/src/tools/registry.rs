@@ -108,7 +108,7 @@ impl PublicMcpToolRegistry {
 
     /// 面向 MCP 客户端的工具清单：名字已换成函数调用安全的形式。
     ///
-    /// Grok 等 OpenAI 兼容客户端只接受 `[A-Za-z0-9_-]`，而 Navop 工具 id 用 `.`
+    /// Grok 等 OpenAI 兼容客户端只接受 `[A-Za-z0-9_-]`，而 Optinel 工具 id 用 `.`
     /// 分层（`ssh.command.poll`）；带点的名字会被客户端在注册阶段整批丢弃，于是
     /// 「连接成功了却查不到任何工具」（issue #194）。
     ///

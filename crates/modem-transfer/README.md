@@ -1,6 +1,8 @@
 # modem-transfer
 
-`modem-transfer` is Navop's built-in ZMODEM protocol engine. The caller owns all
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
+
+`modem-transfer` is Optinel's built-in ZMODEM protocol engine. The caller owns all
 I/O and drives the protocol state machine. The Rust library target remains named
 `zmodem2` so the existing terminal integration API does not need a broad rename.
 

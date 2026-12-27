@@ -22,7 +22,7 @@ use russh_sftp::protocol::{FileAttributes, OpenFlags, StatusCode};
 use rust_i18n::t;
 use ssh::{
     AuthFailureMessages, HostKeyAcceptance, HostKeyDetails, HostKeyIdentity, HostKeyVerifier,
-    KeyboardInteractiveTarget, ProxyConnectConfig, ProxyType, RusshClient, SshConnectConfig,
+    KeyboardInteractiveTarget, RusshClient, SshConnectConfig,
     add_jump_channel_rejected_hint, add_legacy_algorithm_hint,
     authenticate_with_strategy_for_target, build_client_preferred_algorithms_with_legacy, defaults,
 };
@@ -35,7 +35,6 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::fs::{self, File, OpenOptions};
 use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader, BufWriter};
-use tokio::net::TcpStream;
 use tokio::sync::Mutex;
 use tokio::task::JoinSet;
 
@@ -82,7 +81,7 @@ const OWNER_LOOKUP_TIMEOUT: Duration = Duration::from_secs(3);
 /// 目录枚举的超时上限。
 ///
 /// 堡垒机和限流网络下 `read_dir` 可能长时间不返回：没有上限时文件面板会一直转圈，
-/// MCP 那条连接还会因为被拖住而整条关掉（表现为「Navop MCP connection closed」）。
+/// MCP 那条连接还会因为被拖住而整条关掉（表现为「Optinel MCP connection closed」）。
 const DIRECTORY_LIST_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// 给目录枚举套一层超时，超时后给出可读的提示而不是静默挂死。
@@ -98,7 +97,7 @@ where
 
 fn directory_list_timeout_message(path: &str) -> String {
     format!(
-        "列出目录 {path} 超时：{} 秒内没有收到服务器响应（堡垒机限流或目录过大），请稍后重试",
+        "Listing {path} timed out after {} seconds without a server response. The bastion may be rate-limiting requests or the directory may be too large. Try again later.",
         DIRECTORY_LIST_TIMEOUT.as_secs()
     )
 }
@@ -114,10 +113,10 @@ fn describe_list_dir_error(path: &str, bastion_direct: bool, error: &str) -> Str
     }
     if bastion_direct {
         format!(
-            "堡垒机只开放了受限的 SFTP 根目录，{path} 不在其中：JumpServer 把会话限制在资产的「文件管理根目录」（常见为 /tmp），会话里能列出的根目录 / 就是它。请在根目录 / 内操作，或请管理员把「文件管理根目录」改成你要浏览的路径"
+            "The bastion restricts SFTP access, and {path} is outside the allowed root. JumpServer maps the asset’s file management root (often /tmp) to / in this session. Stay under / or ask your administrator to change the file management root."
         )
     } else {
-        format!("Failed to read directory {path}: 目录不存在或没有访问权限")
+        format!("Failed to read directory {path}: the directory does not exist or access was denied")
     }
 }
 
@@ -172,7 +171,7 @@ impl LocalDownloadTemp {
         // `create_new` prevents a concurrent transfer from accidentally
         // opening another transfer's partial file.
         for _ in 0..8 {
-            let path = parent.join(format!(".{name}.navop-part-{}", uuid::Uuid::new_v4()));
+            let path = parent.join(format!(".{name}.optinel-part-{}", uuid::Uuid::new_v4()));
             match OpenOptions::new()
                 .write(true)
                 .read(true)
@@ -552,11 +551,11 @@ impl RemoteReplaceTemp {
     }
 
     fn path_for(target: &str) -> Result<String> {
-        Self::sibling_path_for(target, "navop-part")
+        Self::sibling_path_for(target, "optinel-part")
     }
 
     fn backup_path_for(target: &str) -> Result<String> {
-        Self::sibling_path_for(target, "navop-backup")
+        Self::sibling_path_for(target, "optinel-backup")
     }
 
     async fn create(sftp: &SftpSession, target: &str) -> Result<(Self, SftpFile)> {
@@ -781,7 +780,7 @@ impl RemoteDirectoryReplace {
     {
         let mut last_error = None;
         for _ in 0..8 {
-            let path = RemoteReplaceTemp::sibling_path_for(target, "navop-part-dir")?;
+            let path = RemoteReplaceTemp::sibling_path_for(target, "optinel-part-dir")?;
             match operations.create_directory_exclusive(&path).await {
                 Ok(()) => {
                     return Ok(Self {
@@ -1487,126 +1486,6 @@ fn sftp_auth_failure_messages() -> AuthFailureMessages {
         chain_incomplete: t!("Sftp.auth_chain_incomplete").to_string(),
         chain_unsupported_factor: t!("Sftp.auth_chain_unsupported_factor").to_string(),
     }
-}
-
-/// 通过代理建立TCP连接
-async fn sftp_connect_via_proxy(
-    proxy: &ProxyConnectConfig,
-    target_host: &str,
-    target_port: u16,
-) -> Result<TcpStream> {
-    let proxy_addr = format!("{}:{}", proxy.host, proxy.port);
-
-    match proxy.proxy_type {
-        ProxyType::Socks5 => {
-            use tokio_socks::tcp::Socks5Stream;
-
-            let stream = if let (Some(username), Some(password)) =
-                (&proxy.username, &proxy.password)
-            {
-                Socks5Stream::connect_with_password(
-                    proxy_addr.as_str(),
-                    (target_host, target_port),
-                    username,
-                    password,
-                )
-                .await
-                .map_err(|e| {
-                    anyhow::anyhow!(t!("Sftp.socks5_proxy_connect_failed", error = e).to_string())
-                })?
-            } else {
-                Socks5Stream::connect(proxy_addr.as_str(), (target_host, target_port))
-                    .await
-                    .map_err(|e| {
-                        anyhow::anyhow!(
-                            t!("Sftp.socks5_proxy_connect_failed", error = e).to_string()
-                        )
-                    })?
-            };
-
-            Ok(stream.into_inner())
-        }
-        ProxyType::Http => {
-            let stream = TcpStream::connect(&proxy_addr).await.map_err(|e| {
-                anyhow::anyhow!(t!("Sftp.http_proxy_connect_failed", error = e).to_string())
-            })?;
-
-            let connect_request = if let (Some(username), Some(password)) =
-                (&proxy.username, &proxy.password)
-            {
-                let credentials = format!("{}:{}", username, password);
-                let encoded = base64_encode(&credentials);
-                format!(
-                    "CONNECT {}:{} HTTP/1.1\r\nHost: {}:{}\r\nProxy-Authorization: Basic {}\r\n\r\n",
-                    target_host, target_port, target_host, target_port, encoded
-                )
-            } else {
-                format!(
-                    "CONNECT {}:{} HTTP/1.1\r\nHost: {}:{}\r\n\r\n",
-                    target_host, target_port, target_host, target_port
-                )
-            };
-
-            use tokio::io::{AsyncBufReadExt, BufReader};
-
-            let (reader, mut writer) = stream.into_split();
-            writer.write_all(connect_request.as_bytes()).await?;
-
-            let mut reader = BufReader::new(reader);
-            let mut response_line = String::new();
-            reader.read_line(&mut response_line).await?;
-
-            if !response_line.contains("200") {
-                anyhow::bail!(t!(
-                    "Sftp.http_proxy_connection_failed",
-                    response = response_line.trim()
-                ));
-            }
-
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).await?;
-                if line == "\r\n" || line.is_empty() {
-                    break;
-                }
-            }
-
-            Ok(reader.into_inner().reunite(writer)?)
-        }
-    }
-}
-
-/// 简单的Base64编码
-fn base64_encode(input: &str) -> String {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    let bytes = input.as_bytes();
-    let mut result = Vec::new();
-
-    for chunk in bytes.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
-        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
-
-        let n = (b0 << 16) | (b1 << 8) | b2;
-
-        result.push(ALPHABET[((n >> 18) & 0x3F) as usize]);
-        result.push(ALPHABET[((n >> 12) & 0x3F) as usize]);
-
-        if chunk.len() > 1 {
-            result.push(ALPHABET[((n >> 6) & 0x3F) as usize]);
-        } else {
-            result.push(b'=');
-        }
-
-        if chunk.len() > 2 {
-            result.push(ALPHABET[(n & 0x3F) as usize]);
-        } else {
-            result.push(b'=');
-        }
-    }
-
-    String::from_utf8(result).unwrap()
 }
 
 enum SessionOwner {
@@ -2572,7 +2451,7 @@ impl SftpClient for RusshSftpClient {
                     accepted_server_public_key.clone(),
                 );
                 let mut session = if let Some(ref proxy) = ssh_config.proxy {
-                    let stream = sftp_connect_via_proxy(proxy, &jump.host, jump.port).await?;
+                    let stream = ssh::connect_via_proxy(proxy, &jump.host, jump.port).await?;
                     client::connect_stream(jump_russh_config, stream, handler)
                         .await
                         .map_err(|error| {
@@ -2602,7 +2481,7 @@ impl SftpClient for RusshSftpClient {
                 // 连接跳板机
                 let mut jump_session = if let Some(ref proxy) = ssh_config.proxy {
                     tracing::info!("SFTP: 通过代理 {}:{} 连接跳板机", proxy.host, proxy.port);
-                    let stream = sftp_connect_via_proxy(proxy, &jump.host, jump.port).await?;
+                    let stream = ssh::connect_via_proxy(proxy, &jump.host, jump.port).await?;
                     let handler = SftpHandler::new(jump_identity, host_key_verifier.clone())
                         .with_open_failure_capture(Arc::clone(&open_failure_slot));
                     client::connect_stream(jump_russh_config, stream, handler)
@@ -2670,7 +2549,7 @@ impl SftpClient for RusshSftpClient {
             }
         } else if let Some(ref proxy) = ssh_config.proxy {
             tracing::info!("SFTP: 通过代理 {}:{} 连接", proxy.host, proxy.port);
-            let stream = sftp_connect_via_proxy(proxy, &ssh_config.host, ssh_config.port).await?;
+            let stream = ssh::connect_via_proxy(proxy, &ssh_config.host, ssh_config.port).await?;
             let handler = SftpHandler::with_server_public_key_capture(
                 target_host_key_identity.clone(),
                 host_key_verifier.clone(),
@@ -3912,12 +3791,12 @@ mod tests {
                 return Err(anyhow!("server does not overwrite existing rename targets"));
             }
             if self.fail_staged_publish
-                && old_path.contains(".navop-part-")
+                && old_path.contains(".optinel-part-")
                 && !entries.contains_key(new_path)
             {
                 return Err(anyhow!("simulated staged publish failure"));
             }
-            if self.fail_restore && old_path.contains(".navop-backup-") {
+            if self.fail_restore && old_path.contains(".optinel-backup-") {
                 return Err(anyhow!("simulated restore failure"));
             }
 
@@ -3947,8 +3826,8 @@ mod tests {
 
         async fn remove_file_if_exists(&self, path: &str) -> Result<()> {
             if self.fail_file_cleanup
-                && path.contains(".navop-part-")
-                && !path.contains(".navop-part-dir-")
+                && path.contains(".optinel-part-")
+                && !path.contains(".optinel-part-dir-")
             {
                 return Err(anyhow!("simulated staged file cleanup failure"));
             }
@@ -3966,7 +3845,7 @@ mod tests {
         }
 
         async fn remove_tree_if_exists(&self, path: &str) -> Result<()> {
-            if self.fail_tree_cleanup && path.contains(".navop-part-dir-") {
+            if self.fail_tree_cleanup && path.contains(".optinel-part-dir-") {
                 return Err(anyhow!("simulated staged tree cleanup failure"));
             }
             let mut entries = self.entries.lock().expect("fake remote lock");
@@ -4369,14 +4248,14 @@ mod tests {
         let root_relative =
             RemoteReplaceTemp::path_for("notes.txt").expect("relative file target must be valid");
         assert!(
-            root_relative.starts_with("./.notes.txt.navop-part-"),
+            root_relative.starts_with("./.notes.txt.optinel-part-"),
             "unexpected temporary path: {root_relative}"
         );
 
         let nested = RemoteReplaceTemp::path_for("documents/notes.txt")
             .expect("nested relative file target must be valid");
         assert!(
-            nested.starts_with("documents/.notes.txt.navop-part-"),
+            nested.starts_with("documents/.notes.txt.optinel-part-"),
             "unexpected temporary path: {nested}"
         );
     }
@@ -4386,21 +4265,21 @@ mod tests {
         let root =
             RemoteReplaceTemp::path_for("/notes.txt").expect("root file target must be valid");
         assert!(
-            root.starts_with("/.notes.txt.navop-part-"),
+            root.starts_with("/.notes.txt.optinel-part-"),
             "unexpected temporary path: {root}"
         );
 
         let nested = RemoteReplaceTemp::path_for("/srv/documents/notes.txt")
             .expect("nested absolute file target must be valid");
         assert!(
-            nested.starts_with("/srv/documents/.notes.txt.navop-part-"),
+            nested.starts_with("/srv/documents/.notes.txt.optinel-part-"),
             "unexpected temporary path: {nested}"
         );
 
         let backup = RemoteReplaceTemp::backup_path_for("/srv/documents/notes.txt")
             .expect("backup path must be valid");
         assert!(
-            backup.starts_with("/srv/documents/.notes.txt.navop-backup-"),
+            backup.starts_with("/srv/documents/.notes.txt.optinel-backup-"),
             "unexpected backup path: {backup}"
         );
     }
@@ -4418,7 +4297,7 @@ mod tests {
     #[tokio::test]
     async fn remote_replace_falls_back_when_server_rejects_overwrite_rename() {
         let target = "/srv/notes.txt";
-        let temporary_path = "/srv/.notes.txt.navop-part-test";
+        let temporary_path = "/srv/.notes.txt.optinel-part-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::File("original content")),
             (
@@ -4448,7 +4327,7 @@ mod tests {
     #[tokio::test]
     async fn remote_replace_restores_original_when_fallback_publish_fails() {
         let target = "/srv/notes.txt";
-        let temporary_path = "/srv/.notes.txt.navop-part-test";
+        let temporary_path = "/srv/.notes.txt.optinel-part-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::File("original content")),
             (
@@ -4486,7 +4365,7 @@ mod tests {
     #[tokio::test]
     async fn remote_file_replace_reports_recovery_path_when_restore_fails() {
         let target = "/srv/notes.txt";
-        let temporary_path = "/srv/.notes.txt.navop-part-test";
+        let temporary_path = "/srv/.notes.txt.optinel-part-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::File("original content")),
             (
@@ -4517,7 +4396,7 @@ mod tests {
         let recovery = replace
             .recovery_path()
             .expect("backup path must be reported");
-        assert!(recovery.contains(".navop-backup-"), "{recovery}");
+        assert!(recovery.contains(".optinel-backup-"), "{recovery}");
         let entries = operations.entries();
         assert!(!entries.contains_key(target), "target was moved away");
         assert_eq!(
@@ -4529,7 +4408,7 @@ mod tests {
     #[tokio::test]
     async fn remote_file_replace_reports_staging_cleanup_failure_after_restore() {
         let target = "/srv/notes.txt";
-        let temporary_path = "/srv/.notes.txt.navop-part-test";
+        let temporary_path = "/srv/.notes.txt.optinel-part-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::File("original content")),
             (
@@ -4574,7 +4453,7 @@ mod tests {
     #[tokio::test]
     async fn remote_file_replace_reports_restore_and_cleanup_failures() {
         let target = "/srv/notes.txt";
-        let temporary_path = "/srv/.notes.txt.navop-part-test";
+        let temporary_path = "/srv/.notes.txt.optinel-part-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::File("original content")),
             (
@@ -4605,7 +4484,7 @@ mod tests {
         assert!(message.contains("simulated staged file cleanup failure"));
         let entries = operations.entries();
         assert!(
-            entries.keys().any(|path| path.contains(".navop-backup-")),
+            entries.keys().any(|path| path.contains(".optinel-backup-")),
             "the error must accurately report the retained original backup"
         );
         assert_eq!(
@@ -4617,7 +4496,7 @@ mod tests {
     #[tokio::test]
     async fn remote_replace_does_not_replace_existing_directory() {
         let target = "/srv/notes.txt";
-        let temporary_path = "/srv/.notes.txt.navop-part-test";
+        let temporary_path = "/srv/.notes.txt.optinel-part-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4645,7 +4524,7 @@ mod tests {
     #[tokio::test]
     async fn remote_directory_replace_removes_entries_missing_from_source() {
         let target = "/srv/app";
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4697,7 +4576,7 @@ mod tests {
         assert!(
             entries
                 .keys()
-                .all(|path| !path.contains(".navop-part-dir-") && !path.contains(".navop-backup-")),
+                .all(|path| !path.contains(".optinel-part-dir-") && !path.contains(".optinel-backup-")),
             "staging and backup trees must be gone after a successful publish"
         );
     }
@@ -4705,7 +4584,7 @@ mod tests {
     #[tokio::test]
     async fn remote_directory_replace_restores_original_when_publish_fails() {
         let target = "/srv/app";
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4747,7 +4626,7 @@ mod tests {
         );
         assert!(!entries.contains_key(temporary_path));
         assert!(
-            entries.keys().all(|path| !path.contains(".navop-backup-")),
+            entries.keys().all(|path| !path.contains(".optinel-backup-")),
             "restored transaction must not leave a backup tree"
         );
     }
@@ -4755,7 +4634,7 @@ mod tests {
     #[tokio::test]
     async fn remote_directory_replace_cleans_staging_when_new_target_publish_fails() {
         let target = "/srv/app";
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (temporary_path.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4791,7 +4670,7 @@ mod tests {
     #[tokio::test]
     async fn remote_directory_replace_rejects_non_directory_target() {
         let target = "/srv/app";
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::File("original")),
             (temporary_path.to_owned(), FakeRemoteEntry::Directory),
@@ -4823,7 +4702,7 @@ mod tests {
     #[tokio::test]
     async fn remote_directory_replace_reports_restore_and_cleanup_failures() {
         let target = "/srv/app";
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4856,7 +4735,7 @@ mod tests {
         assert!(message.contains("could not be removed"));
         let entries = operations.entries();
         assert!(
-            entries.keys().any(|path| path.contains(".navop-backup-")),
+            entries.keys().any(|path| path.contains(".optinel-backup-")),
             "the error must accurately report the retained original backup"
         );
         assert!(
@@ -4867,7 +4746,7 @@ mod tests {
 
     #[tokio::test]
     async fn remote_directory_replace_abort_removes_the_complete_staging_tree() {
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (temporary_path.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4902,7 +4781,7 @@ mod tests {
     #[tokio::test]
     async fn remote_directory_replace_publishes_even_when_cancel_is_requested_before_commit() {
         let target = "/srv/app";
-        let temporary_path = "/srv/.app.navop-part-dir-test";
+        let temporary_path = "/srv/.app.optinel-part-dir-test";
         let operations = FakeRemoteReplaceOps::new([
             (target.to_owned(), FakeRemoteEntry::Directory),
             (
@@ -4940,7 +4819,7 @@ mod tests {
             "the replaced directory must not keep entries missing from the source"
         );
         assert!(
-            entries.keys().all(|path| !path.contains(".navop-backup-")),
+            entries.keys().all(|path| !path.contains(".optinel-backup-")),
             "a successful publish must not leave a backup tree"
         );
     }
@@ -5198,7 +5077,7 @@ mod jump_listing_guard_tests {
         let message = describe_list_dir_error("/root", true, "No such file: file does not exist");
 
         assert!(message.contains("/root"), "{message}");
-        assert!(message.contains("文件管理根目录"), "{message}");
+        assert!(message.contains("file management root"), "{message}");
         assert!(
             !message.contains("Failed to read directory"),
             "堡垒机直连不该把原始英文错误直接透给用户: {message}"
@@ -5213,7 +5092,7 @@ mod jump_listing_guard_tests {
             message.starts_with("Failed to read directory /root"),
             "{message}"
         );
-        assert!(!message.contains("文件管理根目录"), "{message}");
+        assert!(!message.contains("file management root"), "{message}");
     }
 
     #[test]
@@ -5230,7 +5109,7 @@ mod jump_listing_guard_tests {
 
         let message = result.expect_err("永不完结的目录枚举必须超时").to_string();
         assert!(message.contains("/tmp"), "{message}");
-        assert!(message.contains("超时"), "{message}");
+        assert!(message.contains("timed out"), "{message}");
         assert!(
             message.contains(&DIRECTORY_LIST_TIMEOUT.as_secs().to_string()),
             "{message}"

@@ -24,19 +24,20 @@ pub struct AppIdentity {
 }
 
 impl AppIdentity {
-    /// 全量版沿用既有身份，避免老用户迁移数据目录与 keychain。
+    /// The app and bundle identify Optinel. The service name still unlocks existing
+    /// credentials, and the discovery name is part of the upstream MCP client protocol.
     pub const FULL: Self = Self {
-        app_id: "navop",
-        display_name: "Navop",
-        bundle_id: "com.onetcli.app",
-        binary_name: "navop",
-        data_dir_name: "navop",
-        development_data_dir_name: ".navop-dev",
+        app_id: "optinel",
+        display_name: "Optinel",
+        bundle_id: "com.optinel.app",
+        binary_name: "optinel",
+        data_dir_name: "optinel",
+        development_data_dir_name: ".optinel-dev",
         legacy_data_dir_names: &["one-hub"],
         keychain_service: "com.navop.desktop",
         development_keychain_service: "com.navop.desktop.dev",
         dir_migration_marker: ".one-hub-migration-complete",
-        portable_marker: "navop.portable",
+        portable_marker: "optinel.portable",
         mcp_app_name: "navop",
         mcp_legacy_app_name: Some("onetcli"),
         mcp_update_channel: "stable",
@@ -47,17 +48,17 @@ impl AppIdentity {
     };
 
     pub const SHELL: Self = Self {
-        app_id: "navop-shell",
-        display_name: "Navop Shell",
-        bundle_id: "com.navop.shell",
-        binary_name: "navop-shell",
-        data_dir_name: "navop-shell",
-        development_data_dir_name: ".navop-shell-dev",
+        app_id: "optinel-shell",
+        display_name: "Optinel Shell",
+        bundle_id: "com.optinel.shell",
+        binary_name: "optinel-shell",
+        data_dir_name: "optinel-shell",
+        development_data_dir_name: ".optinel-shell-dev",
         legacy_data_dir_names: &[],
         keychain_service: "com.navop.desktop.shell",
         development_keychain_service: "com.navop.desktop.shell.dev",
-        dir_migration_marker: ".navop-shell-migration-complete",
-        portable_marker: "navop-shell.portable",
+        dir_migration_marker: ".optinel-shell-migration-complete",
+        portable_marker: "optinel-shell.portable",
         mcp_app_name: "navop-shell",
         mcp_legacy_app_name: None,
         mcp_update_channel: "shell",
@@ -66,17 +67,17 @@ impl AppIdentity {
     };
 
     pub const DATA: Self = Self {
-        app_id: "navop-data",
-        display_name: "Navop Data",
-        bundle_id: "com.navop.data",
-        binary_name: "navop-data",
-        data_dir_name: "navop-data",
-        development_data_dir_name: ".navop-data-dev",
+        app_id: "optinel-data",
+        display_name: "Optinel Data",
+        bundle_id: "com.optinel.data",
+        binary_name: "optinel-data",
+        data_dir_name: "optinel-data",
+        development_data_dir_name: ".optinel-data-dev",
         legacy_data_dir_names: &[],
         keychain_service: "com.navop.desktop.data",
         development_keychain_service: "com.navop.desktop.data.dev",
-        dir_migration_marker: ".navop-data-migration-complete",
-        portable_marker: "navop-data.portable",
+        dir_migration_marker: ".optinel-data-migration-complete",
+        portable_marker: "optinel-data.portable",
         mcp_app_name: "navop-data",
         mcp_legacy_app_name: None,
         mcp_update_channel: "data",
@@ -151,7 +152,7 @@ mod tests {
             AppIdentity::SHELL.binary_name,
             AppIdentity::DATA.binary_name
         );
-        assert_eq!(AppIdentity::FULL.data_dir_name, "navop");
+        assert_eq!(AppIdentity::FULL.data_dir_name, "optinel");
     }
 
     #[test]

@@ -5,7 +5,7 @@
 //!   四张能力面板、资源池、目标与权限档位，全都围绕本地运行时自己的概念；
 //! - ACP 那份是"对讲机"：会话模式、模型与 `/` 命令都是 agent 自己声明的，能力栏
 //!   只留计划与子代理两栏 —— ACP 的 `Plan` 更新同样落进计划栏，那是 agent 自己的
-//!   待办，不是 navop 替它排的。上下文资源池与 Skill 才是本地专属：前者来自
+//!   待办，不是 optinel 替它排的。上下文资源池与 Skill 才是本地专属：前者来自
 //!   `AgentConfig.available_resources`、后者来自工作区扫描，ACP 侧没有对应输入源。
 //!
 //! 位置的取舍同理由"谁声明"决定：模式与模型是"这次怎么跑"，跟底栏走；身份与能力栏
@@ -1352,7 +1352,7 @@ impl AcpAgentInput {
     /// 上下文行里的「Worktree」开关。
     ///
     /// 标签固定用短词 `Worktree`：早前直接拿 `worktree.label` 当标签，底栏上就会
-    /// 出现两个一模一样的 `navop-wt-ai-workbench`（工作区 chip 一个、这里一个）。
+    /// 出现两个一模一样的 `optinel-wt-ai-workbench`（工作区 chip 一个、这里一个）。
     /// 完整名字进 tooltip，不跟工作区 chip 在字面上打架。
     ///
     /// 开关态画在 `☑/☐` 图标上（开 = accent），不再用组件库 `Checkbox` 的实心

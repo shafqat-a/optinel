@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn repository_retains_departed_team_display_metadata() {
         let path = std::env::temp_dir().join(format!(
-            "navop-team-membership-{}-{}.db",
+            "optinel-team-membership-{}-{}.db",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

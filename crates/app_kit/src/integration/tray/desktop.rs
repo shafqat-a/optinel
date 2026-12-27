@@ -57,7 +57,7 @@ mod platform {
         use anyhow::Context as _;
 
         let decoded = image::load_from_memory(png)
-            .context("托盘图标 PNG 解码失败")?
+            .context("Could not decode the tray icon PNG")?
             .into_rgba8();
         let (width, height) = decoded.dimensions();
 
@@ -120,8 +120,8 @@ mod platform {
         }
 
         if config.show_quick_actions {
-            let new_connection = MenuItem::with_id(MENU_ID_NEW_CONNECTION, "新建连接", true, None);
-            let open_settings = MenuItem::with_id(MENU_ID_OPEN_SETTINGS, "打开设置", true, None);
+            let new_connection = MenuItem::with_id(MENU_ID_NEW_CONNECTION, "New connection", true, None);
+            let open_settings = MenuItem::with_id(MENU_ID_OPEN_SETTINGS, "Open settings", true, None);
             menu.append(&new_connection)?;
             menu.append(&open_settings)?;
             menu.append(&PredefinedMenuItem::separator())?;
@@ -129,13 +129,13 @@ mod platform {
 
         let show = MenuItem::with_id(
             MENU_ID_SHOW,
-            format!("显示 {}", config.display_name),
+            format!("Show {}", config.display_name),
             true,
             None,
         );
         let quit = MenuItem::with_id(
             MENU_ID_QUIT,
-            format!("退出 {}", config.display_name),
+            format!("Quit {}", config.display_name),
             true,
             None,
         );
@@ -181,7 +181,7 @@ mod platform {
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 mod platform {
     pub(crate) fn install() -> anyhow::Result<()> {
-        anyhow::bail!("当前平台未实现系统托盘")
+        anyhow::bail!("The system tray is unavailable on this platform")
     }
 
     pub(crate) fn sync_sessions(_sessions: &[(String, String)]) {}

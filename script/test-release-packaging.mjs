@@ -39,29 +39,29 @@ const peFixtureWithResource = (resourcePayload) => {
   return fixture;
 };
 
-test("release packaging uses the navop executable on every platform", () => {
+test("release packaging uses the optinel executable on every platform", () => {
   const release = read(".github/workflows/release.yml");
   const bundle = read("script/bundle-macos.sh");
   const plist = read("resources/macos/Info.plist");
-  const desktop = read("resources/linux/navop.desktop");
+  const desktop = read("resources/linux/optinel.desktop");
 
   assert.doesNotMatch(release, /binary: onetcli(?:\.exe)?/);
   assert.match(release, /\$binary = "\$product\.exe"/);
-  assert.match(bundle, /BINARY_NAME="navop"/);
+  assert.match(bundle, /BINARY_NAME="optinel"/);
   assert.doesNotMatch(bundle, /generate-macos-icon\.sh/);
   assert.match(bundle, /Error: Icon file not found/);
-  assert.match(plist, /<key>CFBundleExecutable<\/key>\s*<string>navop<\/string>/);
-  assert.match(desktop, /^Exec=navop %U$/m);
-  assert.match(desktop, /^Icon=navop$/m);
-  assert.match(desktop, /^StartupWMClass=navop$/m);
+  assert.match(plist, /<key>CFBundleExecutable<\/key>\s*<string>optinel<\/string>/);
+  assert.match(desktop, /^Exec=optinel %U$/m);
+  assert.match(desktop, /^Icon=optinel$/m);
+  assert.match(desktop, /^StartupWMClass=optinel$/m);
 });
 
 test("installers register database, Markdown, and terminal recording file associations", () => {
   const release = read(".github/workflows/release.yml");
   const plist = read("resources/macos/Info.plist");
-  const desktop = read("resources/linux/navop.desktop");
-  const wix = read("installer/windows/navop.wxs");
-  const mimePath = "resources/linux/navop.xml";
+  const desktop = read("resources/linux/optinel.desktop");
+  const wix = read("installer/windows/optinel.wxs");
+  const mimePath = "resources/linux/optinel.xml";
 
   assert.match(plist, /<key>CFBundleDocumentTypes<\/key>/);
   for (const extension of ["db", "duckdb", "md", "cast"]) {
@@ -94,7 +94,7 @@ test("installers register database, Markdown, and terminal recording file associ
   );
 
   const windowsRecordingProgId = wix.match(
-    /<ProgId[^>]*Id="Navop\.TerminalRecording"[\s\S]*?<\/ProgId>/,
+    /<ProgId[^>]*Id="Optinel\.TerminalRecording"[\s\S]*?<\/ProgId>/,
   )?.[0];
   assert.ok(windowsRecordingProgId, "missing Windows terminal recording ProgId");
   assert.match(
@@ -121,16 +121,16 @@ test("installers register database, Markdown, and terminal recording file associ
   assert.match(mime, /pattern="\*\.cast\.partial"/);
   assert.doesNotMatch(mime, /pattern="\*\.partial"/);
   assert.match(release, /package\/usr\/share\/mime\/packages/);
-  assert.match(release, /resources\/linux\/navop\.xml/);
-  assert.match(release, /\/usr\/share\/mime\/packages\/navop\.xml/);
+  assert.match(release, /resources\/linux\/optinel\.xml/);
+  assert.match(release, /\/usr\/share\/mime\/packages\/optinel\.xml/);
   assert.match(release, /update-mime-database \/usr\/share\/mime/);
   assert.match(release, /update-desktop-database \/usr\/share\/applications/);
 });
 
 test("installers register the jms:// JumpServer deep link", () => {
   const plist = read("resources/macos/Info.plist");
-  const desktop = read("resources/linux/navop.desktop");
-  const wix = read("installer/windows/navop.wxs");
+  const desktop = read("resources/linux/optinel.desktop");
+  const wix = read("installer/windows/optinel.wxs");
 
   assert.match(plist, /<key>CFBundleURLTypes<\/key>/);
   assert.match(
@@ -138,36 +138,36 @@ test("installers register the jms:// JumpServer deep link", () => {
     /<key>CFBundleURLSchemes<\/key>\s*<array><string>jms<\/string><\/array>/,
   );
   // 通用连接 scheme 只是「声明候选」，是否接管由设置开关决定（默认关闭）。
-  assert.match(plist, /<string>com\.onetcli\.app\.ssh<\/string>/);
-  assert.match(plist, /<string>com\.onetcli\.app\.sftp<\/string>/);
+  assert.match(plist, /<string>com\.optinel\.app\.ssh<\/string>/);
+  assert.match(plist, /<string>com\.optinel\.app\.sftp<\/string>/);
   assert.match(plist, /<array><string>ssh<\/string><\/array>/);
   assert.match(plist, /<array><string>sftp<\/string><\/array>/);
   assert.match(plist, /<key>CFBundleTypeRole<\/key>\s*<string>Viewer<\/string>/);
 
-  assert.match(desktop, /^Exec=navop %U$/m);
+  assert.match(desktop, /^Exec=optinel %U$/m);
   assert.match(desktop, /^MimeType=.*x-scheme-handler\/jms;/m);
 
   assert.match(wix, /<RegistryKey Root="HKCU" Key="Software\\Classes\\jms">/);
   assert.match(wix, /<RegistryValue Name="URL Protocol" Type="string" Value="" \/>/);
   assert.match(
     wix,
-    /Value="&quot;\[INSTALLFOLDER\]navop\.exe&quot; &quot;%1&quot;"/,
+    /Value="&quot;\[INSTALLFOLDER\]optinel\.exe&quot; &quot;%1&quot;"/,
   );
 
   // 独立产品（shell/data）不接管 jms://，避免抢占全量产品的深链接。
-  assert.doesNotMatch(read("resources/linux/navop-shell.desktop"), /jms/);
-  assert.doesNotMatch(read("resources/linux/navop-data.desktop"), /jms/);
+  assert.doesNotMatch(read("resources/linux/optinel-shell.desktop"), /jms/);
+  assert.doesNotMatch(read("resources/linux/optinel-data.desktop"), /jms/);
 });
 
-test("renamed Linux packages replace legacy onetcli installations", () => {
+test("Optinel packages have separate identities and include the fork notices", () => {
   const release = read(".github/workflows/release.yml");
 
-  assert.match(release, /Package: navop/);
-  assert.match(release, /Provides: onetcli/);
-  assert.match(release, /Replaces: onetcli/);
-  assert.match(release, /Conflicts: onetcli/);
-  assert.match(release, /Name: navop/);
-  assert.match(release, /Obsoletes: onetcli/);
+  assert.match(release, /Package: optinel/);
+  assert.doesNotMatch(release, /(?:Provides|Replaces|Conflicts|Obsoletes): onetcli/);
+  assert.match(release, /cp NOTICE LICENSE-APACHE NAVOP_LICENSE package\/usr\/share\/doc\/optinel/);
+  assert.match(release, /Optinel was forked from NavOps\./);
+  assert.match(release, /Name: optinel/);
+  assert.doesNotMatch(release, /512x515/);
 });
 
 test("Linux publishes one package per architecture plus a separate GPU dependency stack", () => {
@@ -234,7 +234,7 @@ test("Linux publishes one package per architecture plus a separate GPU dependenc
     /cargo zigbuild[\s\S]*?--release[\s\S]*?-p "\$product"[\s\S]*?--target "\$\{\{ matrix\.target \}\}\.2\.28"/,
   );
   // No platform drops the default feature set: `embedded-webview` is off in the
-  // default set itself (see crates/navop_app/Cargo.toml), so the shape that gets published is
+  // default set itself (see crates/optinel_app/Cargo.toml), so the shape that gets published is
   // the plain default build on all three platforms. The guard for that lives in
   // its own test below.
   assert.doesNotMatch(build, /--no-default-features/);
@@ -310,7 +310,7 @@ test("Linux publishes one package per architecture plus a separate GPU dependenc
   assert.doesNotMatch(packageLinux, /cargo (?:zig)?build/);
   assert.match(
     release,
-    /navop-\*-\$\{\{ matrix\.public_label \}\}-portable\.tar\.gz/,
+    /optinel-\*-\$\{\{ matrix\.public_label \}\}-portable\.tar\.gz/,
   );
   // The Windows portable ZIP ships the same contract: each product loop uses
   // "$product.portable", and the full-product name equals the Rust constant.
@@ -324,15 +324,15 @@ test("Linux publishes one package per architecture plus a separate GPU dependenc
   assert.match(packageGpuStack, /if: matrix\.has_full && runner\.os == 'Linux'/);
   assert.match(
     packageGpuStack,
-    /script\/package-linux-gpu-stack-docker\.sh[\s\S]*--binary "target\/\$\{\{ matrix\.target \}\}\/release\/navop"[\s\S]*--target "\$\{\{ matrix\.target \}\}"[\s\S]*--output dist-gpu-stack/,
+    /script\/package-linux-gpu-stack-docker\.sh[\s\S]*--binary "target\/\$\{\{ matrix\.target \}\}\/release\/optinel"[\s\S]*--target "\$\{\{ matrix\.target \}\}"[\s\S]*--output dist-gpu-stack/,
   );
   assert.match(
     packageGpuStack,
-    /cp dist-gpu-stack\/navop-gpu-stack-linux-\*\.tar\.gz "\$\{PUBLIC_BASENAME\}-gpu-stack\.tar\.gz"/,
+    /cp dist-gpu-stack\/optinel-gpu-stack-linux-\*\.tar\.gz "\$\{PUBLIC_BASENAME\}-gpu-stack\.tar\.gz"/,
   );
   assert.match(
     release,
-    /navop-\*-\$\{\{ matrix\.public_label \}\}-gpu-stack\.tar\.gz/,
+    /optinel-\*-\$\{\{ matrix\.public_label \}\}-gpu-stack\.tar\.gz/,
   );
 
   // deb / rpm / AppImage are built for every Linux target. dpkg, rpm and
@@ -352,15 +352,15 @@ test("Linux publishes one package per architecture plus a separate GPU dependenc
   );
   assert.match(
     packageInstallers,
-    /DEB_NAME="navop_\$\{PACKAGE_VERSION\}_\$\{DEB_ARCH\}\.deb"/,
+    /DEB_NAME="optinel_\$\{PACKAGE_VERSION\}_\$\{DEB_ARCH\}\.deb"/,
   );
   assert.match(
     packageInstallers,
-    /RPM_NAME="navop-\$\{PACKAGE_VERSION\}-1\.\$\{RPM_ARCH\}\.rpm"/,
+    /RPM_NAME="optinel-\$\{PACKAGE_VERSION\}-1\.\$\{RPM_ARCH\}\.rpm"/,
   );
   assert.match(
     packageInstallers,
-    /APPIMAGE_NAME="navop_\$\{PACKAGE_VERSION\}_\$\{DEB_ARCH\}\.AppImage"/,
+    /APPIMAGE_NAME="optinel_\$\{PACKAGE_VERSION\}_\$\{DEB_ARCH\}\.AppImage"/,
   );
   assert.match(packageInstallers, /Architecture: \$\{DEB_ARCH\}/);
   assert.match(packageInstallers, /BuildArch: \$\{RPM_ARCH\}/);
@@ -388,7 +388,7 @@ test("Linux publishes one package per architecture plus a separate GPU dependenc
   );
   assert.match(
     uploadInstallers,
-    /name: navop-\$\{\{ matrix\.public_label \}\}-installers/,
+    /name: optinel-\$\{\{ matrix\.public_label \}\}-installers/,
   );
   assert.match(uploadInstallers, /if-no-files-found: error/);
 });
@@ -396,13 +396,13 @@ test("Linux publishes one package per architecture plus a separate GPU dependenc
 test("the embedded webview is an opt-in feature on every platform", () => {
   const workspaceCargo = read("Cargo.toml");
   const cargo = read("crates/ai_chat_view/Cargo.toml");
-  const mainCargo = read("crates/navop_app/Cargo.toml");
+  const mainCargo = read("crates/optinel_app/Cargo.toml");
   const universalPluginsCargo = read("crates/universal-plugins/Cargo.toml");
   const htmlCodeBlock = read(
     "crates/ai_chat_view/src/html_code_block.rs",
   );
   const dependentCargoFiles = [
-    "crates/navop_app/Cargo.toml",
+    "crates/optinel_app/Cargo.toml",
     "crates/db_view/Cargo.toml",
     "crates/mongodb_view/Cargo.toml",
     "crates/redis_view/Cargo.toml",
@@ -486,7 +486,7 @@ test("no release build enables the embedded webview, while the opt-in path still
   // WebKitGTK 4.1 cannot travel with the package: the distributions that carry it
   // sit on glibc 2.39+, and `WebKitWebProcess` is resolved through a compile-time
   // path. Instead of giving Linux a feature set of its own, the feature is off in
-  // the default set (see crates/navop_app/Cargo.toml), so all three platforms publish the same
+  // the default set (see crates/optinel_app/Cargo.toml), so all three platforms publish the same
   // shape and there is no per-platform list to keep in sync.
   assert.doesNotMatch(release, /--features[^\n]*embedded-webview/);
   const build = workflowStep(release, "Build release binaries (Unix)");
@@ -503,7 +503,7 @@ test("no release build enables the embedded webview, while the opt-in path still
   // shell-plugins" instead of growing a webview back in.
   assert.match(
     release,
-    /--features", "navop\/wasm-components,navop\/windows-native-rdp"\)/,
+    /--features", "optinel\/wasm-components,optinel\/windows-native-rdp"\)/,
   );
 
   // `cargo test --all` compiles the default set, meaning the half of the code
@@ -514,7 +514,7 @@ test("no release build enables the embedded webview, while the opt-in path still
     optIn,
     /cargo check -p ai_chat_view --features embedded-webview --tests/,
   );
-  assert.match(optIn, /cargo check -p navop_app --features embedded-webview/);
+  assert.match(optIn, /cargo check -p optinel_app --features embedded-webview/);
 });
 
 test("Linux GPU dependency stack replaces the retired portable runtime", () => {
@@ -560,7 +560,7 @@ test("Linux GPU dependency stack replaces the retired portable runtime", () => {
   assert.match(wrapper, /sys\.version_info >= \(3, 9\)/);
 
   // Only a RHEL 8 generation distribution ships a Mesa user space at the
-  // glibc 2.28 baseline Navop itself is built against, so dnf is what resolves
+  // glibc 2.28 baseline Optinel itself is built against, so dnf is what resolves
   // the tree.
   assert.match(build, /rpm -E %\{rhel\}/);
   assert.match(build, /dnf install -y --setopt=install_weak_deps=False/);
@@ -581,7 +581,7 @@ test("Linux GPU dependency stack replaces the retired portable runtime", () => {
   assert.match(build, /xz-libs/);
   assert.match(
     build,
-    /local archive="navop-gpu-stack-linux-\$\{asset_label\}\.tar\.gz"/,
+    /local archive="optinel-gpu-stack-linux-\$\{asset_label\}\.tar\.gz"/,
   );
   assert.match(build, /asset_label="x64"/);
   assert.match(build, /asset_label="arm64"/);
@@ -601,7 +601,7 @@ test("Linux GPU dependency stack replaces the retired portable runtime", () => {
     docker,
     /bash \/workspace\/script\/package-linux-gpu-stack-build\.sh/,
   );
-  assert.match(docker, /navop-gpu-stack-linux-\*\.tar\.gz/);
+  assert.match(docker, /optinel-gpu-stack-linux-\*\.tar\.gz/);
   assert.doesNotMatch(docker, /-newermt/);
 });
 
@@ -611,12 +611,12 @@ test("Linux GPU dependency stack packager separates host libraries from bundled 
 import importlib.util
 import sys
 
-spec = importlib.util.spec_from_file_location("navop_gpu_stack_packager", sys.argv[1])
+spec = importlib.util.spec_from_file_location("optinel_gpu_stack_packager", sys.argv[1])
 module = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 
-# Navop reaches EGL through dlopen, so these are roots rather than closure
+# Optinel reaches EGL through dlopen, so these are roots rather than closure
 # members, and Mesa resolves its driver by file name rather than by SONAME.
 assert module.GPU_STACK_ENTRY_LIBRARIES == ("libEGL.so.1", "libEGL_mesa.so.0")
 assert module.GPU_STACK_DRI_DRIVERS == ("swrast_dri.so", "kms_swrast_dri.so")
@@ -699,7 +699,7 @@ test("Linux GPU dependency stack installer is additive and reversibly removable"
   // Debian-style hosts do not search /usr/lib64, so it is registered, and the
   // registration can be taken back.
   assert.match(installer, /ensure_loader_configuration/);
-  assert.match(installer, /navop-gpu-stack\.conf/);
+  assert.match(installer, /optinel-gpu-stack\.conf/);
   assert.match(installer, /\/etc\/ld\.so\.conf\.d/);
   assert.match(installer, /drop_loader_configuration/);
   assert.match(installer, /refresh_loader_cache/);
@@ -732,40 +732,40 @@ test("Linux install guides document the GPU dependency stack and the portable ar
     assert.match(guide, heading, `${guidePath} must document the dependency stack`);
     assert.match(
       guide,
-      /navop-<version>-linux-x64-gpu-stack\.tar\.gz/,
+      /optinel-<version>-linux-x64-gpu-stack\.tar\.gz/,
       `${guidePath} must name the x86_64 dependency archive`,
     );
     assert.match(
       guide,
-      /navop-<version>-linux-arm64-gpu-stack\.tar\.gz/,
+      /optinel-<version>-linux-arm64-gpu-stack\.tar\.gz/,
       `${guidePath} must name the arm64 dependency archive`,
     );
     // The documented flow has to match the archive layout, the installer name
     // and the flags the script actually accepts.
-    assert.match(guide, /tar -xzf navop-<version>-linux-x64-gpu-stack\.tar\.gz -C navop-gpu-stack/);
-    assert.match(guide, /sudo navop-gpu-stack\/install\.sh/);
+    assert.match(guide, /tar -xzf optinel-<version>-linux-x64-gpu-stack\.tar\.gz -C optinel-gpu-stack/);
+    assert.match(guide, /sudo optinel-gpu-stack\/install\.sh/);
     assert.match(guide, /--dry-run/);
     assert.match(guide, /--force/);
     assert.match(guide, /--uninstall/);
     assert.match(guide, /installed\.tsv/);
-    assert.match(guide, /\/usr\/lib\/navop-gpu-stack\//);
+    assert.match(guide, /\/usr\/lib\/optinel-gpu-stack\//);
     assert.match(guide, /Failed to create surface/);
     // The portable archive ships again, now as the very same binary plus a
     // marker file instead of a private loader, so every guide has to describe
     // the archive names and the marker contract.
     assert.match(
       guide,
-      /navop-<version>-linux-x64-portable\.tar\.gz/,
+      /optinel-<version>-linux-x64-portable\.tar\.gz/,
       `${guidePath} must name the x86_64 portable archive`,
     );
     assert.match(
       guide,
-      /navop-<version>-linux-arm64-portable\.tar\.gz/,
+      /optinel-<version>-linux-arm64-portable\.tar\.gz/,
       `${guidePath} must name the arm64 portable archive`,
     );
     assert.match(
       guide,
-      /navop\.portable/,
+      /optinel\.portable/,
       `${guidePath} must document the marker file`,
     );
     assert.match(
@@ -775,29 +775,29 @@ test("Linux install guides document the GPU dependency stack and the portable ar
     );
     assert.match(
       guide,
-      /NAVOP_PORTABLE/,
-      `${guidePath} must document the NAVOP_PORTABLE environment variable`,
+      /OPTINEL_PORTABLE/,
+      `${guidePath} must document the OPTINEL_PORTABLE environment variable`,
     );
     // deb / rpm / AppImage used to be documented as x86_64-only; both Linux
     // targets ship them now, with the architecture spelled per format.
     assert.match(
       guide,
-      /navop_<version>_amd64\.deb/,
+      /optinel_<version>_amd64\.deb/,
       `${guidePath} must name the x86_64 deb`,
     );
     assert.match(
       guide,
-      /navop_<version>_arm64\.deb/,
+      /optinel_<version>_arm64\.deb/,
       `${guidePath} must name the arm64 deb`,
     );
     assert.match(
       guide,
-      /navop-<version>-1\.aarch64\.rpm/,
+      /optinel-<version>-1\.aarch64\.rpm/,
       `${guidePath} must name the arm64 rpm`,
     );
     assert.match(
       guide,
-      /navop_<version>_arm64\.AppImage/,
+      /optinel_<version>_arm64\.AppImage/,
       `${guidePath} must name the arm64 AppImage`,
     );
   }
@@ -808,10 +808,10 @@ test("glibc baseline checker rejects binaries above the configured version", () 
   assert.ok(fs.existsSync(checker), `${checker} must exist`);
 
   const fixtureDir = fs.mkdtempSync(
-    path.join(os.tmpdir(), "navop-glibc-check-"),
+    path.join(os.tmpdir(), "optinel-glibc-check-"),
   );
   const fakeReadelf = path.join(fixtureDir, "readelf");
-  const binary = path.join(fixtureDir, "navop");
+  const binary = path.join(fixtureDir, "optinel");
   fs.writeFileSync(binary, "");
 
   const runChecker = (readelfOutput) => {
@@ -849,20 +849,20 @@ test("glibc baseline checker rejects binaries above the configured version", () 
 
 test("Windows release builds an installable per-user MSI", () => {
   const release = read(".github/workflows/release.yml");
-  const wix = read("installer/windows/navop.wxs");
+  const wix = read("installer/windows/optinel.wxs");
 
   assert.match(release, /dotnet tool install --global wix --version 6\.0\.2/);
-  assert.match(release, /wix build installer\/windows\/navop\.wxs/);
+  assert.match(release, /wix build installer\/windows\/optinel\.wxs/);
   assert.match(
     release,
     /-out "\$\{env:PUBLIC_BASENAME\}\.msi"/,
   );
   assert.match(wix, /Scope="perUser"/);
   assert.match(wix, /StandardDirectory Id="LocalAppDataFolder"/);
-  assert.match(wix, /<File[^>]+Source="\$\(SourceDir\)\\navop\.exe"/);
+  assert.match(wix, /<File[^>]+Source="\$\(SourceDir\)\\optinel\.exe"/);
   assert.match(wix, /MajorUpgrade/);
   assert.match(wix, /ProgramMenuFolder/);
-  assert.match(wix, /Shortcut[^]*Name="Navop"/);
+  assert.match(wix, /Shortcut[^]*Name="Optinel"/);
   assert.match(wix, /RemoveFolder[^]*On="uninstall"/);
   assert.match(wix, /Root="HKCU"/);
 });
@@ -874,19 +874,19 @@ test("Windows application builds include the native RDP backend", () => {
   )?.[0];
 
   assert.ok(releaseWindowsBuild, "missing Windows release binary build step");
-  // native RDP 只由全量产品的 Windows 构建通过 navop/feature 启用；
+  // native RDP 只由全量产品的 Windows 构建通过 optinel/feature 启用；
   // 独立产品逐包编译，不受全量 feature 影响。
   assert.doesNotMatch(release, /"windows_native_rdp"/);
   assert.match(
     releaseWindowsBuild,
-    /if \(\$product -ne "navop"\)[\s\S]*?@\("--no-default-features", "--features", "navop\/wasm-components,navop\/windows-native-rdp"\)/,
+    /if \(\$product -ne "optinel"\)[\s\S]*?@\("--no-default-features", "--features", "optinel\/wasm-components,optinel\/windows-native-rdp"\)/,
   );
   assert.match(
     releaseWindowsBuild,
     /if: runner\.os == 'Windows'/,
   );
   assert.doesNotMatch(releaseWindowsBuild, /"windows_native_rdp"/);
-  assert.match(releaseWindowsBuild, /"navop\/windows-native-rdp"/);
+  assert.match(releaseWindowsBuild, /"optinel\/windows-native-rdp"/);
   assert.match(
     releaseWindowsBuild,
     /--target \$target/,
@@ -928,12 +928,12 @@ test("Windows release publishes versioned Win32 artifacts while preserving updat
   assert.match(release, /-arch \$\{\{ matrix\.windows_arch \}\}/);
   assert.match(release, /\$\{env:PUBLIC_BASENAME\}\.msi/);
   assert.match(release, /\$\{env:PUBLIC_BASENAME\}\.exe/);
-  assert.match(release, /PUBLIC_BASENAME=navop-\$\{VERSION#v\}-\$\{\{ matrix\.public_label \}\}/);
+  assert.match(release, /PUBLIC_BASENAME=optinel-\$\{VERSION#v\}-\$\{\{ matrix\.public_label \}\}/);
 
-  assert.match(upload, /navop-i686-pc-windows-msvc\.zip/);
+  assert.match(upload, /optinel-i686-pc-windows-msvc\.zip/);
   assert.match(
     upload,
-    /"i686-pc-windows-msvc": "navop-i686-pc-windows-msvc\.zip"/,
+    /"i686-pc-windows-msvc": "optinel-i686-pc-windows-msvc\.zip"/,
   );
   assert.match(
     cargoConfig,
@@ -942,7 +942,7 @@ test("Windows release publishes versioned Win32 artifacts while preserving updat
 });
 
 test("Windows release builds an EXE installer bundle from the MSI", () => {
-  const bundlePath = "installer/windows/navop-bundle.wxs";
+  const bundlePath = "installer/windows/optinel-bundle.wxs";
   assert.ok(fs.existsSync(bundlePath), `${bundlePath} must exist`);
 
   const bundle = read(bundlePath);
@@ -952,7 +952,7 @@ test("Windows release builds an EXE installer bundle from the MSI", () => {
     bundle,
     /xmlns:bal="http:\/\/wixtoolset\.org\/schemas\/v4\/wxs\/bal"/,
   );
-  assert.match(bundle, /<Bundle[^>]*Id="feigeCode\.Navop"/);
+  assert.match(bundle, /<Bundle[^>]*Id="com\.optinel\.Optinel"/);
   assert.doesNotMatch(bundle, /UpgradeCode=/);
   assert.match(bundle, /<bal:WixInternalUIBootstrapperApplication\s*\/>/);
   assert.match(
@@ -967,18 +967,18 @@ test("Windows release builds an EXE installer bundle from the MSI", () => {
   );
   assert.match(
     release,
-    /wix build installer\/windows\/navop-bundle\.wxs[^]*-ext WixToolset\.BootstrapperApplications\.wixext[^]*-d Version=[^\n]+[^]*-d MsiPath=[^\n]*\$\{env:PUBLIC_BASENAME\}\.msi[^]*-out "\$\{env:PUBLIC_BASENAME\}\.exe"/,
+    /wix build installer\/windows\/optinel-bundle\.wxs[^]*-ext WixToolset\.BootstrapperApplications\.wixext[^]*-d Version=[^\n]+[^]*-d MsiPath=[^\n]*\$\{env:PUBLIC_BASENAME\}\.msi[^]*-out "\$\{env:PUBLIC_BASENAME\}\.exe"/,
   );
   assert.doesNotMatch(
     release,
-    /Copy-Item[^\n]+"navop-x86_64-pc-windows-msvc\.exe"/,
+    /Copy-Item[^\n]+"optinel-x86_64-pc-windows-msvc\.exe"/,
   );
 
   const msiBuild = release.indexOf(
-    "wix build installer/windows/navop.wxs",
+    "wix build installer/windows/optinel.wxs",
   );
   const bundleBuild = release.indexOf(
-    "wix build installer/windows/navop-bundle.wxs",
+    "wix build installer/windows/optinel-bundle.wxs",
   );
   assert.ok(msiBuild >= 0, "missing MSI build");
   assert.ok(bundleBuild > msiBuild, "EXE installer must be built after MSI");
@@ -1000,9 +1000,9 @@ test("Windows release keeps the legacy ZIP standard and publishes portable separ
   );
   assert.doesNotMatch(
     release,
-    /"package\/navop\.portable"/,
+    /"package\/optinel\.portable"/,
   );
-  assert.match(release, /-d SourceDir="\$\{\{ github\.workspace \}\}\\product-package\\navop"/);
+  assert.match(release, /-d SourceDir="\$\{\{ github\.workspace \}\}\\product-package\\optinel"/);
   assert.doesNotMatch(release, /-d SourceDir=.*portable-package/);
   assert.match(
     release,
@@ -1021,15 +1021,15 @@ test("Windows release keeps the legacy ZIP standard and publishes portable separ
     release,
     /name: release-\$\{\{ matrix\.public_label \}\}\$\{\{ matrix\.artifact_suffix \}\}-packages/,
   );
-  assert.match(release, /navop-\*-\$\{\{ matrix\.public_label \}\}-portable\.zip/);
-  assert.match(release, /navop-\*-\$\{\{ matrix\.public_label \}\}\.msi/);
-  assert.match(release, /navop-\*-\$\{\{ matrix\.public_label \}\}\.exe/);
+  assert.match(release, /optinel-\*-\$\{\{ matrix\.public_label \}\}-portable\.zip/);
+  assert.match(release, /optinel-\*-\$\{\{ matrix\.public_label \}\}\.msi/);
+  assert.match(release, /optinel-\*-\$\{\{ matrix\.public_label \}\}\.exe/);
   for (const [guide, installerLabel] of [
     [installGuides[0], /EXE 安装包/],
     [installGuides[1], /\*\*Installer:\*\*/],
     [installGuides[2], /EXE 安裝檔/],
   ]) {
-    assert.match(guide, /navop-<version>-windows-x64\.exe/);
+    assert.match(guide, /optinel-<version>-windows-x64\.exe/);
     assert.match(guide, installerLabel);
     assert.match(guide, /-portable\.zip/);
     assert.doesNotMatch(
@@ -1039,9 +1039,9 @@ test("Windows release keeps the legacy ZIP standard and publishes portable separ
   }
 });
 
-test("Windows MSI appends Navop to the directory chosen by users", () => {
+test("Windows MSI appends Optinel to the directory chosen by users", () => {
   const release = read(".github/workflows/release.yml");
-  const wix = read("installer/windows/navop.wxs");
+  const wix = read("installer/windows/optinel.wxs");
 
   assert.match(
     release,
@@ -1049,7 +1049,7 @@ test("Windows MSI appends Navop to the directory chosen by users", () => {
   );
   assert.match(
     release,
-    /wix build installer\/windows\/navop\.wxs[^]*-ext WixToolset\.UI\.wixext/,
+    /wix build installer\/windows\/optinel\.wxs[^]*-ext WixToolset\.UI\.wixext/,
   );
   assert.match(
     wix,
@@ -1061,15 +1061,15 @@ test("Windows MSI appends Navop to the directory chosen by users", () => {
   );
   assert.match(
     wix,
-    /<Directory Id="INSTALLROOT" Name="Programs">\s*<Directory Id="INSTALLFOLDER" Name="Navop"/,
+    /<Directory Id="INSTALLROOT" Name="Programs">\s*<Directory Id="INSTALLFOLDER" Name="Optinel"/,
   );
   assert.doesNotMatch(wix, /InstallDirectory="INSTALLFOLDER"/);
 });
 
 test("Windows MSI builds one bilingual localized installer", () => {
   const release = read(".github/workflows/release.yml");
-  const wix = read("installer/windows/navop.wxs");
-  const localizationPath = "installer/windows/navop.wxl";
+  const wix = read("installer/windows/optinel.wxs");
+  const localizationPath = "installer/windows/optinel.wxl";
   const licensePath = "installer/windows/navop-license.rtf";
 
   assert.match(wix, /Language="1033"/);
@@ -1077,13 +1077,13 @@ test("Windows MSI builds one bilingual localized installer", () => {
   assert.match(wix, /WixUILicenseRtf[^]*navop-license\.rtf/);
   assert.match(release, /node script\/generate-windows-license\.mjs/);
   assert.match(release, /-culture en-US/);
-  assert.match(release, /-loc installer\/windows\/navop\.wxl/);
+  assert.match(release, /-loc installer\/windows\/optinel\.wxl/);
   assert.equal(
-    (release.match(/wix build installer\/windows\/navop\.wxs/g) ?? [])
+    (release.match(/wix build installer\/windows\/optinel\.wxs/g) ?? [])
       .length,
     1,
   );
-  assert.doesNotMatch(release, /navop-x86_64-pc-windows-msvc-zh-CN\.msi/);
+  assert.doesNotMatch(release, /optinel-x86_64-pc-windows-msvc-zh-CN\.msi/);
 
   assert.ok(fs.existsSync(localizationPath), `${localizationPath} must exist`);
   const localization = read(localizationPath);
@@ -1101,17 +1101,17 @@ test("Windows MSI builds one bilingual localized installer", () => {
 });
 
 test("Windows MSI creates a desktop shortcut", () => {
-  const wix = read("installer/windows/navop.wxs");
+  const wix = read("installer/windows/optinel.wxs");
 
   assert.match(wix, /<StandardDirectory Id="DesktopFolder"\s*\/>/);
   assert.match(
     wix,
-    /<Shortcut[^>]*Id="DesktopShortcut"[^>]*Name="Navop"/,
+    /<Shortcut[^>]*Id="DesktopShortcut"[^>]*Name="Optinel"/,
   );
 });
 
 test("Windows MSI shortcuts use dedicated HKCU-keyed components", () => {
-  const wix = read("installer/windows/navop.wxs");
+  const wix = read("installer/windows/optinel.wxs");
   const component = (id) => {
     const match = wix.match(
       new RegExp(`<Component\\s+Id="${id}"[^>]*>([\\s\\S]*?)<\\/Component>`),
@@ -1145,7 +1145,7 @@ test("Windows MSI shortcuts use dedicated HKCU-keyed components", () => {
     assert.match(
       shortcutComponent,
       new RegExp(
-        `<Shortcut[^>]*Id="${shortcutId}"[^>]*Target="\\[#NavopExecutable\\]"[^>]*Advertise="no"`,
+        `<Shortcut[^>]*Id="${shortcutId}"[^>]*Target="\\[#OptinelExecutable\\]"[^>]*Advertise="no"`,
       ),
     );
     assert.match(
@@ -1158,7 +1158,7 @@ test("Windows MSI shortcuts use dedicated HKCU-keyed components", () => {
 });
 
 test("Windows MSI shortcuts inherit the executable's embedded icon", () => {
-  const wix = read("installer/windows/navop.wxs");
+  const wix = read("installer/windows/optinel.wxs");
 
   // 快捷方式不能引用 Icon 表：MSI 会把 Icon 表里的图标另存成一份文件，该文件被清理或
   // 图标缓存失效后，快捷方式图标会退化成通用白纸（issue #325）。目标 exe 已内嵌图标。
@@ -1171,14 +1171,14 @@ test("Windows MSI shortcuts inherit the executable's embedded icon", () => {
   }
 
   // 控制面板的卸载项仍走 Icon 表；快捷方式图标则由 exe 的内嵌资源提供。
-  assert.match(wix, /<Icon Id="NavopIcon" SourceFile="\$\(IconPath\)"\s*\/>/);
-  assert.match(wix, /<Property Id="ARPPRODUCTICON" Value="NavopIcon"\s*\/>/);
+  assert.match(wix, /<Icon Id="OptinelIcon" SourceFile="\$\(IconPath\)"\s*\/>/);
+  assert.match(wix, /<Property Id="ARPPRODUCTICON" Value="OptinelIcon"\s*\/>/);
   // 图标与清单必须由**二进制 crate 自己**嵌入：`cargo:rustc-link-arg` 只作用于本包的
-  // targets，`crates/navop_app` 是库，它的 build.rs 嵌出来的资源到不了 `apps/navop*/`
-  // 里的 exe（v0.23.0-beta.4 的 navop.exe 因此没有 .rsrc）。
+  // targets，`crates/optinel_app` 是库，它的 build.rs 嵌出来的资源到不了 `apps/optinel*/`
+  // 里的 exe（v0.23.0-beta.4 的 optinel.exe 因此没有 .rsrc）。
   const embed = read("resources/windows/embed_app_resources.rs");
   assert.match(embed, /res\.set_icon\(icon\)/);
-  for (const product of ["navop", "navop-shell", "navop-data"]) {
+  for (const product of ["optinel", "optinel-shell", "optinel-data"]) {
     const build = read(`apps/${product}/build.rs`);
     assert.match(
       build,
@@ -1202,11 +1202,11 @@ test("Each product ships its own icon on every platform", () => {
   const bundle = read("script/bundle-macos.sh");
   const productInstaller = read("installer/windows/build-product-installer.ps1");
 
-  // macOS：三个产品各自的 icns，Info.plist 里仍统一叫 Navop.icns。
+  // macOS：三个产品各自的 icns，Info.plist 里仍统一叫 Optinel.icns。
   for (const [product, icns] of [
-    ["navop", "Navop"],
-    ["navop-shell", "NavopShell"],
-    ["navop-data", "NavopData"],
+    ["optinel", "Optinel"],
+    ["optinel-shell", "OptinelShell"],
+    ["optinel-data", "OptinelData"],
   ]) {
     assert.ok(
       bundle.includes(`PACKAGE_NAME="${product}"`) &&
@@ -1221,7 +1221,7 @@ test("Each product ships its own icon on every platform", () => {
   assert.match(bundle, /ICNS_PATH="\$\{RESOURCE_DIR\}\/\$\{ICNS_NAME\}\.icns"/);
 
   // Linux 的 desktop/icon 由 package-linux-product.sh 按产品取 png。
-  for (const product of ["navop-shell", "navop-data"]) {
+  for (const product of ["optinel-shell", "optinel-data"]) {
     for (const size of [128, 256, 512]) {
       assert.ok(
         fs.existsSync(`resources/linux/${product}-${size}.png`),
@@ -1233,7 +1233,7 @@ test("Each product ships its own icon on every platform", () => {
   // Windows 独立产品的 MSI/卸载项用产品自己的 ico。
   assert.match(
     productInstaller,
-    /\[string\]\$IconPath = "resources\/windows\/navop\.ico"/,
+    /\[string\]\$IconPath = "resources\/windows\/optinel\.ico"/,
   );
   assert.ok(
     release.includes("\\resources\\windows\\$product.ico"),
@@ -1247,15 +1247,15 @@ test("GitHub and R2 publish every installer while the updater manifest remains c
 
   assert.match(
     release,
-    /name: release-\$\{\{ matrix\.public_label \}\}\$\{\{ matrix\.artifact_suffix \}\}-packages[\s\S]*?navop-\*-\$\{\{ matrix\.public_label \}\}\.msi/,
+    /name: release-\$\{\{ matrix\.public_label \}\}\$\{\{ matrix\.artifact_suffix \}\}-packages[\s\S]*?optinel-\*-\$\{\{ matrix\.public_label \}\}\.msi/,
   );
-  assert.match(release, /new_files=\(artifacts\/navop-\* artifacts\/navop_\*\)/);
+  assert.match(release, /new_files=\(artifacts\/optinel-\* artifacts\/optinel_\*\)/);
   // Every asset, including the Linux GPU dependency stack, is matched by the
   // release globs rather than being enumerated by hand.
-  assert.match(release, /navop-\*-\$\{\{ matrix\.public_label \}\}-gpu-stack\.tar\.gz/);
-  assert.match(upload, /--pattern "navop-\*"/);
-  assert.match(upload, /--pattern "navop_\*"/);
-  assert.match(upload, /release_files=\(artifacts\/navop-\* artifacts\/navop_\*\)/);
+  assert.match(release, /optinel-\*-\$\{\{ matrix\.public_label \}\}-gpu-stack\.tar\.gz/);
+  assert.match(upload, /--pattern "optinel-\*"/);
+  assert.match(upload, /--pattern "optinel_\*"/);
+  assert.match(upload, /release_files=\(artifacts\/optinel-\* artifacts\/optinel_\*\)/);
   assert.match(upload, /schema_version: 1/);
   assert.match(upload, /downloads: objectUrls\("releases", product\.updaterAssets\)/);
   assert.match(upload, /fallback_downloads: githubReleaseUrls\(product\.updaterAssets\)/);
@@ -1264,7 +1264,7 @@ test("GitHub and R2 publish every installer while the updater manifest remains c
   // every installer lands only in its own product manifest.
   assert.match(upload, /packages: packagesByProduct\[product\.id\]/);
   assert.match(upload, /publicUpdaterAlternatives/);
-  assert.match(upload, /`navop-\$\{version\}-win32\.zip`/);
+  assert.match(upload, /`optinel-\$\{version\}-win32\.zip`/);
   assert.match(upload, /\["win32", "i686-pc-windows-msvc"\]/);
   // The portable archives and the dependency stack are extra assets for the
   // same target, so they must map onto that target instead of falling through
@@ -1340,7 +1340,7 @@ test("R2 prunes old releases but keeps both channel manifests alive", () => {
     .join("\n");
   assert.ok(pruneRun, "prune step must have a run script");
 
-  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "navop-r2-prune-"));
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "optinel-r2-prune-"));
   const statePath = path.join(fixtureDir, "bucket");
   const deletedPath = path.join(fixtureDir, "deleted");
   const fakeAws = path.join(fixtureDir, "aws");
@@ -1630,7 +1630,7 @@ test("beta tag uploads the update manifest under updates/beta and never overwrit
   assert.ok(resolveRun, "Resolve release tag step must have a run script");
   assert.ok(uploadRun, "Upload step must have a run script");
 
-  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "navop-r2-beta-"));
+  const fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), "optinel-r2-beta-"));
   const workDir = path.join(fixtureDir, "work");
   const objectsPath = path.join(fixtureDir, "objects");
   const outputPath = path.join(fixtureDir, "github-output");
@@ -1740,14 +1740,14 @@ esac
 
   fs.mkdirSync(path.join(workDir, "artifacts", "updates"), { recursive: true });
   fs.writeFileSync(
-    path.join(workDir, "artifacts", "navop-x86_64-unknown-linux-gnu.tar.gz"),
+    path.join(workDir, "artifacts", "optinel-x86_64-unknown-linux-gnu.tar.gz"),
     "fake package",
   );
   // 上传段按固定路径读取三份产品清单（由 node 生成步骤产出），仿真里预置。
   for (const productManifest of [
     "updates/latest.json",
-    "updates/navop-shell/shell/latest.json",
-    "updates/navop-data/data/latest.json",
+    "updates/optinel-shell/shell/latest.json",
+    "updates/optinel-data/data/latest.json",
   ]) {
     const manifestPath = path.join(workDir, "artifacts", productManifest);
     fs.mkdirSync(path.dirname(manifestPath), { recursive: true });
@@ -1836,10 +1836,10 @@ esac
       stableUpload.keys.includes("updates/beta/latest.json"),
       "stable 发布必须同时刷新 updates/beta/latest.json",
     );
-    assert.ok(stableUpload.keys.includes("updates/navop-shell/shell/latest.json"));
-    assert.ok(stableUpload.keys.includes("updates/navop-shell/shell/beta/latest.json"));
-    assert.ok(stableUpload.keys.includes("updates/navop-data/data/latest.json"));
-    assert.ok(stableUpload.keys.includes("updates/navop-data/data/beta/latest.json"));
+    assert.ok(stableUpload.keys.includes("updates/optinel-shell/shell/latest.json"));
+    assert.ok(stableUpload.keys.includes("updates/optinel-shell/shell/beta/latest.json"));
+    assert.ok(stableUpload.keys.includes("updates/optinel-data/data/latest.json"));
+    assert.ok(stableUpload.keys.includes("updates/optinel-data/data/beta/latest.json"));
 
     // 显式 channel 优先；非法值必须在推导阶段就被拒绝，不能走到上传。
     assert.equal(resolveChannel("v0.23.0-beta.1", "stable").outputs.channel, "stable");
@@ -1857,10 +1857,10 @@ test("update feed assets ride the GitHub Release so the CNB mirror can serve the
   // CNB 只同步 GitHub Release 资产，所以三份清单必须以扁平资产名 feed-*.json
   // 回写上 Release，两种通道各一套命名。
   for (const assetName of [
-    "feed-navop.json",
-    "feed-navop-beta.json",
-    "feed-navop-shell.json",
-    "feed-navop-data-beta.json",
+    "feed-optinel.json",
+    "feed-optinel-beta.json",
+    "feed-optinel-shell.json",
+    "feed-optinel-data-beta.json",
   ]) {
     assert.ok(
       upload.includes(assetName),
@@ -1879,16 +1879,16 @@ test("update feed assets ride the GitHub Release so the CNB mirror can serve the
   // 正式版。
   assert.match(
     publishStep,
-    /if \[ "\$\{CHANNEL\}" = "stable" \]; then[\s\S]*?cp artifacts\/updates\/latest\.json artifacts\/feed\/feed-navop\.json[\s\S]*?cp artifacts\/updates\/latest\.json artifacts\/feed\/feed-navop-beta\.json/,
+    /if \[ "\$\{CHANNEL\}" = "stable" \]; then[\s\S]*?cp artifacts\/updates\/latest\.json artifacts\/feed\/feed-optinel\.json[\s\S]*?cp artifacts\/updates\/latest\.json artifacts\/feed\/feed-optinel-beta\.json/,
   );
   // beta 通道只产 beta 命名的资产，稳定资产名归稳定 Release。
   assert.match(
     publishStep,
-    /else\n\s+#[^\n]*\n(?:\s+#[^\n]*\n)*\s+cp artifacts\/updates\/latest\.json artifacts\/feed\/feed-navop-beta\.json/,
+    /else\n\s+#[^\n]*\n(?:\s+#[^\n]*\n)*\s+cp artifacts\/updates\/latest\.json artifacts\/feed\/feed-optinel-beta\.json/,
   );
   assert.match(
     publishStep,
-    /else\n[\s\S]*?cp artifacts\/updates\/navop-data\/data\/latest\.json artifacts\/feed\/feed-navop-data-beta\.json/,
+    /else\n[\s\S]*?cp artifacts\/updates\/optinel-data\/data\/latest\.json artifacts\/feed\/feed-optinel-data-beta\.json/,
   );
 
   // 必须先按通道写好 R2 清单，再把同一批清单回写成 Release 资产。
@@ -1897,13 +1897,13 @@ test("update feed assets ride the GitHub Release so the CNB mirror can serve the
       upload.indexOf("Upload update archives and manifest to R2"),
   );
 
-  // feed 资产绝不能被当成安装包：下载过滤与 packages 前缀都只认 navop- / navop_。
+  // feed 资产绝不能被当成安装包：下载过滤与 packages 前缀都只认 optinel- / optinel_。
   assert.doesNotMatch(upload, /--pattern "feed-\*"/);
   const generateStep = workflowStep(upload, "Generate R2 update manifest");
-  assert.match(generateStep, /filter\(\(fileName\) => \/\^navop\[-_\]\/\.test\(fileName\)\)/);
-  // 安装包上传循环也只用 navop- / navop_ 通配，feed-*.json 不会进 R2 的
+  assert.match(generateStep, /filter\(\(fileName\) => \/\^optinel\[-_\]\/\.test\(fileName\)\)/);
+  // 安装包上传循环也只用 optinel- / optinel_ 通配，feed-*.json 不会进 R2 的
   // releases/<tag>/ 前缀。
-  assert.match(upload, /release_files=\(artifacts\/navop-\* artifacts\/navop_\*\)/);
+  assert.match(upload, /release_files=\(artifacts\/optinel-\* artifacts\/optinel_\*\)/);
 });
 
 test("CNB mirror sync is dispatched after the feed assets exist", () => {
@@ -1946,11 +1946,11 @@ test("stable releases refresh the beta feed so beta clients can move to the stab
   );
   assert.match(
     uploadStep,
-    /upload_object "artifacts\/updates\/navop-shell\/shell\/latest\.json" "updates\/navop-shell\/shell\/beta\/latest\.json"/,
+    /upload_object "artifacts\/updates\/optinel-shell\/shell\/latest\.json" "updates\/optinel-shell\/shell\/beta\/latest\.json"/,
   );
   assert.match(
     uploadStep,
-    /upload_object "artifacts\/updates\/navop-data\/data\/latest\.json" "updates\/navop-data\/data\/beta\/latest\.json"/,
+    /upload_object "artifacts\/updates\/optinel-data\/data\/latest\.json" "updates\/optinel-data\/data\/beta\/latest\.json"/,
   );
   // 稳定键位不得被硬编码成 beta 键位：上传行仍旧走 ${manifest_key} 变量。
   assert.match(uploadStep, /upload_object "artifacts\/updates\/latest\.json" "\$\{manifest_key\}"/);
@@ -1967,7 +1967,7 @@ test("CNB release synchronization replaces moved tags before syncing assets", ()
   assert.match(sync, /uses: actions\/checkout@v4/);
   assert.match(sync, /fetch-depth: 0/);
   assert.match(sync, /ref: \$\{\{ inputs\.tag \}\}/);
-  assert.match(sync, /group: navop-cnb-release/);
+  assert.match(sync, /group: optinel-cnb-release/);
   assert.match(sync, /cancel-in-progress: false/);
   assert.match(sync, /git remote add cnb "https:\/\/cnb\.cool\/\$\{CNB_REPOSITORY\}\.git"/);
   assert.match(sync, /git ls-remote --tags cnb/);
@@ -2050,7 +2050,7 @@ test("release builds are cacheable and individually repairable", () => {
   }
   assert.match(release, /mozilla-actions\/sccache-action@v0\.0\.10/);
   assert.match(release, /SCCACHE_GHA_ENABLED: "true"/);
-  assert.match(release, /navop-cargo-inputs-v1-/);
+  assert.match(release, /optinel-cargo-inputs-v1-/);
   assert.match(release, /cache: false/);
   assert.doesNotMatch(release, /release-cargo-[^\n]*github\.run_id/);
   assert.match(release, /No existing release assets found/);
@@ -2090,7 +2090,7 @@ test("Rust workflows share one cache strategy without archiving target", () => {
     assert.match(workflow, /echo "RUSTC_WRAPPER=" >> "\$GITHUB_ENV"/);
     assert.match(
       workflow,
-      /key: navop-cargo-inputs-v1-\$\{\{ runner\.os \}\}-\$\{\{ hashFiles\('\*\*\/Cargo\.lock'\) \}\}/,
+      /key: optinel-cargo-inputs-v1-\$\{\{ runner\.os \}\}-\$\{\{ hashFiles\('\*\*\/Cargo\.lock'\) \}\}/,
     );
     assert.doesNotMatch(workflow, /^\s+target\/$/m);
   }
@@ -2111,7 +2111,7 @@ test("Rust workflows share one cache strategy without archiving target", () => {
   assert.match(release, /needs\.prepare\.outputs\.platform != 'all'/);
 });
 
-test("application updates prefer navop while accepting legacy package names", () => {
+test("application updates prefer optinel while accepting legacy package names", () => {
   const install = read("crates/app_kit/src/update/install.rs");
 
   assert.match(install, /let mut names = vec!\[format!\("\{binary_name\}\.exe"\)/);
@@ -2124,11 +2124,11 @@ test("application updates prefer navop while accepting legacy package names", ()
 
 test("Windows 产物由宿主自己内嵌 Common-Controls v6 清单", () => {
   const build = read("resources/windows/embed_app_resources.rs");
-  const manifest = read("resources/windows/navop.manifest.xml");
+  const manifest = read("resources/windows/optinel.manifest.xml");
   const release = read(".github/workflows/release.yml");
 
   // 清单内容：gpui 的 Windows 层静态导入 comctl32!TaskDialogIndirect，缺了这条依赖声明
-  // 加载器只会给进程挂 System32 里的 comctl32 5.82（没有该导出），navop.exe 会在 main
+  // 加载器只会给进程挂 System32 里的 comctl32 5.82（没有该导出），optinel.exe 会在 main
   // 之前以 0xC0000139 退出。
   assert.match(manifest, /name="Microsoft\.Windows\.Common-Controls"/);
   assert.match(manifest, /version="6\.0\.0\.0"/);
@@ -2153,15 +2153,15 @@ test("Windows 产物由宿主自己内嵌 Common-Controls v6 清单", () => {
 
   // 上游 gpui-fast 只在宿主没声明「我自己提供清单」时才嵌（gpui-kit 声明了
   // windows-manifest-provided-by-host，而 Cargo 特性只做并集、下游关不掉），
-  // 所以这份清单只能由 navop 自己嵌。
-  assert.match(build, /set_manifest\(include_str!\("navop\.manifest\.xml"\)\)/);
+  // 所以这份清单只能由 optinel 自己嵌。
+  assert.match(build, /set_manifest\(include_str!\("optinel\.manifest\.xml"\)\)/);
   // 资源嵌入必须留在二进制 crate：库的 build.rs 嵌不到依赖方的 exe。
   assert.equal(
-    fs.existsSync("crates/navop_app/build.rs"),
+    fs.existsSync("crates/optinel_app/build.rs"),
     false,
-    "crates/navop_app 是库，资源嵌入必须放在 apps/<product>/build.rs",
+    "crates/optinel_app 是库，资源嵌入必须放在 apps/<product>/build.rs",
   );
-  for (const product of ["navop", "navop-shell", "navop-data"]) {
+  for (const product of ["optinel", "optinel-shell", "optinel-data"]) {
     assert.match(
       read(`apps/${product}/build.rs`),
       /embed_windows_resources\(/,
@@ -2172,7 +2172,7 @@ test("Windows 产物由宿主自己内嵌 Common-Controls v6 清单", () => {
   assert.match(build, /set_version_info\(winresource::VersionInfo::FILETYPE/);
   assert.match(
     build,
-    /rerun-if-changed=\.\.\/\.\.\/resources\/windows\/navop\.manifest\.xml/,
+    /rerun-if-changed=\.\.\/\.\.\/resources\/windows\/optinel\.manifest\.xml/,
   );
 
   // 发布流程必须在打包前校验真实产物（静态检查拦不住「清单被上游吃掉」这类回归）。
@@ -2195,12 +2195,12 @@ test("Windows 产物由宿主自己内嵌 Common-Controls v6 清单", () => {
 });
 
 test("Windows 清单门禁能识别缺失清单的 PE（含真实失败现象的判据）", () => {
-  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "navop-manifest-"));
+  const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "optinel-manifest-"));
   const goodExe = path.join(temporary, "good.exe");
   const badExe = path.join(temporary, "bad.exe");
   fs.writeFileSync(
     goodExe,
-    peFixtureWithResource(read("resources/windows/navop.manifest.xml")),
+    peFixtureWithResource(read("resources/windows/optinel.manifest.xml")),
   );
   // 真实坏产物的等价物：静态导入了 TaskDialogIndirect，但没有任何清单。
   fs.writeFileSync(badExe, peFixtureWithResource("TaskDialogIndirect"));
@@ -2238,30 +2238,30 @@ test("Windows 清单门禁能识别缺失清单的 PE（含真实失败现象的
   }
 });
 
-test("release version source stays aligned with the navop product package", () => {
+test("release version source stays aligned with the optinel product package", () => {
   const versionOf = (source) => source.match(/^version = "([^"]+)"/m)?.[1];
-  const mainVersion = versionOf(read("crates/navop_app/Cargo.toml"));
-  const navopVersion = versionOf(read("apps/navop/Cargo.toml"));
-  assert.ok(mainVersion, "crates/navop_app/Cargo.toml must declare a version");
-  assert.equal(navopVersion, mainVersion, "apps/navop/Cargo.toml version must match main");
+  const mainVersion = versionOf(read("crates/optinel_app/Cargo.toml"));
+  const optinelVersion = versionOf(read("apps/optinel/Cargo.toml"));
+  assert.ok(mainVersion, "crates/optinel_app/Cargo.toml must declare a version");
+  assert.equal(optinelVersion, mainVersion, "apps/optinel/Cargo.toml version must match main");
 });
 
 test("standalone products ship their own Linux desktop identity and portable marker", () => {
-  const shellDesktop = read("resources/linux/navop-shell.desktop");
-  const dataDesktop = read("resources/linux/navop-data.desktop");
+  const shellDesktop = read("resources/linux/optinel-shell.desktop");
+  const dataDesktop = read("resources/linux/optinel-data.desktop");
   const script = read("script/package-linux-product.sh");
   const shellIdentity = read("crates/domain_api/src/identity.rs");
 
-  assert.match(shellDesktop, /^Name=Navop Shell$/m);
-  assert.match(shellDesktop, /^Exec=navop-shell %F$/m);
-  assert.match(shellDesktop, /^StartupWMClass=navop-shell$/m);
-  assert.match(dataDesktop, /^Name=Navop Data$/m);
-  assert.match(dataDesktop, /^Exec=navop-data %F$/m);
-  assert.match(dataDesktop, /^StartupWMClass=navop-data$/m);
-  assert.match(script, /PORTABLE_MARKER="navop-shell\.portable"/);
-  assert.match(script, /PORTABLE_MARKER="navop-data\.portable"/);
-  assert.match(shellIdentity, /portable_marker: "navop-shell\.portable"/);
-  assert.match(shellIdentity, /portable_marker: "navop-data\.portable"/);
+  assert.match(shellDesktop, /^Name=Optinel Shell$/m);
+  assert.match(shellDesktop, /^Exec=optinel-shell %F$/m);
+  assert.match(shellDesktop, /^StartupWMClass=optinel-shell$/m);
+  assert.match(dataDesktop, /^Name=Optinel Data$/m);
+  assert.match(dataDesktop, /^Exec=optinel-data %F$/m);
+  assert.match(dataDesktop, /^StartupWMClass=optinel-data$/m);
+  assert.match(script, /PORTABLE_MARKER="optinel-shell\.portable"/);
+  assert.match(script, /PORTABLE_MARKER="optinel-data\.portable"/);
+  assert.match(shellIdentity, /portable_marker: "optinel-shell\.portable"/);
+  assert.match(shellIdentity, /portable_marker: "optinel-data\.portable"/);
 });
 
 test("unified release workflow builds Shell and Data on every primary platform", () => {
@@ -2270,11 +2270,11 @@ test("unified release workflow builds Shell and Data on every primary platform",
   // 除两个 macOS 平台外层内各平台只用一个 runner，各产品串行调用 Cargo、复用
   // target/sccache；macOS 冷缓存下串行编译会超过托管 runner 上限，才按产品拆成
   // 三个并行 job。products 不含空格 bundle 名，因此矩阵仍可紧凑地表示为单行 JSON。
-  assert.match(release, /all_products="navop navop-shell navop-data"/);
-  assert.match(release, /standalone_products="navop-shell navop-data"/);
+  assert.match(release, /all_products="optinel optinel-shell optinel-data"/);
+  assert.match(release, /standalone_products="optinel-shell optinel-data"/);
   assert.match(
     release,
-    /platforms=\("\$macos_arm64_navop" "\$macos_arm64_shell" "\$macos_arm64_data" "\$macos_x64_navop" "\$macos_x64_shell" "\$macos_x64_data"/,
+    /platforms=\("\$macos_arm64_optinel" "\$macos_arm64_shell" "\$macos_arm64_data" "\$macos_x64_optinel" "\$macos_x64_shell" "\$macos_x64_data"/,
   );
   const macosStep = workflowStep(release, "Create macOS app bundles and packages");
   assert.match(
@@ -2309,20 +2309,20 @@ test("unified release workflow builds Shell and Data on every primary platform",
 
 test("standalone Windows installers keep distinct upgrade identities", () => {
   const script = read("installer/windows/build-product-installer.ps1");
-  const msi = read("installer/windows/navop-product.wxs");
-  const bundle = read("installer/windows/navop-product-bundle.wxs");
-  const full = read("installer/windows/navop.wxs");
+  const msi = read("installer/windows/optinel-product.wxs");
+  const bundle = read("installer/windows/optinel-product-bundle.wxs");
+  const full = read("installer/windows/optinel.wxs");
 
-  assert.match(script, /"navop-shell"\s*=\s*@\{/);
-  assert.match(script, /"navop-data"\s*=\s*@\{/);
-  assert.match(script, /6B438332-1757-4910-965B-F85C7B6B0F37/);
-  assert.match(script, /E3605D1B-559A-4C46-B03A-A4770236A48A/);
-  assert.doesNotMatch(script, /2EAB58E6-27F7-4D97-81A1-7CE4B50FA294/);
+  assert.match(script, /"optinel-shell"\s*=\s*@\{/);
+  assert.match(script, /"optinel-data"\s*=\s*@\{/);
+  assert.match(script, /5C95DF71-F046-4E35-831D-7ADDFD131ED1/);
+  assert.match(script, /0C71B198-9B4D-43E3-A992-E316FD22231A/);
+  assert.doesNotMatch(script, /5A91E2B0-CE42-40C4-B38B-334417FE101B/);
   assert.match(msi, /UpgradeCode="\$\(var\.UpgradeCode\)"/);
   assert.match(msi, /Source="\$\(var\.SourceDir\)\\\$\(var\.ExeName\)"/);
-  assert.match(bundle, /Id="feigeCode\.\$\(var\.BundleId\)"/);
+  assert.match(bundle, /Id="com\.optinel\.\$\(var\.BundleId\)"/);
   assert.doesNotMatch(msi, /CFBundle|ProgId/);
-  assert.match(full, /2EAB58E6-27F7-4D97-81A1-7CE4B50FA294/);
+  assert.match(full, /5A91E2B0-CE42-40C4-B38B-334417FE101B/);
 });
 
 
@@ -2330,7 +2330,7 @@ test("unified release workflow builds Windows installers for both products", () 
   const release = read(".github/workflows/release.yml");
 
   // 独立产品在 Windows 上走 build-product-installer.ps1（与原
-  // standalone-products.yml 相同的入口），全量仍走 navop.wxs 那套。
+  // standalone-products.yml 相同的入口），全量仍走 optinel.wxs 那套。
   const installerStep = workflowStep(release, "Build Windows product installers");
   assert.match(
     installerStep,
@@ -2356,7 +2356,7 @@ test("release matrix splits each macOS platform into one runner per product", ()
   // 仍是单行 JSON，不包含会被 `tr ' ' ','` 拆坏的 bundle 名称。
   assert.doesNotMatch(step, /\| tr ' ' ','/);
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "navop-matrix-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "optinel-matrix-"));
   const output = path.join(dir, "github_output.txt");
   // 只取 `run: |` 之后、缩进 10 空格的块，遇到下一个 job（缩进 2）就停，
   // 否则会把后面的 `build:` job 头当成脚本内容。
@@ -2414,26 +2414,26 @@ test("release matrix splits each macOS platform into one runner per product", ()
   for (const base of [0, 3]) {
     assert.deepEqual(
       matrix.slice(base, base + 3).map((item) => item.artifact_suffix),
-      ["-navop", "-navop-shell", "-navop-data"],
+      ["-optinel", "-optinel-shell", "-optinel-data"],
     );
     for (const [offset, products] of [
-      [0, "navop"],
-      [1, "navop-shell"],
-      [2, "navop-data"],
+      [0, "optinel"],
+      [1, "optinel-shell"],
+      [2, "optinel-data"],
     ]) {
       const item = matrix[base + offset];
       assert.equal(item.products, products);
-      assert.equal(item.has_full, products === "navop");
-      assert.equal(item.has_standalone, products !== "navop");
+      assert.equal(item.has_full, products === "optinel");
+      assert.equal(item.has_standalone, products !== "optinel");
     }
   }
   for (const item of [matrix[6], matrix[8]]) {
-    assert.equal(item.products, "navop navop-shell navop-data");
+    assert.equal(item.products, "optinel optinel-shell optinel-data");
     assert.equal(item.has_full, true);
     assert.equal(item.has_standalone, true);
   }
   for (const item of [matrix[7], matrix[9]]) {
-    assert.equal(item.products, "navop");
+    assert.equal(item.products, "optinel");
     assert.equal(item.has_full, true);
     assert.equal(item.has_standalone, false);
   }
@@ -2457,21 +2457,21 @@ test("release matrix splits each macOS platform into one runner per product", ()
     assert.equal(item.has_standalone, true);
   }
   for (const item of [standalone[4], standalone[5]]) {
-    assert.equal(item.products, "navop-shell navop-data");
+    assert.equal(item.products, "optinel-shell optinel-data");
   }
   assert.deepEqual(
     standalone.slice(0, 4).map((item) => item.artifact_suffix),
-    ["-navop-shell", "-navop-data", "-navop-shell", "-navop-data"],
+    ["-optinel-shell", "-optinel-data", "-optinel-shell", "-optinel-data"],
   );
   // 单平台修复：macos-x64 的 standalone 只跑两个独立产品，full 只跑全量那一个。
   const standaloneX64 = resolve("standalone", "macos-x64");
   assert.deepEqual(
     standaloneX64.map((item) => item.artifact_suffix),
-    ["-navop-shell", "-navop-data"],
+    ["-optinel-shell", "-optinel-data"],
   );
   const fullX64 = resolve("full", "macos-x64");
   assert.equal(fullX64.length, 1);
-  assert.equal(fullX64[0].products, "navop");
+  assert.equal(fullX64[0].products, "optinel");
   // full 模式不能重复编独立产品：每个平台只留全量那一个 job。
   const full = resolve("full");
   assert.deepEqual(
@@ -2486,17 +2486,17 @@ test("release matrix splits each macOS platform into one runner per product", ()
     ],
   );
   for (const item of full) {
-    assert.equal(item.products, "navop");
+    assert.equal(item.products, "optinel");
     assert.equal(item.has_full, true);
     assert.equal(item.has_standalone, false);
   }
   const standaloneRepair = resolve("standalone", "linux-x64");
   assert.equal(standaloneRepair.length, 1);
-  assert.equal(standaloneRepair[0].products, "navop-shell navop-data");
+  assert.equal(standaloneRepair[0].products, "optinel-shell optinel-data");
   assert.equal(standaloneRepair[0].has_full, false);
   assert.equal(standaloneRepair[0].has_standalone, true);
   const fullOnly = resolve("full", "linux-arm64");
-  assert.equal(fullOnly[0].products, "navop");
+  assert.equal(fullOnly[0].products, "optinel");
   assert.equal(fullOnly[0].has_full, true);
   assert.equal(fullOnly[0].has_standalone, false);
 });
@@ -2534,7 +2534,7 @@ test("Windows installers read each product's own staging directory", () => {
   // 全量 WiX 不能指向被后续独立产品覆盖的目录。
   assert.match(
     release,
-    /-d SourceDir="\$\{\{ github\.workspace \}\}\\product-package\\navop"/,
+    /-d SourceDir="\$\{\{ github\.workspace \}\}\\product-package\\optinel"/,
   );
   const productInstallers = workflowStep(release, "Build Windows product installers");
   assert.match(

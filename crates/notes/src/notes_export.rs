@@ -365,10 +365,10 @@ fn push_render_replacement(
         MarkdownBlockRenderKind::Math => "formula",
         MarkdownBlockRenderKind::Mermaid => "mermaid",
     };
-    let path = format!("navop-export/rendered-{prefix}-{id}.svg");
+    let path = format!("optinel-export/rendered-{prefix}-{id}.svg");
     let alt = match kind {
-        MarkdownBlockRenderKind::Math => "数学公式",
-        MarkdownBlockRenderKind::Mermaid => "Mermaid 图表",
+        MarkdownBlockRenderKind::Math => "Math formula",
+        MarkdownBlockRenderKind::Mermaid => "Mermaid diagram",
     };
     replacements.push(SourceReplacement {
         range,
@@ -931,9 +931,9 @@ mod tests {
         assert!(
             prepared
                 .source
-                .starts_with("\u{feff}Before\r\n\r\n![数学公式]")
+                .starts_with("\u{feff}Before\r\n\r\n![Math formula]")
         );
-        assert!(prepared.source.contains("\r\n\r\n![Mermaid 图表]"));
+        assert!(prepared.source.contains("\r\n\r\n![Mermaid diagram]"));
         assert!(prepared.source.ends_with("\r\n\r\nAfter"));
         assert!(!prepared.source.ends_with('\n'));
     }
@@ -944,8 +944,8 @@ mod tests {
         let prepared = prepare_rendered_markdown(source.to_owned()).unwrap();
 
         assert_eq!(2, prepared.pending_renders.len());
-        assert!(prepared.source.starts_with("Before ![数学公式]"));
-        assert!(prepared.source.contains("| ![数学公式]"));
+        assert!(prepared.source.starts_with("Before ![Math formula]"));
+        assert!(prepared.source.contains("| ![Math formula]"));
         assert_eq!("x + 1", prepared.pending_renders[0].source);
         assert_eq!("y^2", prepared.pending_renders[1].source);
     }
@@ -974,7 +974,7 @@ mod tests {
         assert!(
             prepared
                 .source
-                .contains("![数学公式](<navop-export/rendered-formula-")
+                .contains("![Math formula](<optinel-export/rendered-formula-")
         );
         assert!(prepared.source.ends_with(".svg>)"));
     }

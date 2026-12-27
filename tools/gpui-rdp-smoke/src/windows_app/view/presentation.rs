@@ -26,7 +26,7 @@ impl SmokeView {
     /// has content on screen.
     ///
     /// This is the `late` ordering: the window has been visible (and composed by
-    /// DWM) long enough for the RDP session to paint into it. Navop composes
+    /// DWM) long enough for the RDP session to paint into it. Optinel composes
     /// before the window is ever shown, so comparing the two isolates whether
     /// `CreateSurfaceFromHwnd` needs a window that has actually rendered.
     fn compose_after_login(&mut self, reason: &'static str) {

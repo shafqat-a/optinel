@@ -26,7 +26,7 @@ impl TabRestorer for FakeRestorer {
 
 /// 每个测试用独立临时文件，避免并行互相覆盖。
 fn temp_file(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("navop-tabs-{}-{name}.json", std::process::id()))
+    std::env::temp_dir().join(format!("optinel-tabs-{}-{name}.json", std::process::id()))
 }
 
 fn snapshot() -> TabContainerState {

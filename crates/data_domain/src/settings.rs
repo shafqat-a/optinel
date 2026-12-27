@@ -1,7 +1,7 @@
 //! 数据领域的设置分区：数据库设置页。
 //!
-//! 独立产品没有 `navop_app` 的设置系统，本模块自建一页数据库设置，直接读写
-//! `one_core::settings::AppSettings`；文案硬编码中文（`data_domain` 不依赖 rust-i18n）。
+//! 独立产品没有 `optinel_app` 的设置系统，本模块自建一页数据库设置，直接读写
+//! `one_core::settings::AppSettings`；文案使用英文（`data_domain` 不依赖 rust-i18n）。
 
 use domain_api::SettingsSectionProvider;
 
@@ -36,7 +36,7 @@ impl SettingsSectionProvider for DataSettingsProvider {
 /// 格式化是写 SQL 时顺手调的，独立成页反而要找；合并后一页里从表格展示排到
 /// SQL 排版。
 fn database_settings_page(cx: &mut App) -> SettingPage {
-    SettingPage::new("数据库").resettable(true).groups([
+    SettingPage::new("Database").resettable(true).groups([
         database_setting_group(),
         editor_font_setting_group(cx),
         sql_format::sql_format_setting_group(),
@@ -49,7 +49,7 @@ fn database_settings_page(cx: &mut App) -> SettingPage {
 fn editor_font_setting_group(cx: &mut App) -> SettingGroup {
     let defaults = AppSettings::default();
     SettingGroup::new()
-        .title("SQL 编辑器与表格字体")
+        .title("SQL editor and table fonts")
         .items(vec![
             sql_editor_font_family_item(cx, &defaults),
             sql_editor_font_size_item(&defaults),
@@ -78,7 +78,7 @@ fn grid_monospace_options(cx: &App) -> Vec<(SharedString, SharedString)> {
         let label = if installed {
             SharedString::from(family.clone())
         } else {
-            format!("{family} (未安装)").into()
+            format!("{family} (not installed)").into()
         };
         (SharedString::from(family), label)
     })
@@ -87,7 +87,7 @@ fn grid_monospace_options(cx: &App) -> Vec<(SharedString, SharedString)> {
 
 fn sql_editor_font_family_item(cx: &App, defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "SQL 编辑器字体",
+        "SQL editor font",
         SettingField::scrollable_dropdown(
             grid_monospace_options(cx),
             |cx: &App| SharedString::from(AppSettings::global(cx).sql_editor_font_family.clone()),
@@ -99,12 +99,12 @@ fn sql_editor_font_family_item(cx: &App, defaults: &AppSettings) -> SettingItem 
         )
         .default_value(SharedString::from(defaults.sql_editor_font_family.clone())),
     )
-    .description("SQL 编辑器用的等宽字体")
+    .description("Monospace font for the SQL editor.")
 }
 
 fn sql_editor_font_size_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "SQL 编辑器字号",
+        "SQL editor font size",
         SettingField::number_input(
             NumberFieldOptions {
                 min: MIN_FONT_SIZE as f64,
@@ -121,12 +121,12 @@ fn sql_editor_font_size_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.sql_editor_font_size),
     )
-    .description("SQL 编辑器文字大小")
+    .description("Text size in the SQL editor.")
 }
 
 fn sql_editor_hover_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "悬停提示",
+        "Hover details",
         SettingField::switch(
             |cx: &App| AppSettings::global(cx).sql_editor_hover_enabled,
             |val: bool, cx: &mut App| {
@@ -138,12 +138,12 @@ fn sql_editor_hover_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.sql_editor_hover_enabled),
     )
-    .description("鼠标停在表名、列名上时显示详细信息")
+    .description("Show details when you hover over a table or column name.")
 }
 
 fn sql_editor_statement_frame_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "当前语句框线",
+        "Outline the current statement",
         SettingField::switch(
             |cx: &App| AppSettings::global(cx).sql_editor_statement_frame_enabled,
             |val: bool, cx: &mut App| {
@@ -155,12 +155,12 @@ fn sql_editor_statement_frame_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.sql_editor_statement_frame_enabled),
     )
-    .description("给光标所在语句描一圈 1px 边框；多行 SQL 会沿每行文字边缘描成阶梯状，容易挡住光标")
+    .description("Draw a 1 px border around the current statement. On multiple lines, the outline follows the text and may obscure the cursor.")
 }
 
 fn table_preview_font_family_item(cx: &App, defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "表格预览字体",
+        "Table preview font",
         SettingField::scrollable_dropdown(
             grid_monospace_options(cx),
             |cx: &App| {
@@ -176,13 +176,13 @@ fn table_preview_font_family_item(cx: &App, defaults: &AppSettings) -> SettingIt
             defaults.table_preview_font_family.clone(),
         )),
     )
-    .description("单元格大文本预览用的等宽字体")
+    .description("Monospace font for previewing large text cells.")
 }
 
 /// 数据库设置分组：打开方式、大文本编辑器、自动保存、查询上限与表格展示。
 fn database_setting_group() -> SettingGroup {
     let defaults = AppSettings::default();
-    SettingGroup::new().title("数据库连接与表格").items(vec![
+    SettingGroup::new().title("Database connections and tables").items(vec![
         database_open_mode_item(&defaults),
         large_text_editor_item(&defaults),
         auto_save_switch_item(&defaults),
@@ -198,11 +198,11 @@ fn database_setting_group() -> SettingGroup {
 /// 连接打开方式：单库 / 工作区分组。
 fn database_open_mode_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "连接打开方式",
+        "Open connections by",
         SettingField::dropdown(
             vec![
-                ("single".into(), "单库模式".into()),
-                ("workspace".into(), "工作区模式".into()),
+                ("single".into(), "Database".into()),
+                ("workspace".into(), "Workspace".into()),
             ],
             |cx: &App| SharedString::from(AppSettings::global(cx).database_open_mode.as_str()),
             |val: SharedString, cx: &mut App| {
@@ -213,17 +213,17 @@ fn database_open_mode_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(SharedString::from(defaults.database_open_mode.as_str())),
     )
-    .description("单库模式每个数据库一个标签页；工作区模式把同一工作区的数据库放进同一标签页。")
+    .description("Open each database in its own tab or group databases from the same workspace in one tab.")
 }
 
 /// 大文本单元格的打开方式：侧栏预览 / 弹窗。
 fn large_text_editor_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "大文本单元格打开方式",
+        "Open large text cells in",
         SettingField::dropdown(
             vec![
-                ("sidebar_preview".into(), "侧栏预览".into()),
-                ("dialog".into(), "弹窗".into()),
+                ("sidebar_preview".into(), "Sidebar".into()),
+                ("dialog".into(), "Dialog".into()),
             ],
             |cx: &App| {
                 SharedString::from(
@@ -243,13 +243,13 @@ fn large_text_editor_item(defaults: &AppSettings) -> SettingItem {
             defaults.large_text_cell_editor_open_mode.as_str(),
         )),
     )
-    .description("双击大文本单元格时的展示方式。")
+    .description("Choose where to display a large text cell when you double-click it.")
 }
 
 /// SQL 自动保存开关。
 fn auto_save_switch_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "自动保存 SQL",
+        "Autosave SQL",
         SettingField::switch(
             |cx: &App| AppSettings::global(cx).enable_sql_auto_save,
             |val: bool, cx: &mut App| {
@@ -262,13 +262,13 @@ fn auto_save_switch_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.enable_sql_auto_save),
     )
-    .description("编辑 SQL 时按固定间隔自动保存草稿。")
+    .description("Save drafts at regular intervals while you edit SQL.")
 }
 
 /// 自动保存间隔（秒）。
 fn auto_save_interval_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "自动保存间隔（秒）",
+        "Autosave interval (seconds)",
         SettingField::number_input(
             NumberFieldOptions {
                 min: 1.0,
@@ -286,13 +286,13 @@ fn auto_save_interval_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.sql_auto_save_interval),
     )
-    .description("开启自动保存后生效，范围 1–60 秒。")
+    .description("Choose 1–60 seconds. Applies when autosave is on.")
 }
 
 /// 单次查询的最大返回行数。
 fn sql_query_max_rows_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "查询最大返回行数",
+        "Maximum rows per query",
         SettingField::number_input(
             NumberFieldOptions {
                 min: 0.0,
@@ -308,13 +308,13 @@ fn sql_query_max_rows_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.sql_query_max_rows as f64),
     )
-    .description("超过上限的查询结果会被截断。")
+    .description("Results are truncated at this limit.")
 }
 
 /// SQL 查询目录：保存的查询放在哪个目录下（issue #112 第 3 点）。
 fn sql_queries_dir_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "SQL 查询目录",
+        "SQL query folder",
         SettingField::input(
             |cx: &App| SharedString::from(AppSettings::global(cx).sql_queries_dir.clone()),
             |val: SharedString, cx: &mut App| {
@@ -326,13 +326,13 @@ fn sql_queries_dir_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(SharedString::from(defaults.sql_queries_dir.clone())),
     )
-    .description("保存的 SQL 查询放在这里，便于备份或分享；留空时使用配置目录下的 queries 文件夹；修改后重新打开查询库生效。")
+    .description("Save queries here for backup or sharing. Leave blank to use the queries folder in the configuration directory. Reopen the query library to apply changes.")
 }
 
 /// 数据表格行高。
 fn table_row_height_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "表格行高",
+        "Row height",
         SettingField::number_input(
             NumberFieldOptions {
                 min: 24.0,
@@ -350,13 +350,13 @@ fn table_row_height_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.table_row_height as f64),
     )
-    .description("结果表格每行的像素高度，范围 24–100。")
+    .description("Height of each result row in pixels (24–100).")
 }
 
 /// 表头是否展示列注释。
 fn table_column_comment_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "表头显示列注释",
+        "Show column comments",
         SettingField::switch(
             |cx: &App| AppSettings::global(cx).table_show_column_comment,
             |val: bool, cx: &mut App| {
@@ -368,17 +368,17 @@ fn table_column_comment_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(defaults.table_show_column_comment),
     )
-    .description("在结果表格的列标题旁显示数据库里的列注释。")
+    .description("Display database comments next to the column names in the results table.")
 }
 
 /// 表格显示方式：网格 / 纵向。
 fn table_view_mode_item(defaults: &AppSettings) -> SettingItem {
     SettingItem::new(
-        "表格显示方式",
+        "Table layout",
         SettingField::dropdown(
             vec![
-                ("grid".into(), "网格".into()),
-                ("vertical".into(), "纵向".into()),
+                ("grid".into(), "Grid".into()),
+                ("vertical".into(), "Vertical".into()),
             ],
             |cx: &App| SharedString::from(AppSettings::global(cx).table_view_mode.as_str()),
             |val: SharedString, cx: &mut App| {
@@ -390,7 +390,7 @@ fn table_view_mode_item(defaults: &AppSettings) -> SettingItem {
         )
         .default_value(SharedString::from(defaults.table_view_mode.as_str())),
     )
-    .description("网格按行列平铺；纵向按「列名：值」逐行展开，适合宽表。")
+    .description("Grid shows rows and columns. Vertical lists each field on a separate line for easier reading of wide tables.")
 }
 
 #[cfg(test)]
@@ -409,11 +409,11 @@ mod tests {
 
         assert!(source.contains("editor_font_setting_group"));
         for title in [
-            "SQL 编辑器字体",
-            "SQL 编辑器字号",
-            "悬停提示",
-            "表格预览字体",
-            "SQL 查询目录",
+            "SQL editor font",
+            "SQL editor font size",
+            "Hover details",
+            "Table preview font",
+            "SQL query folder",
         ] {
             assert!(source.contains(title), "数据库页缺少设置项 {title}");
         }

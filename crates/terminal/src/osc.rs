@@ -73,7 +73,7 @@ pub enum OscEvent {
     /// 记录 shell 实际执行过的命令（OSC 1337;Command=<base64>）
     CommandRecorded(String),
     /// 交互 PTY 的设备路径（OSC 1337;NavopTty=...）
-    NavopTty(String),
+    OptinelTty(String),
     /// 终端应用桌面通知（OSC 9 / OSC 777;notify）
     Notification(TerminalNotification),
 }
@@ -190,7 +190,7 @@ pub fn parse_osc_payload(payload: &str) -> Option<OscEvent> {
     if let Some(tty) = payload.strip_prefix("1337;NavopTty=") {
         let tty = tty.trim();
         if tty.starts_with('/') && !tty.contains('\0') {
-            return Some(OscEvent::NavopTty(tty.to_string()));
+            return Some(OscEvent::OptinelTty(tty.to_string()));
         }
     }
 
@@ -426,10 +426,10 @@ mod tests {
     }
 
     #[test]
-    fn parse_navop_tty_report() {
+    fn parse_optinel_tty_report() {
         assert_eq!(
             parse_osc_payload("1337;NavopTty=/dev/pts/7"),
-            Some(OscEvent::NavopTty("/dev/pts/7".to_string()))
+            Some(OscEvent::OptinelTty("/dev/pts/7".to_string()))
         );
         assert_eq!(parse_osc_payload("1337;NavopTty=not-a-tty"), None);
     }

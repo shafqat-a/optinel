@@ -26,7 +26,7 @@ Keep the original SQL and a baseline. A cost number alone is not enough reason t
 
 Automatic mode follows the driver's commit behavior. Manual mode groups multiple writes until you explicitly commit or roll back. Uncommitted work can hold locks and block other sessions.
 
-Before changing database or schema, or closing the editor, Navop asks you to finish a manual transaction. Commit makes the changes durable; rollback discards uncommitted work. After a disconnect, query the server to verify state rather than assuming the transaction outcome.
+Before changing database or schema, or closing the editor, Optinel asks you to finish a manual transaction. Commit makes the changes durable; rollback discards uncommitted work. After a disconnect, query the server to verify state rather than assuming the transaction outcome.
 
 ## Object details and DDL
 

@@ -450,6 +450,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "chrono",
+ "connection-form",
  "core-foundation 0.10.1",
  "dirs 6.0.0",
  "domain_api",
@@ -2083,10 +2084,12 @@ dependencies = [
 name = "connection-form"
 version = "0.15.2"
 dependencies = [
+ "anyhow",
  "gpui-component",
  "gpui-fast",
  "one-assets",
  "one-core",
+ "optinel_vpn",
  "rust-i18n",
  "serde_json",
  "tool_runtime",
@@ -2111,6 +2114,7 @@ checksum = "510ca239cf13b7f8d16a2b48f263de7b4f8c566f0af58d901031473c76afb1e3"
 name = "connection_tunnel"
 version = "0.15.2"
 dependencies = [
+ "optinel_vpn",
  "serde",
  "ssh",
  "thiserror 2.0.21",
@@ -3034,9 +3038,9 @@ dependencies = [
  "mcp_host",
  "mongodb-runtime",
  "mongodb_view",
- "navop_runtime",
  "one-core",
  "one-ui",
+ "optinel_runtime",
  "public_mcp",
  "redis_view",
  "runtime_database",
@@ -8351,142 +8355,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "navop"
-version = "0.28.2"
-dependencies = [
- "anyhow",
- "data_domain",
- "domain_api",
- "gpui-fast",
- "navop_app",
- "shell_domain",
- "winresource",
-]
-
-[[package]]
-name = "navop-data"
-version = "0.28.2"
-dependencies = [
- "anyhow",
- "data_domain",
- "domain_api",
- "gpui-fast",
- "navop_app",
- "winresource",
-]
-
-[[package]]
-name = "navop-shell"
-version = "0.28.2"
-dependencies = [
- "anyhow",
- "domain_api",
- "gpui-fast",
- "navop_app",
- "shell_domain",
- "winresource",
-]
-
-[[package]]
-name = "navop_app"
-version = "0.28.2"
-dependencies = [
- "agent_runtime",
- "ai_chat_view",
- "anyhow",
- "app_kit",
- "async-trait",
- "base64 0.22.1",
- "chrono",
- "connection-form",
- "connection-import-protocol",
- "data_domain",
- "db",
- "db_view",
- "dirs 6.0.0",
- "domain_api",
- "dotenvy",
- "extension-host",
- "extension-plugin-adapter",
- "extension-protocol",
- "extension-runtime",
- "extension_view",
- "futures",
- "global-hotkey",
- "gpui-component",
- "gpui-fast",
- "gpui-fast-platform",
- "gpui-kit-assets",
- "gpui-pre-reqwest-client",
- "image",
- "json_view",
- "mcp_approval",
- "mcp_host",
- "mongodb-runtime",
- "mongodb_view",
- "navop_runtime",
- "notes",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "one-assets",
- "one-core",
- "one-ui",
- "percent-encoding",
- "process-util",
- "public_mcp",
- "raw-window-handle",
- "redis-runtime",
- "redis_view",
- "regex",
- "remote_desktop",
- "remote_desktop_view",
- "remote_file_editor",
- "rust-i18n",
- "semver",
- "serde",
- "serde_json",
- "serde_yaml",
- "sha2 0.10.9",
- "smol",
- "tempfile",
- "terminal",
- "terminal_view",
- "tokio",
- "tool_runtime",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "tray-icon",
- "universal-plugins",
- "url",
- "uuid",
- "windows 0.62.2",
- "workspace_explorer",
- "x11rb",
- "zed-font-kit 0.14.1-zed (git+https://github.com/zed-industries/font-kit?rev=110523127440aefb11ce0cf280ae7c5071337ec5)",
- "zeroize",
-]
-
-[[package]]
-name = "navop_runtime"
-version = "0.15.2"
-dependencies = [
- "db",
- "futures",
- "one-core",
- "runtime_core",
- "runtime_database",
- "runtime_redis",
- "runtime_sftp",
- "rusqlite",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
- "tool_runtime",
-]
-
-[[package]]
 name = "ndk"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9573,6 +9441,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "one-assets",
  "one-ui",
+ "optinel_vpn",
  "otp",
  "parking_lot",
  "plist",
@@ -9709,6 +9578,161 @@ name = "openssl-probe"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe"
+
+[[package]]
+name = "optinel"
+version = "0.28.2"
+dependencies = [
+ "anyhow",
+ "data_domain",
+ "domain_api",
+ "gpui-fast",
+ "optinel_app",
+ "shell_domain",
+ "winresource",
+]
+
+[[package]]
+name = "optinel-data"
+version = "0.28.2"
+dependencies = [
+ "anyhow",
+ "data_domain",
+ "domain_api",
+ "gpui-fast",
+ "optinel_app",
+ "winresource",
+]
+
+[[package]]
+name = "optinel-shell"
+version = "0.28.2"
+dependencies = [
+ "anyhow",
+ "domain_api",
+ "gpui-fast",
+ "optinel_app",
+ "shell_domain",
+ "winresource",
+]
+
+[[package]]
+name = "optinel_app"
+version = "0.28.2"
+dependencies = [
+ "agent_runtime",
+ "ai_chat_view",
+ "anyhow",
+ "app_kit",
+ "async-trait",
+ "base64 0.22.1",
+ "chrono",
+ "connection-form",
+ "connection-import-protocol",
+ "data_domain",
+ "db",
+ "db_view",
+ "dirs 6.0.0",
+ "domain_api",
+ "dotenvy",
+ "extension-host",
+ "extension-plugin-adapter",
+ "extension-protocol",
+ "extension-runtime",
+ "extension_view",
+ "futures",
+ "global-hotkey",
+ "gpui-component",
+ "gpui-fast",
+ "gpui-fast-platform",
+ "gpui-kit-assets",
+ "gpui-pre-reqwest-client",
+ "image",
+ "json_view",
+ "mcp_approval",
+ "mcp_host",
+ "mongodb-runtime",
+ "mongodb_view",
+ "notes",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "one-assets",
+ "one-core",
+ "one-ui",
+ "optinel_runtime",
+ "optinel_vpn",
+ "percent-encoding",
+ "process-util",
+ "public_mcp",
+ "raw-window-handle",
+ "redis-runtime",
+ "redis_view",
+ "regex",
+ "remote_desktop",
+ "remote_desktop_view",
+ "remote_file_editor",
+ "rust-i18n",
+ "semver",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sha2 0.10.9",
+ "smol",
+ "tempfile",
+ "terminal",
+ "terminal_view",
+ "tokio",
+ "tool_runtime",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "tray-icon",
+ "universal-plugins",
+ "url",
+ "uuid",
+ "windows 0.62.2",
+ "workspace_explorer",
+ "x11rb",
+ "zed-font-kit 0.14.1-zed (git+https://github.com/zed-industries/font-kit?rev=110523127440aefb11ce0cf280ae7c5071337ec5)",
+ "zeroize",
+]
+
+[[package]]
+name = "optinel_runtime"
+version = "0.15.2"
+dependencies = [
+ "db",
+ "futures",
+ "one-core",
+ "runtime_core",
+ "runtime_database",
+ "runtime_redis",
+ "runtime_sftp",
+ "rusqlite",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tool_runtime",
+]
+
+[[package]]
+name = "optinel_vpn"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64 0.22.1",
+ "hickory-proto",
+ "ipnet",
+ "libc",
+ "serde",
+ "serde_json",
+ "socket2 0.6.5",
+ "tempfile",
+ "tokio",
+ "uuid",
+ "zeroize",
+]
 
 [[package]]
 name = "option-ext"
@@ -13330,10 +13354,10 @@ dependencies = [
  "gpui-fast",
  "known_hosts_view",
  "mcp_host",
- "navop_runtime",
  "nsh-platform-gpui",
  "one-assets",
  "one-core",
+ "optinel_runtime",
  "port_forwarding_view",
  "public_mcp",
  "remote_desktop",
@@ -13705,6 +13729,7 @@ dependencies = [
  "dirs 6.0.0",
  "hex",
  "hmac 0.12.1",
+ "optinel_vpn",
  "otp",
  "rand 0.10.3",
  "russh",

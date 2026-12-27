@@ -1,6 +1,6 @@
 //! Telnet 终端后端。
 //!
-//! 参考 oxideterm 的 telnet 实现，结合 navop 的串口/SSH 后端结构：
+//! 参考 oxideterm 的 telnet 实现，结合 optinel 的串口/SSH 后端结构：
 //! - 连接阶段与 SSH 一致：先完成 TCP 连接再返回后端，避免界面提前进入
 //!   Connected 状态；
 //! - 传输层使用 Tokio TCP，工作线程负责读/写与 Telnet 协议编解码；
@@ -65,7 +65,7 @@ const TELNET_COMMAND_SB: u8 = 250;
 const TELNET_COMMAND_AYT: u8 = 246;
 const TELNET_COMMAND_SE: u8 = 240;
 /// RFC 854 AYT（Are You There）的可见应答。
-const TELNET_AYT_RESPONSE: &[u8] = b"\r\n[Navop: yes]\r\n";
+const TELNET_AYT_RESPONSE: &[u8] = b"\r\n[Optinel: yes]\r\n";
 
 // Telnet 选项。
 const TELNET_OPTION_BINARY: u8 = 0;
@@ -597,7 +597,7 @@ impl TelnetBackend {
         recording_tap: Option<RecordingTap>,
     ) -> anyhow::Result<Self> {
         let login_script = TelnetLoginScript::new(&params.login_script)
-            .map_err(|error| anyhow::anyhow!("Telnet expect 正则无效: {error}"))?;
+            .map_err(|error| anyhow::anyhow!("Invalid Telnet expect pattern: {error}"))?;
         // 与 SSH 后端一致，先完成 TCP 连接，成功后才把后端交给 Terminal。
         let stream = connect_telnet_stream(&params).await?;
 

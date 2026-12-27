@@ -1,5 +1,7 @@
 # 插件 AI 工具与插件内 AI 侧边栏（设计文档）
 
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
 > 2026-11-04 · 状态：已实现（M0–M3，2026-11-04 落地；M4 暂缓）· 关联：[plugin-app.md](plugin-app.md)（一插件一 app）、
 > [host-abi-v2.md](host-abi-v2.md)（宿主 ABI）、[nsh-page-guide.zh-CN.md](nsh-page-guide.md)（页面作者指南）。
 > 本文只描述设计与改造点，不含实现；实现拆成 §12 的四个里程碑。
@@ -104,7 +106,7 @@ ExtensionTool::execute
 
 | 位置 | 现状 | 改动 |
 |---|---|---|
-| 工具注册 | `crates/navop_app/src/public_mcp_runtime.rs::agent_runtime_tool_registry` 依次拼内置 / 数据库 / Redis / SFTP 工具 | 末尾按设置追加 `universal_plugins::extension_tools::registry(cx)` |
+| 工具注册 | `crates/optinel_app/src/public_mcp_runtime.rs::agent_runtime_tool_registry` 依次拼内置 / 数据库 / Redis / SFTP 工具 | 末尾按设置追加 `universal_plugins::extension_tools::registry(cx)` |
 | 工具执行 | `Tool` trait + `ToolRouter`（`crates/agent_runtime/src/tools/registry.rs`） | 新增 `ExtensionTool` 实现，复用 `ExtensionResourceLaunch`（`crates/universal-plugins/src/extension_resource.rs`） |
 | AI 面板 | 终端侧栏 / AI 工作台各自装配 `DefaultAgentChatPanel` | 新增 `PluginAiPanel`，挂在 `NshTab` 右侧 |
 
@@ -279,7 +281,7 @@ fn spec(&self, _resources: &ResourceContext) -> ToolSpec {
 
 ### 7.3 注册点
 
-`crates/navop_app/src/public_mcp_runtime.rs::agent_runtime_tool_registry` 尾部：
+`crates/optinel_app/src/public_mcp_runtime.rs::agent_runtime_tool_registry` 尾部：
 
 ```rust
 if settings.tool_exposure.agent.extensions {
@@ -564,7 +566,7 @@ pub struct ToolExposureSettings {
 
 - `agent.extensions` 与 `mcp.extensions` 分开：宿主内 AI 与外部 MCP 是两种暴露面。
 - 默认全关 + 安装时不自动打开；用户第一次在设置里打开时弹一次说明（"扩展将可以把能力交给 AI"）。
-- 设置页：`crates/navop_app/src/settings/tool_exposure_settings.rs` 增加「扩展」分组：
+- 设置页：`crates/optinel_app/src/settings/tool_exposure_settings.rs` 增加「扩展」分组：
   总开关 + 每个已声明工具的扩展一行（标题、工具数、开关）；catalog 变化时刷新。
 
 ### 10.2 数据
@@ -663,7 +665,7 @@ pub struct ToolExposureSettings {
 ### 13.6 回归
 
 现有基线保持绿：`extension-runtime` 212、`extension_view` 39、`universal-plugins --features nsh-host` 33、
-`navop_app` 597、`cargo check -p navop` 0；新增测试计入对应包。
+`optinel_app` 597、`cargo check -p optinel` 0；新增测试计入对应包。
 
 ## 14. 风险与开放问题
 
@@ -740,8 +742,8 @@ pub struct ToolExposureSettings {
 | navop-nsh-host | `crates/extension-runtime/src/registration.rs` + `catalog.rs` | 注册与索引 |
 | navop-nsh-host | `crates/universal-plugins/src/extension_tools/{mod,tool,env,registry,error}.rs`（新） | 执行器与注册 |
 | navop-nsh-host | `crates/universal-plugins/src/nsh_host/tab.rs` + `ai.rs`（新） | `PluginAiPanel` 挂载与切换 |
-| navop-nsh-host | `crates/navop_app/src/public_mcp_runtime.rs` | 注册扩展工具 |
-| navop-nsh-host | `crates/core/src/settings.rs` + `crates/navop_app/src/settings/tool_exposure_settings.rs` | 设置字段与 UI |
+| navop-nsh-host | `crates/optinel_app/src/public_mcp_runtime.rs` | 注册扩展工具 |
+| navop-nsh-host | `crates/core/src/settings.rs` + `crates/optinel_app/src/settings/tool_exposure_settings.rs` | 设置字段与 UI |
 | navop-nsh-host | `crates/mcp_host/src/lib.rs` + `crates/public_mcp/src/tools/` | `McpToolset::Extensions` |
 | navop-nsh-host | `crates/ai_chat_view/src/plan_tools.rs` / `default_panel.rs` | 作用域过滤（M4） |
 | navop-extensions | `extensions/composite/docker/extension.json` 等 | 声明 `tools` |

@@ -64,8 +64,8 @@ impl EmbeddedSupervisor {
         let crash = match running.as_mut() {
             Some(active) => match active.launched.child.try_wait() {
                 Ok(None) => return active.resolution(),
-                Ok(Some(status)) => Some(format!("yserver 已退出：{status}")),
-                Err(error) => Some(format!("无法读取 yserver 状态：{error}")),
+                Ok(Some(status)) => Some(format!("yserver exited: {status}")),
+                Err(error) => Some(format!("Could not read yserver status: {error}")),
             },
             None => None,
         };
@@ -78,7 +78,7 @@ impl EmbeddedSupervisor {
         };
         let resolution = recover(context, spec, crash.clone()).await?;
         if crash.is_some() {
-            note_restart(format!("{}；恢复结果：成功", crash.unwrap_or_default()));
+            note_restart(format!("{}. Recovery succeeded.", crash.unwrap_or_default()));
         }
         Ok(resolution)
     }
@@ -98,8 +98,8 @@ impl EmbeddedSupervisor {
         };
         let crash = match active.launched.child.try_wait() {
             Ok(None) => return,
-            Ok(Some(status)) => format!("yserver 已退出：{status}"),
-            Err(error) => format!("无法读取 yserver 状态：{error}"),
+            Ok(Some(status)) => format!("yserver exited: {status}"),
+            Err(error) => format!("Could not read yserver status: {error}"),
         };
         let spec = active.launched.spec.clone();
         *running = None;
@@ -109,7 +109,7 @@ impl EmbeddedSupervisor {
         };
         let recovered = recover(context, spec, Some(crash.clone())).await;
         if recovered.is_ok() {
-            note_restart(format!("{crash}；恢复结果：成功"));
+            note_restart(format!("{crash}. Recovery succeeded."));
         } else {
             record(MetricEvent::EmbeddedFailure);
         }
@@ -145,7 +145,7 @@ async fn recover(
     if crash.is_some() {
         record(MetricEvent::Crash);
         if !restart_allowed(budget) {
-            let reason = "yserver 在 10 分钟内崩溃超过 3 次，本次运行禁用".to_string();
+            let reason = "yserver crashed more than three times in 10 minutes and is disabled for this session.".to_string();
             let reason = disable_embedded(reason);
             set_active_version(None);
             let error = X11ComponentError::EmbeddedDisabled(reason.clone());
@@ -153,7 +153,7 @@ async fn recover(
                 reason: error.to_string(),
             });
             if let Some(crash) = crash {
-                note_restart(format!("{crash}；恢复结果：永久禁用；{reason}"));
+                note_restart(format!("{crash}. Recovery permanently disabled. {reason}"));
             }
             return Err(error);
         }
@@ -179,7 +179,7 @@ async fn recover(
                 reason: error.to_string(),
             });
             if let Some(crash) = crash {
-                note_restart(format!("{crash}；恢复结果：失败；{error}"));
+                note_restart(format!("{crash}. Recovery failed: {error}"));
             }
             Err(error)
         }
@@ -255,8 +255,8 @@ async fn launch_with_retry(
         }
     }
     Err(X11ComponentError::Handshake(format!(
-        "启动后握手重试一次仍失败：{}",
-        last_error.unwrap_or_else(|| "未知错误".into())
+        "Startup handshake failed after one retry: {}",
+        last_error.unwrap_or_else(|| "Unknown error".into())
     )))
 }
 
@@ -287,12 +287,12 @@ async fn probe_launched(
     loop {
         match launched.child.try_wait() {
             Ok(Some(status)) => {
-                last_error = format!("yserver 在 X11 握手前退出：{status}");
+                last_error = format!("yserver exited before the X11 handshake: {status}");
                 break;
             }
             Ok(None) => {}
             Err(error) => {
-                last_error = format!("无法读取 yserver 启动状态：{error}");
+                last_error = format!("Could not read yserver startup status: {error}");
                 break;
             }
         }
@@ -322,13 +322,13 @@ async fn probe_launched(
 
 #[cfg(target_os = "macos")]
 fn macos_runtime_preflight(spec: &LaunchSpec) -> Result<(), X11ComponentError> {
-    let required = format!("随包 Vulkan {}/KosmicKrisp 运行库", spec.min_vulkan);
+    let required = format!("bundled Vulkan {}/KosmicKrisp runtime", spec.min_vulkan);
     let runtime = spec
         .executable
         .parent()
         .ok_or_else(|| X11ComponentError::VulkanUnavailable {
             required: required.clone(),
-            actual: Some("yserver 缺少运行目录".into()),
+            actual: Some("Missing yserver runtime directory".into()),
         })?;
     for relative in [
         "lib/libvulkan.1.dylib",
@@ -341,7 +341,7 @@ fn macos_runtime_preflight(spec: &LaunchSpec) -> Result<(), X11ComponentError> {
             return Err(X11ComponentError::VulkanUnavailable {
                 required: required.clone(),
                 actual: Some(format!(
-                    "缺少 {}；请重新安装组件或切换外置 XQuartz",
+                    "Missing {}. Reinstall the component or switch to external XQuartz.",
                     path.display()
                 )),
             });

@@ -26,7 +26,7 @@ impl ExtensionProvider for CompositeExtensionProvider {
         let mut summaries = Vec::new();
 
         for entry in std::fs::read_dir(root)
-            .with_context(|| format!("读取 composite 目录 {}", root.display()))?
+            .with_context(|| format!("Read composite directory {}", root.display()))?
         {
             let Ok(entry) = entry else {
                 continue;
@@ -39,7 +39,7 @@ impl ExtensionProvider for CompositeExtensionProvider {
                 Err(ManifestError::NotFound(_)) => {}
                 Err(error) => {
                     tracing::warn!(
-                        "composite 扩展 {} 加载失败: {error:?}",
+                        "Failed to load composite extension {}: {error:?}",
                         entry.path().display()
                     );
                 }
@@ -52,7 +52,7 @@ impl ExtensionProvider for CompositeExtensionProvider {
         let host_version = current_host_version();
         let host_apis = HostApiVersions::current();
         let manifest = load_and_check(dir, &host_version, &host_apis)
-            .map_err(|error| anyhow!("composite 扩展 {} 加载失败: {error}", dir.display()))?;
+            .map_err(|error| anyhow!("Failed to load composite extension {}: {error}", dir.display()))?;
         Ok(to_summary(&manifest))
     }
 
@@ -66,7 +66,7 @@ impl ExtensionProvider for CompositeExtensionProvider {
                     .to_string()
             });
         std::fs::remove_dir_all(dir)
-            .with_context(|| format!("删除 composite 扩展目录 {}", dir.display()))?;
+            .with_context(|| format!("Remove composite extension directory {}", dir.display()))?;
         Ok(name)
     }
 }
@@ -82,9 +82,9 @@ fn to_summary(manifest: &Manifest) -> ExtensionSummary {
     let description = if !manifest.description.is_empty() {
         manifest.description.clone()
     } else if manifest.contributes.total_count() > 0 {
-        format!("{} 项贡献点", manifest.contributes.total_count())
+        format!("{} contributions", manifest.contributes.total_count())
     } else {
-        format!("{} 扩展", manifest.name)
+        format!("{} extension", manifest.name)
     };
 
     let mut summary = ExtensionSummary::new(

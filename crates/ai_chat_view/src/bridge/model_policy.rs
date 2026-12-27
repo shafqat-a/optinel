@@ -6,7 +6,7 @@ use llm_connector::types::ReasoningEffort;
 /// /v1/chat/completions`，同时提示改用 `/v1/responses` 或把 `reasoning_effort`
 /// 设为 `none`（见 #487）。
 ///
-/// navop 的模型桥接只走 chat/completions（`invoke_responses` 未接入），所以带工具的
+/// optinel 的模型桥接只走 chat/completions（`invoke_responses` 未接入），所以带工具的
 /// 请求必须显式把推理关掉；不带工具的普通对话保持上游默认行为（继续推理）。
 const TOOL_INCOMPATIBLE_REASONING_MODEL_PREFIXES: &[&str] = &["gpt-6"];
 

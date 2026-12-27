@@ -1294,6 +1294,7 @@ mod tests {
         let mut connection = StoredConnection::new_ssh(
             name.to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 remote_file: None,
                 sftp_default_directory: None,

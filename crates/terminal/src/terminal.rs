@@ -734,10 +734,10 @@ fn resolve_ssh_connection(
             .jump_server
             .as_ref()
             .map(sftp_transfer::jump_connect_config),
-        proxy: params
-            .proxy
-            .as_ref()
-            .map(sftp_transfer::proxy_connect_config),
+        proxy: ssh::ProxyConnectConfig::routed(
+            params.network_route,
+            params.proxy.as_ref().map(sftp_transfer::proxy_connect_config),
+        ),
         proxy_command: params.proxy_command.clone(),
         keyboard_interactive_responder: None,
         host_key_verifier: HostKeyVerifier::default(),
@@ -1172,7 +1172,7 @@ pub fn resolve_local_workspace_root(config: &LocalConfig) -> Option<PathBuf> {
 /// 准备本地终端的 Shell Integration 环境
 ///
 /// 将 `shell_integration.sh` 写入进程级临时目录 `/tmp/onetcli-<pid>/`，
-/// 仅对当前 Navop 进程内的终端会话生效，不污染全局配置。
+/// 仅对当前 Optinel 进程内的终端会话生效，不污染全局配置。
 /// 返回 `(额外环境变量, shell 额外参数)`。
 #[cfg(not(target_os = "windows"))]
 fn prepare_shell_integration(shell: Option<&str>) -> (Vec<(String, String)>, Vec<String>) {
@@ -1202,7 +1202,7 @@ fn prepare_shell_integration_in(
         return (vec![], vec![]);
     }
 
-    // 宿主进程若本身从 Navop 终端启动，会继承已导出的 _ONETCLI_SHELL_INTEGRATED=1，
+    // 宿主进程若本身从 Optinel 终端启动，会继承已导出的 _ONETCLI_SHELL_INTEGRATED=1，
     // 集成脚本的重复加载守卫随即提前返回，OSC 7/133 不再上报（复制标签丢 CWD）。
     // 新会话必须显式清空，守卫只用于同一会话内的嵌套子 shell。
     let mut extra_env: Vec<(String, String)> = vec![
@@ -1565,7 +1565,7 @@ pub struct Terminal {
     connection_name: Option<String>,
     /// 初始化命令（连接成功后执行）
     init_commands: Option<String>,
-    /// 当前 Navop 会话内记录的命令历史（富条目，含 frecency 元数据）
+    /// 当前 Optinel 会话内记录的命令历史（富条目，含 frecency 元数据）
     session_history: VecDeque<HistoryEntry>,
     /// 从 shell 历史文件加载的持久化历史
     persisted_history: Vec<String>,
@@ -2888,7 +2888,7 @@ impl Terminal {
         materialize_all: bool,
     ) -> (Self, PendingPlaybackEventLoop) {
         debug_assert!(session_mode != TerminalSessionMode::Live);
-        let source_backend = playback.recording().header.navop.backend;
+        let source_backend = playback.recording().header.optinel.backend;
         let connection_kind = match source_backend {
             RecordingBackend::Local => TerminalConnectionKind::Local,
             RecordingBackend::Ssh => TerminalConnectionKind::Ssh,
@@ -4155,7 +4155,7 @@ impl Terminal {
                 let accepted = self.command_record_gate.command_recorded(command);
                 self.accept_recorded_command(accepted, cx);
             }
-            TerminalEvent::NavopTty(tty) => {
+            TerminalEvent::OptinelTty(tty) => {
                 tracing::debug!(%tty, "captured interactive terminal tty for tmux discovery");
                 self.tmux.interactive_tty = Some(tty);
             }
@@ -5238,7 +5238,7 @@ impl Terminal {
             payload.push_str(line.trim_end_matches('\r'));
             payload.push_str("\r\n");
         }
-        payload.push_str("\x1b[2m─── 以上为上次会话内容 ───\x1b[0m");
+        payload.push_str("\x1b[2m─── End of previous session ───\x1b[0m");
         for _ in 0..screen_lines {
             payload.push_str("\r\n");
         }
@@ -5829,7 +5829,7 @@ impl Terminal {
 /// 调用方必须处理解析失败，不能直接 expect/panic。
 fn parse_stored_telnet_params(conn: &StoredConnection) -> Result<TelnetParams, String> {
     conn.to_telnet_params()
-        .map_err(|error| format!("Telnet 连接参数损坏或不兼容: {error}"))
+        .map_err(|error| format!("Invalid or incompatible Telnet connection settings: {error}"))
 }
 
 fn format_connection_error(err: &anyhow::Error) -> String {
@@ -5956,7 +5956,7 @@ mod tests {
         parse_shell_history, push_history_entry,
     };
     use crate::recording::{
-        ASCIICAST_VERSION, NAVOP_EVENT_STREAM, NAVOP_RECORDING_FORMAT_VERSION, ParsedRecording,
+        ASCIICAST_VERSION, OPTINEL_EVENT_STREAM, OPTINEL_RECORDING_FORMAT_VERSION, ParsedRecording,
         RecordingArtifactKind, RecordingBackend, RecordingCompleteness, RecordingConfig,
         RecordingEvent, RecordingEventKind, RecordingFileLimits, RecordingHeader,
         RecordingHeaderMetadata, RecordingMetadata, RecordingPlayback, RecordingPlaybackError,
@@ -6183,8 +6183,8 @@ mod tests {
                 width: 80,
                 height: 24,
                 timestamp: 1_700_000_000,
-                navop: RecordingHeaderMetadata {
-                    format_version: NAVOP_RECORDING_FORMAT_VERSION,
+                optinel: RecordingHeaderMetadata {
+                    format_version: OPTINEL_RECORDING_FORMAT_VERSION,
                     recording_id: "terminal-playback-test-recording".to_string(),
                     session_id: "terminal-playback-test-session".to_string(),
                     backend,
@@ -6192,7 +6192,7 @@ mod tests {
                     application_version: "0.1.0-test".to_string(),
                     started_at_unix_ms: 1_700_000_000_123,
                     capture_input: true,
-                    event_stream: NAVOP_EVENT_STREAM.to_string(),
+                    event_stream: OPTINEL_EVENT_STREAM.to_string(),
                     session: None,
                 },
             },
@@ -6469,11 +6469,11 @@ mod tests {
         let second = read_recording(&second_path, RecordingFileLimits::default())
             .expect("read second recording");
         assert_ne!(
-            first.header.navop.recording_id, second.header.navop.recording_id,
+            first.header.optinel.recording_id, second.header.optinel.recording_id,
             "each completed recording must have its own recording ID"
         );
         assert_eq!(
-            first.header.navop.session_id, second.header.navop.session_id,
+            first.header.optinel.session_id, second.header.optinel.session_id,
             "successive recordings from one pane must remain associated"
         );
         assert_eq!(
@@ -6897,7 +6897,7 @@ mod tests {
     fn session_log_constructor_materializes_static_read_only_terminal_history() {
         let mut parsed =
             test_parsed_playback_recording(RecordingBackend::Ssh, RecordingCompleteness::Complete);
-        parsed.header.navop.artifact_kind = RecordingArtifactKind::SessionLog;
+        parsed.header.optinel.artifact_kind = RecordingArtifactKind::SessionLog;
         let playback = RecordingPlayback::from_parsed(parsed, RecordingPlaybackLimits::default())
             .expect("validate session log");
         let (mut terminal, _event_loop) = Terminal::build_session_log(playback, 100_000);
@@ -7070,6 +7070,7 @@ mod tests {
         let mut connection = StoredConnection::new_ssh(
             "Latest SSH".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -7144,6 +7145,7 @@ mod tests {
         let connection = StoredConnection::new_ssh(
             "Prompted SSH".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -7225,6 +7227,7 @@ mod tests {
         let connection = StoredConnection::new_ssh(
             "No keyboard-interactive".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -7292,6 +7295,7 @@ mod tests {
         let connection = StoredConnection::new_ssh(
             "Host-key retry".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -7802,7 +7806,7 @@ mod tests {
         assert!(
             env.iter()
                 .any(|(key, value)| key == "_ONETCLI_SHELL_INTEGRATED" && value.is_empty()),
-            "从 Navop 终端启动的宿主进程会继承该变量，必须在新会话里显式清空: {env:?}"
+            "从 Optinel 终端启动的宿主进程会继承该变量，必须在新会话里显式清空: {env:?}"
         );
         let script = fs::read_to_string(&integration_path).expect("应写入本地 integration 脚本");
         assert!(
@@ -7918,13 +7922,13 @@ mod tests {
         // 远端 `~/.bash_history` 里 `#<epoch>` 是 bash 写的时间戳行，
         // 不能当成命令导入（否则会在「命令历史」面板里出现一堆 `#17957…`）。
         let output = format!(
-            "\n{marker}\n#1795775464\ncd /data/navop/navop\n{marker}\n#1795775467\ncodex\n",
+            "\n{marker}\n#1795775464\ncd /data/optinel/optinel\n{marker}\n#1795775467\ncodex\n",
             marker = REMOTE_HISTORY_SPLIT_MARKER
         );
 
         let commands = parse_remote_history_output(&output);
 
-        assert_eq!(commands, vec!["cd /data/navop/navop", "codex"]);
+        assert_eq!(commands, vec!["cd /data/optinel/optinel", "codex"]);
     }
 
     #[test]
@@ -8317,7 +8321,7 @@ mod tests {
         for prompt in [
             "Password:",
             "root@host's password:",
-            "Password for navop:",
+            "Password for optinel:",
             "Enter password:",
         ] {
             assert!(is_ssh_password_prompt(prompt), "{prompt}");
@@ -9130,7 +9134,7 @@ mod tests {
         conn.params = r#"[]"#.to_string();
 
         let error = parse_stored_telnet_params(&conn).expect_err("非法 JSON 应解析失败");
-        assert!(error.contains("Telnet 连接参数损坏或不兼容"));
+        assert!(error.contains("Invalid or incompatible Telnet connection settings"));
     }
 
     #[test]

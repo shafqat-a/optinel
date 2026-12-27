@@ -385,7 +385,7 @@ impl SupabaseClient {
                 status, error_body
             );
             Err(CloudApiError::AuthenticationFailed(
-                "令牌刷新失败".to_string(),
+                "Could not refresh the token".to_string(),
             ))
         }
     }
@@ -399,7 +399,7 @@ impl SupabaseClient {
             .and_then(|r| r.clone())
             .unwrap_or_else(|| {
                 Err(CloudApiError::AuthenticationFailed(
-                    "令牌刷新状态未知".into(),
+                    "Unknown token refresh status".into(),
                 ))
             })
     }
@@ -708,7 +708,7 @@ impl SupabaseClient {
             .http
             .send(request)
             .await
-            .map_err(|e| CloudApiError::NetworkError(format!("请求失败: {}", e)))?;
+            .map_err(|e| CloudApiError::NetworkError(format!("Request failed: {}", e)))?;
 
         let status = response.status();
         if status == StatusCode::UNAUTHORIZED {
@@ -732,7 +732,7 @@ impl SupabaseClient {
                 .http
                 .send(retry_request)
                 .await
-                .map_err(|e| CloudApiError::NetworkError(format!("请求失败: {}", e)))?;
+                .map_err(|e| CloudApiError::NetworkError(format!("Request failed: {}", e)))?;
 
             let retry_status = retry_response.status();
             if retry_status.is_success() {
@@ -744,10 +744,10 @@ impl SupabaseClient {
             retry_body
                 .read_to_end(&mut retry_bytes)
                 .await
-                .map_err(|e| CloudApiError::NetworkError(format!("读取错误响应失败: {}", e)))?;
+                .map_err(|e| CloudApiError::NetworkError(format!("Could not read the error response: {}", e)))?;
             let retry_error_text = String::from_utf8_lossy(&retry_bytes);
             return Err(CloudApiError::AuthenticationFailed(format!(
-                "API 请求失败 ({}): {}",
+                "API request failed ({}): {}",
                 retry_status, retry_error_text
             )));
         }
@@ -757,10 +757,10 @@ impl SupabaseClient {
             let mut bytes = Vec::new();
             body.read_to_end(&mut bytes)
                 .await
-                .map_err(|e| CloudApiError::NetworkError(format!("读取错误响应失败: {}", e)))?;
+                .map_err(|e| CloudApiError::NetworkError(format!("Could not read the error response: {}", e)))?;
             let error_text = String::from_utf8_lossy(&bytes);
             return Err(CloudApiError::ServerError(format!(
-                "API 请求失败 ({}): {}",
+                "API request failed ({}): {}",
                 status, error_text
             )));
         }
@@ -844,7 +844,7 @@ impl SupabaseClient {
 
     fn format_error_summary<T>(result: &Result<T, String>) -> String {
         match result {
-            Ok(_) => "响应解析成功但状态非成功".to_string(),
+            Ok(_) => "The response was valid but indicated failure.".to_string(),
             Err(body) => Self::truncate_error_body(body),
         }
     }
@@ -852,14 +852,14 @@ impl SupabaseClient {
     fn truncate_error_body(body: &str) -> String {
         let trimmed = body.trim();
         if trimmed.is_empty() {
-            return "错误响应为空".to_string();
+            return "Empty error response".to_string();
         }
 
         let max_chars = 800;
         let total = trimmed.chars().count();
         if total > max_chars {
             let truncated: String = trimmed.chars().take(max_chars).collect();
-            return format!("{}...(已截断，总长度 {} 字符)", truncated, total);
+            return format!("{}... (truncated from {} characters)", truncated, total);
         }
 
         trimmed.to_string()
@@ -1047,7 +1047,7 @@ fn validate_sync_data_update(
     let updated = CloudSyncData::from(row);
     if updated.team_id != requested.team_id {
         return Err(CloudApiError::Conflict(
-            "云端团队归属更新未生效，请刷新后重试".to_string(),
+            "Cloud team ownership did not change. Refresh and try again.".to_string(),
         ));
     }
     Ok(updated)
@@ -1341,7 +1341,7 @@ fn rpc_error_message(body: &str) -> String {
     let body = body.trim();
 
     if body.is_empty() {
-        return "服务端未返回错误详情".to_string();
+        return "The server returned no error details.".to_string();
     }
 
     let parsed_message = serde_json::from_str::<serde_json::Value>(body)
@@ -1426,9 +1426,9 @@ impl CloudApiClient for SupabaseClient {
                     serde_json::from_str::<SupabaseError>(&e)
                         .ok()
                         .and_then(|err| err.error_description.or(err.message).or(err.error))
-                        .unwrap_or_else(|| "认证失败".to_string())
+                        .unwrap_or_else(|| "Authentication failed".to_string())
                 }
-                Ok(_) => "认证失败".to_string(),
+                Ok(_) => "Authentication failed".to_string(),
             };
             Err(CloudApiError::AuthenticationFailed(error_msg))
         }
@@ -1507,9 +1507,9 @@ impl CloudApiClient for SupabaseClient {
                     serde_json::from_str::<SupabaseError>(&e)
                         .ok()
                         .and_then(|err| err.error_description.or(err.message).or(err.error))
-                        .unwrap_or_else(|| "注册失败".to_string())
+                        .unwrap_or_else(|| "Registration failed".to_string())
                 }
-                Ok(_) => "注册失败".to_string(),
+                Ok(_) => "Registration failed".to_string(),
             };
             Err(CloudApiError::AuthenticationFailed(error_msg))
         }
@@ -1575,7 +1575,7 @@ impl CloudApiClient for SupabaseClient {
             Ok(None)
         } else {
             Err(CloudApiError::ServerError(format!(
-                "获取用户信息失败: {}",
+                "Could not load user information: {}",
                 status
             )))
         }
@@ -1608,8 +1608,8 @@ impl CloudApiClient for SupabaseClient {
                 Err(e) => serde_json::from_str::<SupabaseError>(&e)
                     .ok()
                     .and_then(|err| err.error_description.or(err.message).or(err.error))
-                    .unwrap_or_else(|| "发送验证码失败".to_string()),
-                Ok(_) => "发送验证码失败".to_string(),
+                    .unwrap_or_else(|| "Could not send the verification code".to_string()),
+                Ok(_) => "Could not send the verification code".to_string(),
             };
             Err(CloudApiError::AuthenticationFailed(error_msg))
         }
@@ -1670,8 +1670,8 @@ impl CloudApiClient for SupabaseClient {
                 Err(e) => serde_json::from_str::<SupabaseError>(&e)
                     .ok()
                     .and_then(|err| err.error_description.or(err.message).or(err.error))
-                    .unwrap_or_else(|| "验证码验证失败".to_string()),
-                Ok(_) => "验证码验证失败".to_string(),
+                    .unwrap_or_else(|| "Could not verify the code".to_string()),
+                Ok(_) => "Could not verify the code".to_string(),
             };
             Err(CloudApiError::AuthenticationFailed(error_msg))
         }
@@ -1701,7 +1701,7 @@ impl CloudApiClient for SupabaseClient {
             }))
         } else {
             Err(CloudApiError::ServerError(format!(
-                "获取用户配置失败: {}",
+                "Could not load user settings: {}",
                 status
             )))
         }
@@ -1730,7 +1730,7 @@ impl CloudApiClient for SupabaseClient {
         if status.is_success() || status == StatusCode::CREATED {
             Ok(())
         } else {
-            Err(CloudApiError::ServerError("保存用户配置失败".to_string()))
+            Err(CloudApiError::ServerError("Could not save user settings".to_string()))
         }
     }
 
@@ -1750,7 +1750,7 @@ impl CloudApiClient for SupabaseClient {
             Ok(rows.into_iter().next().map(SubscriptionInfo::from))
         } else {
             Err(CloudApiError::ServerError(format!(
-                "获取订阅信息失败: {}",
+                "Could not load subscription details: {}",
                 status
             )))
         }
@@ -1773,7 +1773,7 @@ impl CloudApiClient for SupabaseClient {
             Ok(rows.into_iter().map(String::from).collect())
         } else {
             Err(CloudApiError::ServerError(format!(
-                "获取模型列表失败: {}",
+                "Could not load the model list: {}",
                 status
             )))
         }
@@ -1820,9 +1820,9 @@ impl CloudApiClient for SupabaseClient {
                 team_id = ?team_id,
                 since = ?since,
                 error_body = %error_body,
-                "获取同步数据失败"
+                "Could not load sync data"
             );
-            Err(CloudApiError::ServerError("获取同步数据失败".to_string()))
+            Err(CloudApiError::ServerError("Could not load sync data".to_string()))
         }
     }
 
@@ -1840,9 +1840,9 @@ impl CloudApiClient for SupabaseClient {
             rows.into_iter()
                 .next()
                 .map(|r| r.into())
-                .ok_or_else(|| CloudApiError::ParseError("响应为空".to_string()))
+                .ok_or_else(|| CloudApiError::ParseError("Empty response".to_string()))
         } else {
-            Err(CloudApiError::ServerError("创建同步数据失败".to_string()))
+            Err(CloudApiError::ServerError("Could not create sync data".to_string()))
         }
     }
 
@@ -1869,15 +1869,15 @@ impl CloudApiClient for SupabaseClient {
                 validate_sync_data_update(data, row)
             } else {
                 Err(CloudApiError::Conflict(
-                    "版本冲突，数据已被其他客户端修改".to_string(),
+                    "Version conflict. Another client changed this data.".to_string(),
                 ))
             }
         } else if status == StatusCode::CONFLICT || status.as_u16() == 409 {
             Err(CloudApiError::Conflict(
-                "版本冲突，数据已被其他客户端修改".to_string(),
+                "Version conflict. Another client changed this data.".to_string(),
             ))
         } else {
-            Err(CloudApiError::ServerError("更新同步数据失败".to_string()))
+            Err(CloudApiError::ServerError("Could not update sync data".to_string()))
         }
     }
 
@@ -1904,14 +1904,14 @@ impl CloudApiClient for SupabaseClient {
             match rows.len() {
                 1 => Ok(()),
                 0 => Err(CloudApiError::Conflict(
-                    "删除目标不存在或当前账号无权限".to_string(),
+                    "The item does not exist or you cannot delete it.".to_string(),
                 )),
                 count => Err(CloudApiError::ParseError(format!(
-                    "删除同步数据返回了 {count} 条记录"
+                    "Deleting sync data returned {count} records."
                 ))),
             }
         } else {
-            Err(CloudApiError::ServerError("删除同步数据失败".to_string()))
+            Err(CloudApiError::ServerError("Could not delete sync data".to_string()))
         }
     }
 
@@ -1932,9 +1932,9 @@ impl CloudApiClient for SupabaseClient {
                 status = status.as_u16(),
                 url = %url,
                 error_body = %error_body,
-                "获取团队列表失败"
+                "Could not load teams"
             );
-            Err(CloudApiError::ServerError("获取团队列表失败".to_string()))
+            Err(CloudApiError::ServerError("Could not load teams".to_string()))
         }
     }
 
@@ -1950,7 +1950,7 @@ impl CloudApiClient for SupabaseClient {
             let rows = result.map_err(|e| CloudApiError::ParseError(e))?;
             Ok(rows.into_iter().map(|r| r.into()).collect())
         } else {
-            Err(CloudApiError::ServerError("获取团队成员失败".to_string()))
+            Err(CloudApiError::ServerError("Could not load team members".to_string()))
         }
     }
 
@@ -1972,10 +1972,10 @@ impl CloudApiClient for SupabaseClient {
                 status = status.as_u16(),
                 url = %url,
                 error_body = %error_body,
-                "获取当前用户团队角色失败"
+                "Could not load your team role"
             );
             Err(CloudApiError::ServerError(
-                "获取当前用户团队角色失败".to_string(),
+                "Could not load your team role".to_string(),
             ))
         }
     }
@@ -1984,7 +1984,7 @@ impl CloudApiClient for SupabaseClient {
         let key_verification = team
             .key_verification
             .as_deref()
-            .ok_or_else(|| CloudApiError::ServerError("团队密钥验证数据为空".to_string()))?;
+            .ok_or_else(|| CloudApiError::ServerError("Team key verification data is empty".to_string()))?;
         let url = format!(
             "{}?id=eq.{}&key_verification=is.null",
             self.rest_url("teams"),
@@ -2009,16 +2009,16 @@ impl CloudApiClient for SupabaseClient {
         if status.is_success() {
             let rows = result.map_err(CloudApiError::ParseError)?;
             rows.into_iter().next().map(Team::from).ok_or_else(|| {
-                CloudApiError::Conflict("团队密钥已初始化，请刷新团队列表后重试".to_string())
+                CloudApiError::Conflict("The team key is already initialized. Refresh the team list and try again.".to_string())
             })
         } else if status == StatusCode::CONFLICT || status.as_u16() == 409 {
             Err(CloudApiError::Conflict(
-                "团队密钥初始化冲突，请刷新团队列表后重试".to_string(),
+                "Team key initialization conflict. Refresh the team list and try again.".to_string(),
             ))
         } else {
             let error_body = Self::format_error_summary(&result);
             Err(CloudApiError::ServerError(format!(
-                "团队密钥初始化失败: {}",
+                "Could not initialize the team key: {}",
                 error_body
             )))
         }
@@ -2052,7 +2052,7 @@ impl CloudApiClient for SupabaseClient {
         let key_verification = team
             .key_verification
             .as_deref()
-            .ok_or_else(|| CloudApiError::ServerError("团队密钥验证数据为空".to_string()))?;
+            .ok_or_else(|| CloudApiError::ServerError("Team key verification data is empty".to_string()))?;
         let records = records
             .iter()
             .map(|record| RotateRecord {
@@ -2081,12 +2081,12 @@ impl CloudApiClient for SupabaseClient {
             Ok(())
         } else if status == StatusCode::CONFLICT || status.as_u16() == 409 {
             Err(CloudApiError::Conflict(
-                "团队密钥轮换冲突，请重新同步后再试".to_string(),
+                "Team key rotation conflict. Sync and try again.".to_string(),
             ))
         } else {
             let error_body = Self::format_error_summary(&result);
             Err(CloudApiError::ServerError(format!(
-                "团队密钥轮换失败: {}",
+                "Could not rotate the team key: {}",
                 error_body
             )))
         }
@@ -2118,15 +2118,15 @@ impl CloudApiClient for SupabaseClient {
                 status = status.as_u16(),
                 url = %url,
                 error = %message,
-                "创建团队失败"
+                "Could not create the team"
             );
             return Err(CloudApiError::ServerError(message));
         }
 
         let value = serde_json::from_str::<serde_json::Value>(&body)
-            .map_err(|e| CloudApiError::ParseError(format!("创建团队响应不是合法 JSON: {e}")))?;
+            .map_err(|e| CloudApiError::ParseError(format!("The team creation response contains invalid JSON: {e}")))?;
         parse_rpc_uuid(&value, "create_team_with_owner")
-            .ok_or_else(|| CloudApiError::ParseError("创建团队响应缺少团队 ID".to_string()))
+            .ok_or_else(|| CloudApiError::ParseError("The team creation response is missing the team ID.".to_string()))
     }
 
     async fn update_team_profile(
@@ -2147,13 +2147,13 @@ impl CloudApiClient for SupabaseClient {
             let rows = result.map_err(CloudApiError::ParseError)?;
             // RLS 只放行 owner：越权时是一行都没改到的空数组，不能当成功
             return rows.into_iter().next().map(Team::from).ok_or_else(|| {
-                CloudApiError::Conflict("你不是团队所有者，无法修改团队资料".to_string())
+                CloudApiError::Conflict("Only a team owner can edit team details.".to_string())
             });
         }
 
         if status == StatusCode::CONFLICT || status.as_u16() == 409 {
             return Err(CloudApiError::Conflict(
-                "团队资料已被其他成员修改，请刷新后重试".to_string(),
+                "Another member changed the team details. Refresh and try again.".to_string(),
             ));
         }
 
@@ -2162,10 +2162,10 @@ impl CloudApiClient for SupabaseClient {
             status = status.as_u16(),
             url = %url,
             error_body = %error_body,
-            "更新团队资料失败"
+            "Could not update team details"
         );
         Err(CloudApiError::ServerError(format!(
-            "更新团队资料失败: {}",
+            "Could not update team details: {}",
             error_body
         )))
     }
@@ -2194,16 +2194,16 @@ impl CloudApiClient for SupabaseClient {
                 status = status.as_u16(),
                 url = %url,
                 error = %message,
-                "添加团队成员失败"
+                "Could not add the team member"
             );
             return Err(CloudApiError::ServerError(message));
         }
 
         let value = serde_json::from_str::<serde_json::Value>(&body).map_err(|e| {
-            CloudApiError::ParseError(format!("添加团队成员响应不是合法 JSON: {e}"))
+            CloudApiError::ParseError(format!("The response to adding the team member contains invalid JSON: {e}"))
         })?;
         parse_rpc_uuid(&value, "add_team_member_by_email")
-            .ok_or_else(|| CloudApiError::ParseError("添加团队成员响应缺少成员 ID".to_string()))
+            .ok_or_else(|| CloudApiError::ParseError("The response to adding the team member is missing the member ID.".to_string()))
     }
 
     async fn list_team_members_with_email(
@@ -2224,13 +2224,13 @@ impl CloudApiClient for SupabaseClient {
                 status = status.as_u16(),
                 url = %url,
                 error = %message,
-                "获取团队成员列表失败"
+                "Could not load the team member list"
             );
             return Err(CloudApiError::ServerError(message));
         }
 
         let rows: Vec<TeamMemberWithEmailRow> = serde_json::from_str(&body)
-            .map_err(|e| CloudApiError::ParseError(format!("团队成员列表解析失败: {e}")))?;
+            .map_err(|e| CloudApiError::ParseError(format!("Could not parse the team member list: {e}")))?;
         Ok(rows
             .into_iter()
             .map(|row| row.into_member(team_id))
@@ -2265,7 +2265,7 @@ impl CloudApiClient for SupabaseClient {
             member_id = member_id,
             role = role.as_str(),
             error = %message,
-            "修改团队成员角色失败"
+            "Could not change the team member's role"
         );
         Err(CloudApiError::ServerError(message))
     }
@@ -2292,7 +2292,7 @@ impl CloudApiClient for SupabaseClient {
             team_id = team_id,
             member_id = member_id,
             error = %message,
-            "移除团队成员失败"
+            "Could not remove the team member"
         );
         Err(CloudApiError::ServerError(message))
     }
@@ -2317,7 +2317,7 @@ impl CloudApiClient for SupabaseClient {
                 team_id = team_id,
                 user_id = user_id,
                 error = %message,
-                "退出团队失败"
+                "Could not leave the team"
             );
             return Err(CloudApiError::ServerError(message));
         }
@@ -2327,13 +2327,13 @@ impl CloudApiClient for SupabaseClient {
         } else {
             serde_json::from_str::<Vec<serde_json::Value>>(&body)
                 .map_err(|error| {
-                    CloudApiError::ParseError(format!("退出团队响应解析失败: {error}"))
+                    CloudApiError::ParseError(format!("Could not parse the response to leaving the team: {error}"))
                 })?
                 .len()
         };
         if deleted_rows == 0 {
             return Err(CloudApiError::Conflict(
-                "你不是该团队成员，或没有退出该团队的权限".to_string(),
+                "You are not a member of this team or do not have permission to leave it.".to_string(),
             ));
         }
 
@@ -2355,7 +2355,7 @@ impl CloudApiClient for SupabaseClient {
         let json_val = response.map_err(|e| CloudApiError::ParseError(e))?;
 
         if !status.is_success() {
-            return Err(CloudApiError::ServerError("接口请求失败".to_string()));
+            return Err(CloudApiError::ServerError("API request failed".to_string()));
         }
 
         // 从顶层 content 字段取值（部分代理会填充此字段）
@@ -2472,7 +2472,7 @@ impl CloudApiClient for SupabaseClient {
                     }
                 }
                 Err(e) => Some((
-                    stream::iter(vec![Err(anyhow!("读取流失败: {}", e))]),
+                    stream::iter(vec![Err(anyhow!("Could not read the stream: {}", e))]),
                     (body, buffer),
                 )),
             }
@@ -2749,7 +2749,7 @@ mod tests {
         let body = r#"{"code":"P0001","message":"Member not found","details":null,"hint":null}"#;
         assert_eq!("Member not found", rpc_error_message(body));
 
-        assert_eq!("服务端未返回错误详情", rpc_error_message(""));
+        assert_eq!("The server returned no error details.", rpc_error_message(""));
         assert_eq!("plain body", rpc_error_message("plain body"));
     }
 

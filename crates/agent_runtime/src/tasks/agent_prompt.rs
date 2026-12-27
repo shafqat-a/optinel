@@ -220,7 +220,7 @@ mod tests {
     }
 
     #[test]
-    fn default_system_prompt_uses_navop_brand() {
+    fn default_system_prompt_uses_optinel_brand() {
         let prompt = build_system_prompt(
             &[],
             &ResourceContext::new(),
@@ -228,7 +228,7 @@ mod tests {
             None,
             None,
         );
-        assert!(prompt.contains("Navop"));
+        assert!(prompt.contains("Optinel"));
         assert!(!prompt.contains("onetcli"));
     }
 
@@ -240,7 +240,7 @@ mod tests {
             "prod-db",
         ));
         let prompt = build_system_prompt(&[], &resources, &SkillContext::new(), None, None);
-        assert!(prompt.contains("Navop"));
+        assert!(prompt.contains("Optinel"));
         assert!(prompt.contains("prod-db"));
     }
 
@@ -258,7 +258,7 @@ mod tests {
             Some("始终用 DBA 视角回答。"),
             None,
         );
-        assert!(prompt.contains("Navop"));
+        assert!(prompt.contains("Optinel"));
         assert!(prompt.contains("prod-db"));
         assert!(prompt.contains("始终用 DBA 视角回答。"));
     }

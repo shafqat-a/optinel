@@ -426,7 +426,7 @@ async fn add_team_member_maps_permission_error() {
         .await
         .expect_err("non-owner add must fail");
 
-    assert_eq!("只有团队所有者可以添加所有者", error.to_string());
+    assert_eq!("Only team owners can add other owners.", error.to_string());
     assert!(matches!(error, SyncError::TeamAdmin(_)));
 }
 
@@ -483,7 +483,7 @@ async fn set_team_member_role_maps_assign_owner_error() {
         .await
         .expect_err("assign owner must fail");
 
-    assert_eq!("只有团队所有者可以指派所有者", error.to_string());
+    assert_eq!("Only team owners can assign the owner role.", error.to_string());
 }
 
 #[tokio::test]
@@ -498,7 +498,7 @@ async fn remove_team_member_maps_owner_removal_error() {
         .expect_err("removing owner must fail");
 
     assert_eq!(
-        "不能直接移除团队所有者，请先把所有者降级",
+        "Change the owner's role before removing them from the team.",
         error.to_string()
     );
 }
@@ -547,7 +547,7 @@ async fn leave_team_maps_owner_self_demotion_error() {
         .expect_err("owner cannot leave");
 
     assert_eq!(
-        "拥有者不能移除自己的拥有者角色，请先转让所有权",
+        "Transfer ownership before removing your own owner role.",
         error.to_string()
     );
 }
@@ -586,5 +586,5 @@ async fn list_team_members_with_email_maps_membership_error() {
         .await
         .expect_err("non-member must fail");
 
-    assert_eq!("你不是该团队成员", error.to_string());
+    assert_eq!("You are not a member of this team.", error.to_string());
 }

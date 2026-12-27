@@ -6,7 +6,7 @@
 //! Reconnected), non-zero logical bounds, and owner-window visibility before
 //! declaring the native presentation ready.
 
-use crate::ffi::NavopRdpPresentationState;
+use crate::ffi::OptinelRdpPresentationState;
 
 /// Presentation-readiness flags for the Windows-native ActiveX child.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +26,7 @@ pub struct WindowsRdpPresentationState {
 }
 
 impl WindowsRdpPresentationState {
-    pub(crate) const fn from_native(native: NavopRdpPresentationState) -> Self {
+    pub(crate) const fn from_native(native: OptinelRdpPresentationState) -> Self {
         Self {
             control_hwnd_valid: native.control_hwnd_valid == 1,
             host_rect_nonzero: native.host_rect_nonzero == 1,
@@ -52,11 +52,11 @@ impl WindowsRdpPresentationState {
 #[cfg(test)]
 mod tests {
     use super::WindowsRdpPresentationState;
-    use crate::ffi::NavopRdpPresentationState;
+    use crate::ffi::OptinelRdpPresentationState;
 
-    fn native(flags: [bool; 6]) -> NavopRdpPresentationState {
-        NavopRdpPresentationState {
-            struct_size: std::mem::size_of::<NavopRdpPresentationState>() as u32,
+    fn native(flags: [bool; 6]) -> OptinelRdpPresentationState {
+        OptinelRdpPresentationState {
+            struct_size: std::mem::size_of::<OptinelRdpPresentationState>() as u32,
             abi_version: crate::ffi::PRESENTATION_STATE_ABI_VERSION,
             control_hwnd_valid: u32::from(flags[0]),
             host_rect_nonzero: u32::from(flags[1]),

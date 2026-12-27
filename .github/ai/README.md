@@ -1,6 +1,8 @@
 # AI automation
 
-navop 的 issue 机器人：自动分诊 + 可选自动改码 + 评审闭环。
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
+optinel 的 issue 机器人：自动分诊 + 可选自动改码 + 评审闭环。
 
 - **引擎**：`scripts/ai/agent.cjs`，默认使用 Codex
 - **规则**：`scripts/ai/automation.cjs`（纯函数，19 个单测覆盖）

@@ -24,11 +24,36 @@ use super::UpdateChannel;
 use super::config::is_legacy_full;
 use super::util::parse_version;
 
-/// CNB 仓库（发行包与 feed 资产都挂在这里的 Release 上）。
-pub(crate) const CNB_REPOSITORY: &str = "navop-dev/navop";
-/// CNB 网页域名，Release 资产下载走 `{base}/-/releases/download/<tag>/<asset>`。
-pub(crate) const CNB_WEB_BASE: &str = "https://cnb.cool/navop-dev/navop";
-const USER_AGENT: &str = "onetcli-updater";
+// A local fork has no release mirrors until the packager supplies them.
+// Unit tests exercise both providers with an in-memory HTTP client.
+#[cfg(not(test))]
+const CNB_REPOSITORY: Option<&str> = option_env!("OPTINEL_UPDATE_CNB_REPO");
+#[cfg(not(test))]
+const GITHUB_REPOSITORY: Option<&str> = option_env!("OPTINEL_UPDATE_GITHUB_REPO");
+#[cfg(test)]
+const CNB_REPOSITORY: Option<&str> = Some("example/optinel");
+#[cfg(test)]
+const GITHUB_REPOSITORY: Option<&str> = Some("example/optinel");
+const USER_AGENT: &str = "optinel-updater";
+
+fn repository_slug(value: Option<&str>) -> Option<&str> {
+    let value = value?.trim();
+    let (owner, project) = value.split_once('/')?;
+    let valid = |part: &str| {
+        !matches!(part, "" | "." | "..")
+            && part.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+    };
+    (valid(owner) && valid(project)).then_some(value)
+}
+
+pub(super) fn github_repository() -> Option<&'static str> {
+    repository_slug(GITHUB_REPOSITORY)
+}
+
+pub(super) fn cnb_repository() -> Option<&'static str> {
+    repository_slug(CNB_REPOSITORY)
+}
+
 /// 自动模式的尝试顺序：R2 是主站；CNB 在国内通常最快；GitHub 兜底。
 pub(crate) const AUTO_MIRROR_ORDER: [UpdateMirror; 3] = [
     UpdateMirror::Cloudflare,
@@ -48,12 +73,18 @@ pub(crate) fn mirror_order(preferred: UpdateMirror) -> [UpdateMirror; 3] {
 
 /// CNB 仓库的 git refs 广告地址；匿名可读，是唯一可靠的 tag 发现手段。
 pub(crate) fn cnb_refs_url() -> String {
-    format!("https://cnb.cool/{CNB_REPOSITORY}.git/info/refs?service=git-upload-pack")
+    let Some(repo) = cnb_repository() else {
+        return String::new();
+    };
+    format!("https://cnb.cool/{repo}.git/info/refs?service=git-upload-pack")
 }
 
 /// CNB Release 资产地址。
 pub(crate) fn cnb_release_asset_url(tag: &str, asset: &str) -> String {
-    format!("{CNB_WEB_BASE}/-/releases/download/{tag}/{asset}")
+    let Some(repo) = cnb_repository() else {
+        return String::new();
+    };
+    format!("https://cnb.cool/{repo}/-/releases/download/{tag}/{asset}")
 }
 
 /// feed 资产名：与 `upload-r2.yml` 上传到 Release 的扁平清单同名。
@@ -69,12 +100,12 @@ pub(crate) fn feed_asset_name(product: &str, channel: UpdateChannel) -> String {
 
 /// 当前产品在 feed 资产名里的产品段，与 `config::feed_url` 的产品段保持一致。
 ///
-/// 身份未配置（例如刚启动的单测或开发构建）时退回全量产品 `navop`：CNB 镜像是一层
+/// 身份未配置（例如刚启动的单测或开发构建）时退回全量产品 `optinel`：CNB 镜像是一层
 /// 兜底，宁可去问主产品的 feed，也不要因为认不出身份直接放弃。
 pub(crate) fn feed_product_slug() -> &'static str {
     match crate::identity() {
         Some(identity) if !is_legacy_full(identity) => identity.binary_name,
-        _ => "navop",
+        _ => "optinel",
     }
 }
 
@@ -88,7 +119,7 @@ pub(crate) async fn fetch_cnb_tags(
         .header("User-Agent", USER_AGENT)
         .header("Accept", "application/x-git-upload-pack-advertisement")
         .body(AsyncBody::empty())
-        .map_err(|err| format!("构建 CNB tag 请求失败: {err}"))?;
+        .map_err(|err| format!("Could not build CNB tag request: {err}"))?;
 
     let mut response = http_client
         .send(request)
@@ -100,10 +131,10 @@ pub(crate) async fn fetch_cnb_tags(
         .body_mut()
         .read_to_end(&mut body)
         .await
-        .map_err(|err| format!("读取 CNB tag 列表失败: {err}"))?;
+        .map_err(|err| format!("Could not read CNB tags: {err}"))?;
 
     if !status.is_success() {
-        return Err(format!("CNB tag 列表返回异常状态码: {status}"));
+        return Err(format!("Unexpected CNB tag HTTP status: {status}"));
     }
 
     Ok(parse_advertised_tags(&body))
@@ -233,14 +264,23 @@ mod tests {
     }
 
     #[test]
+    fn mirrors_require_an_explicit_repository() {
+        assert_eq!(repository_slug(None), None);
+        for invalid in ["", " ", "owner", "/repo", "../repo", "owner/user/repo", "user/name?x"] {
+            assert_eq!(repository_slug(Some(invalid)), None);
+        }
+        assert_eq!(repository_slug(Some(" example/optinel ")), Some("example/optinel"));
+    }
+
+    #[test]
     fn cnb_top_level_products_share_one_repository_url() {
         assert_eq!(
-            "https://cnb.cool/navop-dev/navop.git/info/refs?service=git-upload-pack",
+            "https://cnb.cool/example/optinel.git/info/refs?service=git-upload-pack",
             cnb_refs_url()
         );
         assert_eq!(
-            "https://cnb.cool/navop-dev/navop/-/releases/download/v0.22.0/feed-navop.json",
-            cnb_release_asset_url("v0.22.0", "feed-navop.json")
+            "https://cnb.cool/example/optinel/-/releases/download/v0.22.0/feed-optinel.json",
+            cnb_release_asset_url("v0.22.0", "feed-optinel.json")
         );
     }
 
@@ -301,16 +341,16 @@ mod tests {
     #[test]
     fn feed_asset_names_are_flat_and_channel_scoped() {
         assert_eq!(
-            "feed-navop.json",
-            feed_asset_name("navop", UpdateChannel::Stable)
+            "feed-optinel.json",
+            feed_asset_name("optinel", UpdateChannel::Stable)
         );
         assert_eq!(
-            "feed-navop-beta.json",
-            feed_asset_name("navop", UpdateChannel::Beta)
+            "feed-optinel-beta.json",
+            feed_asset_name("optinel", UpdateChannel::Beta)
         );
         assert_eq!(
-            "feed-navop-shell.json",
-            feed_asset_name("navop-shell", UpdateChannel::Stable)
+            "feed-optinel-shell.json",
+            feed_asset_name("optinel-shell", UpdateChannel::Stable)
         );
     }
 
@@ -318,12 +358,12 @@ mod tests {
     fn cnb_download_url_keeps_the_asset_file_name() {
         assert_eq!(
             Some(
-                "https://cnb.cool/navop-dev/navop/-/releases/download/v0.22.0/navop-0.22.0-macos-arm64.tar.gz"
+                "https://cnb.cool/example/optinel/-/releases/download/v0.22.0/optinel-0.22.0-macos-arm64.tar.gz"
                     .to_string()
             ),
             cnb_download_url(
                 "v0.22.0",
-                "https://r2.example.test/releases/v0.22.0/navop-0.22.0-macos-arm64.tar.gz?x=1#frag"
+                "https://r2.example.test/releases/v0.22.0/optinel-0.22.0-macos-arm64.tar.gz?x=1#frag"
             )
         );
         assert_eq!(None, cnb_download_url("v0.22.0", ""));

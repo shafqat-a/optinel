@@ -106,15 +106,15 @@ impl ChatView {
     fn sample_state() -> ChatViewState {
         let now = now_secs();
         let messages = vec![
-            ChatMessageUI::system("通用聊天视图(机制演示):侧栏可收起,卡片可扩展。"),
-            ChatMessageUI::user("给我看看 JSON 卡片"),
+            ChatMessageUI::system("Chat demo with a collapsible sidebar and expandable cards."),
+            ChatMessageUI::user("Show me a JSON card"),
             ChatMessageUI::card("json", SAMPLE_JSON),
-            ChatMessageUI::assistant("上面是由 `JsonCard` 自定义渲染的卡片。"),
+            ChatMessageUI::assistant("The card above uses a custom `JsonCard` renderer."),
         ];
         let sessions = vec![
-            SessionSummary::new("s1", "当前任务", now),
-            SessionSummary::new("s2", "昨天的排查任务", now - 90_000),
-            SessionSummary::new("s3", "上周的笔记任务", now - 700_000),
+            SessionSummary::new("s1", "Current task", now),
+            SessionSummary::new("s2", "Yesterday’s troubleshooting", now - 90_000),
+            SessionSummary::new("s3", "Last week’s notes", now - 700_000),
         ];
         ChatViewState::with_messages(messages).with_sessions(sessions)
     }
@@ -133,7 +133,7 @@ impl ChatView {
     fn new_session(&mut self, cx: &mut Context<Self>) {
         let mut sessions = self.state.sessions().to_vec();
         let id = format!("s{}", sessions.len() + 1);
-        sessions.insert(0, SessionSummary::new(id, "新任务", now_secs()));
+        sessions.insert(0, SessionSummary::new(id, "New task", now_secs()));
         self.state.replace_sessions(sessions);
         self.state.clear_messages();
         cx.notify();

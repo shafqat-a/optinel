@@ -10,7 +10,7 @@
 namespace {
 
 void trace_normalized_policy(
-    const NavopRdpConnectionOptions& options) noexcept {
+    const OptinelRdpConnectionOptions& options) noexcept {
     trace_native_win32("connect.policy.display_mode", options.display_mode);
     trace_native_win32("connect.policy.display_flags", options.display_flags);
     trace_native_win32("connect.policy.desktop_scale", options.desktop_scale_factor);
@@ -36,7 +36,7 @@ void trace_normalized_policy(
     trace_native_win32("connect.policy.max_reconnect", options.max_reconnect_attempts);
 }
 
-NavopRdpResult required_dispatch_result(
+OptinelRdpResult required_dispatch_result(
     NativeRdpHost* owner,
     const NativeRdpDispatchTarget& target,
     HRESULT result) noexcept {
@@ -44,24 +44,24 @@ NavopRdpResult required_dispatch_result(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
 }  // namespace
 
-NavopRdpResult get_advanced_settings8(
+OptinelRdpResult get_advanced_settings8(
     NativeRdpHost* owner,
     IUnknown* client,
     IMsRdpClientAdvancedSettings8** out_settings) noexcept {
     if (out_settings == nullptr) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
     CComQIPtr<IMsRdpClient9> client9(client);
     if (client9 == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     CComPtr<IMsRdpClientAdvancedSettings8> advanced;
@@ -74,16 +74,16 @@ NavopRdpResult get_advanced_settings8(
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
     *out_settings = advanced.Detach();
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult configure_redirect_bool(
+OptinelRdpResult configure_redirect_bool(
     NativeRdpHost* owner,
     IUnknown* advanced,
     const wchar_t* property_name,
@@ -97,7 +97,7 @@ NavopRdpResult configure_redirect_bool(
     return set_required_dispatch_bool(owner, target, enabled);
 }
 
-NavopRdpResult get_required_dispatch_object(
+OptinelRdpResult get_required_dispatch_object(
     NativeRdpHost* owner,
     const NativeRdpDispatchTarget& target,
     IUnknown** out_object) noexcept {
@@ -109,7 +109,7 @@ NavopRdpResult get_required_dispatch_object(
     return required_dispatch_result(owner, target, result);
 }
 
-NavopRdpResult set_required_dispatch_bool(
+OptinelRdpResult set_required_dispatch_bool(
     NativeRdpHost* owner,
     const NativeRdpDispatchTarget& target,
     bool value) noexcept {
@@ -121,7 +121,7 @@ NavopRdpResult set_required_dispatch_bool(
     return required_dispatch_result(owner, target, result);
 }
 
-NavopRdpResult set_required_dispatch_long(
+OptinelRdpResult set_required_dispatch_long(
     NativeRdpHost* owner,
     const NativeRdpDispatchTarget& target,
     LONG value) noexcept {
@@ -133,10 +133,10 @@ NavopRdpResult set_required_dispatch_long(
     return required_dispatch_result(owner, target, result);
 }
 
-NavopRdpResult set_required_dispatch_utf16(
+OptinelRdpResult set_required_dispatch_utf16(
     NativeRdpHost* owner,
     const NativeRdpDispatchTarget& target,
-    NavopRdpBorrowedUtf16 value) noexcept {
+    OptinelRdpBorrowedUtf16 value) noexcept {
     trace_native_stage(target.trace_stage);
     const HRESULT result = set_dispatch_utf16(
         target.object,
@@ -145,7 +145,7 @@ NavopRdpResult set_required_dispatch_utf16(
     return required_dispatch_result(owner, target, result);
 }
 
-NavopRdpResult set_optional_dispatch_bool_if_supported(
+OptinelRdpResult set_optional_dispatch_bool_if_supported(
     NativeRdpHost* owner,
     const NativeRdpDispatchTarget& target,
     bool value) noexcept {
@@ -159,54 +159,54 @@ NavopRdpResult set_optional_dispatch_bool_if_supported(
     // Treat only an absent property as unsupported; preserve every other COM
     // failure so connection diagnostics remain fail-fast.
     if (result == DISP_E_UNKNOWNNAME) {
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     }
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult configure_active_x_connection_policy(
+OptinelRdpResult configure_active_x_connection_policy(
     const NativeRdpConnectionPolicyContext& context,
-    const NavopRdpConnectionOptions& options) noexcept {
+    const OptinelRdpConnectionOptions& options) noexcept {
     trace_normalized_policy(options);
     // Sections are invoked explicitly in a fixed order so a failing section
     // short-circuits the whole connect with fail-fast semantics. The order is
     // contract-frozen: security, reconnect, input, resource, audio, display,
     // performance, gateway.
-    NavopRdpResult result = configure_security_policy(context, options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    OptinelRdpResult result = configure_security_policy(context, options);
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = configure_reconnect_policy(context, options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = configure_input_policy(context, options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = configure_resource_policy(context, options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = configure_audio_redirection(
         context.owner,
         context.client,
         options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = configure_display_policy(context, options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = configure_performance_policy(context, options);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     return configure_gateway_policy(context, options);

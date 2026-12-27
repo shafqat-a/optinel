@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" fill="none">
+  <title>Optinel</title>
+  <defs>
+    <linearGradient id="base" x2=".32" y2="1">
+      <stop stop-color="#213c63"/><stop offset=".52" stop-color="#102343"/><stop offset="1" stop-color="#071431"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".38" y2="1">
+      <stop stop-color="#81b9de"/><stop offset=".35" stop-color="#4574a9"/><stop offset="1" stop-color="#142f66"/>
+    </linearGradient>
+    <linearGradient id="ring" x1=".85" x2=".1" y2="1">
+      <stop stop-color="#57ffdb"/><stop offset=".48" stop-color="#16c9fb"/><stop offset="1" stop-color="#336bff"/>
+    </linearGradient>
+    <linearGradient id="arc" x1=".81" y1=".1" x2=".32" y2="1">
+      <stop stop-color="#4ceff6"/><stop offset=".5" stop-color="#288aff"/><stop offset="1" stop-color="#4452f6"/>
+    </linearGradient>
+    <linearGradient id="pin" x1=".1" x2=".72" y2="1">
+      <stop stop-color="white"/><stop offset="1" stop-color="#baffff"/>
+    </linearGradient>
+  </defs>
+  <rect x="5" y="5" width="246" height="246" rx="58" fill="url(#base)" stroke="url(#edge)" stroke-width="2"/>
+  <path d="M67 189a86.3 86.3 0 0 1 111-131l-24.6 24.6A52 52 0 0 0 91.2 164.8Z" fill="url(#ring)"/>
+  <path d="M67 189a86.3 86.3 0 0 0 131-111l-24.6 24.6A52 52 0 0 1 91.2 164.8Z" fill="url(#arc)"/>
+  <path d="M119 117.5 206 47q3-2.5 4 1l-70 88.5a14.6 14.6 0 1 1-21-19Z" fill="url(#pin)"/>
+</svg>

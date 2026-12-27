@@ -7,7 +7,7 @@ import unittest
 
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "changelog.py"
-SPEC = importlib.util.spec_from_file_location("navop_changelog", SCRIPT_PATH)
+SPEC = importlib.util.spec_from_file_location("optinel_changelog", SCRIPT_PATH)
 assert SPEC is not None and SPEC.loader is not None
 changelog = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(changelog)
@@ -16,9 +16,9 @@ SPEC.loader.exec_module(changelog)
 HEADER = """\
 # Changelog
 
-Navop release notes.
+Optinel release notes.
 
-<!-- NAVOP_RELEASES -->
+<!-- OPTINEL_RELEASES -->
 """
 
 NOTES = """\

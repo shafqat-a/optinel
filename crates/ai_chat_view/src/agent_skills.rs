@@ -170,7 +170,7 @@ mod workspace_skills_tests {
     #[test]
     fn workspace_skills_follow_the_selected_root() {
         let base = std::env::temp_dir().join(format!(
-            "navop-skills-{}-{}",
+            "optinel-skills-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -209,7 +209,7 @@ mod workspace_skills_tests {
     fn reloading_keeps_home_skills_and_drops_stale_selections() {
         // 项目 skill 选中后切走，选择集合应丢弃失效路径。
         let base = std::env::temp_dir().join(format!(
-            "navop-skills-sel-{}-{}",
+            "optinel-skills-sel-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

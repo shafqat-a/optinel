@@ -998,7 +998,7 @@ fn incomplete_plan_answer(plan: &Plan, answer: &str) -> String {
         format!("{answer}\n\n")
     };
     format!(
-        "{prefix}自动续跑后计划仍未完成，已暂停，未将任务标记为成功。\n待完成步骤：\n{}\n请检查工具执行结果后继续，或明确调整剩余计划。",
+        "{prefix}The plan is still incomplete after automatic retries. The task is paused and has not been marked successful.\nRemaining steps:\n{}\nCheck the tool results before continuing, or revise the remaining steps.",
         pending_steps_text(plan)
     )
 }

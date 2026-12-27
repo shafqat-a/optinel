@@ -1,10 +1,10 @@
 //! 连接级 AI 访问策略。
 //!
-//! 用户可以在 Navop 里把某个连接标记为「仅手动管理」，从而禁止 AI 在该连接上执行
+//! 用户可以在 Optinel 里把某个连接标记为「仅手动管理」，从而禁止 AI 在该连接上执行
 //! 任何工具调用（issue #437）。本模块只提供与存储无关的策略语义：
 //!
 //! - [`AiAccessLevel`]：访问级别，以及它对工具注解、资源能力的影响；
-//! - [`ToolAccessGuard`]：由上层（`navop_app`）实现的执行期校验钩子；
+//! - [`ToolAccessGuard`]：由上层（`optinel_app`）实现的执行期校验钩子；
 //! - [`narrow_capabilities`]：把访问级别换算成 AI 可见/可用的资源能力。
 //!
 //! 真正“某条连接是哪个级别”由存储层决定，本 crate 不感知连接存储。
@@ -142,17 +142,17 @@ pub trait ToolAccessGuard: Send + Sync + 'static {
 /// 策略拒绝时的统一错误。
 pub fn access_denied_error(tool_id: &str, level: AiAccessLevel, target: Option<&str>) -> ToolError {
     let action = match level {
-        AiAccessLevel::ReadOnly => "只读",
-        _ => "禁止 AI 操作",
+        AiAccessLevel::ReadOnly => "Read-only",
+        _ => "AI access blocked",
     };
     let target = target
         .map(|target| format!(" `{target}`"))
         .unwrap_or_default();
     ToolError::Failed {
         message: format!(
-            "连接{target}已被用户设置为「{action}」，工具 `{tool_id}` 被拒绝执行。\
-             请由用户在 Navop 界面手动完成该操作，或请用户调整该连接的 AI 访问设置；\
-             不要尝试通过其他连接或直接执行命令绕过限制。"
+            "The user set connection{target} to “{action}”. Tool `{tool_id}` was blocked. \
+             Ask the user to perform this action manually in Optinel or change the AI access settings for this connection. \
+             Do not bypass the restriction with another connection or a direct command."
         ),
     }
 }
@@ -366,7 +366,7 @@ mod tests {
         let registry = registry_with(Some(AiAccessLevel::Denied));
         assert!(registry.has_access_guard());
         let error = call(&registry, "database.query").unwrap_err();
-        assert!(error.to_string().contains("禁止 AI 操作"));
+        assert!(error.to_string().contains("AI access blocked"));
         assert!(call(&registry, "database.execute").is_err());
     }
 
@@ -375,7 +375,7 @@ mod tests {
         let registry = registry_with(Some(AiAccessLevel::ReadOnly));
         assert!(call(&registry, "database.query").is_ok());
         let error = call(&registry, "database.execute").unwrap_err();
-        assert!(error.to_string().contains("只读"));
+        assert!(error.to_string().contains("Read-only"));
     }
 
     #[test]
@@ -390,8 +390,8 @@ mod tests {
         let error = access_denied_error("database.execute", AiAccessLevel::Denied, Some("测试库"));
         let message = error.to_string();
         assert!(message.contains("database.execute"));
-        assert!(message.contains("禁止 AI 操作"));
+        assert!(message.contains("AI access blocked"));
         assert!(message.contains("测试库"));
-        assert!(message.contains("手动"));
+        assert!(message.contains("manually"));
     }
 }

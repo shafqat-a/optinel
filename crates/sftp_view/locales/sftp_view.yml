@@ -891,9 +891,9 @@ Transfer:
     zh-CN: 配置服务器间直接传输
     zh-HK: 設定伺服器間直接傳輸
   direct_copy_intro:
-    en: "Navop can configure direct server transfer for %{count} item(s)."
-    zh-CN: "Navop 可为 %{count} 个项目配置服务器间直接传输。"
-    zh-HK: "Navop 可為 %{count} 個項目設定伺服器間直接傳輸。"
+    en: "Optinel can configure direct server transfer for %{count} item(s)."
+    zh-CN: "Optinel 可为 %{count} 个项目配置服务器间直接传输。"
+    zh-HK: "Optinel 可為 %{count} 個項目設定伺服器間直接傳輸。"
   direct_copy_route:
     en: "Transfer route:"
     zh-CN: "传输路径："
@@ -907,13 +907,13 @@ Transfer:
     zh-CN: "自动配置直接传输（%{strategy}）"
     zh-HK: "自動設定直接傳輸（%{strategy}）"
   direct_copy_auth_boundary:
-    en: "Navop creates a dedicated passwordless SSH key on the source server and adds its public key to the target server. Files then transfer directly between the servers without passing through this computer."
-    zh-CN: "Navop 会在源服务器创建专用的无口令 SSH 密钥，并将公钥添加到目标服务器。配置后，文件将直接在两台服务器之间传输，不经过本机。"
-    zh-HK: "Navop 會在來源伺服器建立專用的無密碼 SSH 金鑰，並將公鑰新增至目標伺服器。設定後，檔案將直接在兩台伺服器之間傳輸，不經過本機。"
+    en: "Optinel creates a dedicated passwordless SSH key on the source server and adds its public key to the target server. Files then transfer directly between the servers without passing through this computer."
+    zh-CN: "Optinel 会在源服务器创建专用的无口令 SSH 密钥，并将公钥添加到目标服务器。配置后，文件将直接在两台服务器之间传输，不经过本机。"
+    zh-HK: "Optinel 會在來源伺服器建立專用的無密碼 SSH 金鑰，並將公鑰新增至目標伺服器。設定後，檔案將直接在兩台伺服器之間傳輸，不經過本機。"
   direct_copy_security:
-    en: "The private key stays on the source server. Navop never sends the target server's password or private key to the source server."
-    zh-CN: "私钥仅保留在源服务器；Navop 不会向源服务器发送目标服务器的密码或私钥。"
-    zh-HK: "私鑰只保留在來源伺服器；Navop 不會向來源伺服器傳送目標伺服器的密碼或私鑰。"
+    en: "The private key stays on the source server. Optinel never sends the target server's password or private key to the source server."
+    zh-CN: "私钥仅保留在源服务器；Optinel 不会向源服务器发送目标服务器的密码或私钥。"
+    zh-HK: "私鑰只保留在來源伺服器；Optinel 不會向來源伺服器傳送目標伺服器的密碼或私鑰。"
   direct_copy_use_direct:
     en: Configure and transfer directly
     zh-CN: 自动配置并直接传输
@@ -923,13 +923,13 @@ Transfer:
     zh-CN: 正在自动配置并验证源服务器到目标服务器的连接
     zh-HK: 正在自動設定並驗證來源伺服器到目標伺服器的連線
   relay_copy_starting:
-    en: Starting transfer through Navop
-    zh-CN: 正在启动 Navop 中转
-    zh-HK: 正在啟動 Navop 中轉
+    en: Starting transfer through Optinel
+    zh-CN: 正在启动 Optinel 中转
+    zh-HK: 正在啟動 Optinel 中轉
   direct_copy_use_relay:
-    en: Relay through Navop
-    zh-CN: 通过 Navop 中转
-    zh-HK: 透過 Navop 中轉
+    en: Relay through Optinel
+    zh-CN: 通过 Optinel 中转
+    zh-HK: 透過 Optinel 中轉
   direct_copy_cancel:
     en: Cancel
     zh-CN: 取消

@@ -43,6 +43,7 @@ pub struct RemoteDesktopFormWindowConfig {
 }
 
 pub struct RemoteDesktopFormWindow {
+    network_route: Entity<connection_form::vpn::RouteField>,
     protocol: RemoteDesktopProtocol,
     focus_handle: FocusHandle,
     is_editing: bool,
@@ -148,6 +149,7 @@ impl RemoteDesktopFormWindow {
             ),
         ];
         Self {
+            network_route: connection_form::vpn::RouteField::new(editing_connection.as_ref(), window, cx),
             protocol: config.protocol,
             focus_handle: cx.focus_handle(),
             is_editing,
@@ -282,6 +284,11 @@ impl RemoteDesktopFormWindow {
             false
         };
         Ok(RemoteDesktopParams {
+            network_route: if self.protocol == RemoteDesktopProtocol::Rdp {
+                self.network_route.read(cx).value(cx)
+            } else {
+                Default::default()
+            },
             protocol: self.protocol,
             host,
             port: parse_u16(&input_text(&self.port_input, cx), &port_label)?,
@@ -304,10 +311,29 @@ impl RemoteDesktopFormWindow {
         if self.connection_test.is_testing() {
             return;
         }
-        match self
-            .build_params(cx)
-            .and_then(|params| self.save_connection(params, cx).map_err(|e| e.to_string()))
+        let params = match self.build_params(cx) {
+            Ok(params) => params,
+            Err(error) => {
+                self.error = Some(error);
+                cx.notify();
+                return;
+            }
+        };
+        let form = cx.weak_entity();
+        if self.protocol == RemoteDesktopProtocol::Rdp
+            && connection_form::vpn::RouteField::confirm_change(
+                &self.network_route,
+                self.editing_id,
+                std::rc::Rc::new(move |window, cx| {
+                    let _ = form.update(cx, |form, cx| form.on_save(window, cx));
+                }),
+                window,
+                cx,
+            )
         {
+            return;
+        }
+        match self.save_connection(params, cx).map_err(|e| e.to_string()) {
             Ok(connection) => {
                 // 保存已经落地：先把表单切到「已保存」（编辑）状态，再关窗。
                 // 关窗返回 `Retained` 时窗口会留在屏幕上（隐藏失败），没有这一步用户再点

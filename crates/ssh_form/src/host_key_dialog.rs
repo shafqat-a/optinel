@@ -1,5 +1,5 @@
-use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, div, px};
-use gpui_component::{ActiveTheme, StyledExt, h_flex, v_flex};
+use gpui::{AnyElement, App, IntoElement, ParentElement, Styled, div};
+use gpui_component::{ActiveTheme, StyledExt, v_flex};
 use rust_i18n::t;
 use ssh::{HostKeyDetails, HostKeyIdentity, HostKeyVerifier};
 use terminal::terminal::HostKeyVerificationReason;
@@ -34,6 +34,24 @@ pub fn host_key_dialog_presentation(
     }
 }
 
+/// Keep the permanent trust identity keyed by UUID, with a readable label in the dialog.
+pub fn host_key_server_label(identity: &HostKeyIdentity) -> String {
+    use ssh::{HostKeyProxyType as Proxy, HostKeyRoute as Route};
+
+    let label = identity.to_string();
+    let protocol = match identity.route() {
+        Route::Proxy { proxy_type, .. } | Route::JumpViaProxy { proxy_type, .. } => proxy_type,
+        _ => return label,
+    };
+    let id = match protocol {
+        Proxy::Vpn(id) | Proxy::VpnHttp(id) | Proxy::VpnSocks5(id) => id,
+        _ => return label,
+    };
+    let state = connection_form::vpn::manager().snapshot();
+    let Some(profile) = state.find(*id) else { return label };
+    label.replace(&format!("VPN {id}"), &format!("VPN “{}”", profile.name))
+}
+
 pub fn render_host_key_details_card(
     identity: String,
     presented: HostKeyDetails,
@@ -42,16 +60,11 @@ pub fn render_host_key_details_card(
 ) -> AnyElement {
     let label_color = cx.theme().muted_foreground;
     let detail_row = |label: String, value: AnyElement| {
-        h_flex()
-            .gap_2()
-            .child(
-                div()
-                    .w(px(170.))
-                    .flex_shrink_0()
-                    .text_color(label_color)
-                    .child(label),
-            )
-            .child(value)
+        v_flex()
+            .w_full()
+            .gap_1()
+            .child(div().text_sm().text_color(label_color).child(label))
+            .child(div().w_full().min_w_0().child(value))
     };
     let section_title = |title: String| div().mt_1().text_sm().font_semibold().child(title);
 

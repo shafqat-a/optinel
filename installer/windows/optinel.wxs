@@ -1,0 +1,154 @@
+<Wix
+  xmlns="http://wixtoolset.org/schemas/v4/wxs"
+  xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package
+    Name="Optinel"
+    Manufacturer="Optinel contributors"
+    Version="$(Version)"
+    UpgradeCode="5A91E2B0-CE42-40C4-B38B-334417FE101B"
+    Language="1033"
+    Codepage="936"
+    InstallerVersion="500"
+    Scope="perUser">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Optinel is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="OptinelIcon" SourceFile="$(IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="OptinelIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/shafqat-a/optinel" />
+    <Property Id="ARPCOMMENTS" Value="Optinel was forked from NavOps. https://github.com/feigeCode/navop" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLROOT" />
+    <WixVariable
+      Id="WixUILicenseRtf"
+      Value="$(sys.SOURCEFILEDIR)navop-license.rtf" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="INSTALLROOT" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Optinel" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Optinel" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="ProductFeature" Title="Optinel" Level="1">
+      <ComponentGroupRef Id="ProductComponents" />
+    </Feature>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="ProductComponents" Directory="INSTALLFOLDER">
+      <Component Id="ApplicationExecutable" Guid="*">
+        <File Id="OptinelExecutable" Source="$(SourceDir)\optinel.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="FileAssociationComponent" Guid="*">
+        <ProgId Id="Optinel.SQLiteDatabase" Description="SQLite Database">
+          <Extension Id="db" ContentType="application/vnd.sqlite3">
+            <Verb
+              Id="open"
+              Command="Open with Optinel"
+              TargetFile="OptinelExecutable"
+              Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <ProgId Id="Optinel.DuckDBDatabase" Description="DuckDB Database">
+          <Extension Id="duckdb" ContentType="application/x-duckdb">
+            <Verb
+              Id="open"
+              Command="Open with Optinel"
+              TargetFile="OptinelExecutable"
+              Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <ProgId Id="Optinel.MarkdownDocument" Description="Markdown Document">
+          <Extension Id="md" ContentType="text/markdown">
+            <Verb
+              Id="open"
+              Command="Open with Optinel"
+              TargetFile="OptinelExecutable"
+              Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <ProgId Id="Optinel.TerminalRecording" Description="Terminal Recording">
+          <Extension Id="cast" ContentType="application/x-asciicast">
+            <Verb
+              Id="open"
+              Command="Open with Optinel"
+              TargetFile="OptinelExecutable"
+              Argument="&quot;%1&quot;" />
+          </Extension>
+        </ProgId>
+        <RegistryValue
+          Id="FileAssociationRegistry"
+          Root="HKCU"
+          Key="Software\Optinel"
+          Name="FileAssociationsInstalled"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+      <!-- 快捷方式一律不引用 Icon 表：MSI 会把 Icon 表里的图标另存成一份文件，那份文件
+           被清理或图标缓存失效后，快捷方式图标就退化成通用白纸（issue #325）。
+           optinel.exe 已内嵌同一份图标（crates/optinel_app/build.rs），留空即由目标 exe 提供。 -->
+      <!-- JumpServer `jms://` 深链接处理器：HKCR 是 HKCU 的合并视图，per-user
+           安装只写 HKCU\Software\Classes 即可被浏览器解析。 -->
+      <Component Id="JumpServerUrlProtocolComponent" Guid="*">
+        <RegistryKey Root="HKCU" Key="Software\Classes\jms">
+          <RegistryValue
+            Id="JumpServerUrlProtocol"
+            Type="string"
+            Value="URL:Optinel JumpServer protocol"
+            KeyPath="yes" />
+          <RegistryValue Name="URL Protocol" Type="string" Value="" />
+          <RegistryKey Key="DefaultIcon">
+            <RegistryValue Type="string" Value="&quot;[INSTALLFOLDER]optinel.exe&quot;,0" />
+          </RegistryKey>
+          <RegistryKey Key="shell\open\command">
+            <RegistryValue
+              Type="string"
+              Value="&quot;[INSTALLFOLDER]optinel.exe&quot; &quot;%1&quot;" />
+          </RegistryKey>
+        </RegistryKey>
+      </Component>
+      <Component Id="StartMenuShortcutComponent" Directory="ApplicationProgramsFolder" Guid="*">
+        <Shortcut
+          Id="StartMenuShortcut"
+          Name="Optinel"
+          Description="Optinel - Database, SSH, Terminal, AI Tools"
+          Target="[#OptinelExecutable]"
+          WorkingDirectory="INSTALLFOLDER"
+          Advertise="no" />
+        <RemoveFolder Id="RemoveApplicationProgramsFolder" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue
+          Id="StartMenuShortcutRegistry"
+          Root="HKCU"
+          Key="Software\Optinel"
+          Name="StartMenuShortcutInstalled"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+      <Component Id="DesktopShortcutComponent" Directory="DesktopFolder" Guid="*">
+        <!-- 同 StartMenuShortcut：不引用 Icon 表，图标取自 optinel.exe 的内嵌资源。 -->
+        <Shortcut
+          Id="DesktopShortcut"
+          Name="Optinel"
+          Description="Optinel - Database, SSH, Terminal, AI Tools"
+          Target="[#OptinelExecutable]"
+          WorkingDirectory="INSTALLFOLDER"
+          Advertise="no" />
+        <RegistryValue
+          Id="DesktopShortcutRegistry"
+          Root="HKCU"
+          Key="Software\Optinel"
+          Name="DesktopShortcutInstalled"
+          Type="integer"
+          Value="1"
+          KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

@@ -1,5 +1,5 @@
 use super::{
-    ASCIICAST_VERSION, NAVOP_EVENT_STREAM, NAVOP_RECORDING_FORMAT_VERSION, ParsedRecording,
+    ASCIICAST_VERSION, OPTINEL_EVENT_STREAM, OPTINEL_RECORDING_FORMAT_VERSION, ParsedRecording,
     RecordingArtifactKind, RecordingBackend, RecordingCompleteness, RecordingEvent,
     RecordingEventKind, RecordingHeader, RecordingHeaderMetadata, RecordingPlayback,
     RecordingPlaybackLimits, TerminalPlaybackRuntime,
@@ -32,8 +32,8 @@ fn parsed_recording(capture_input: bool, events: Vec<RecordingEvent>) -> ParsedR
             width: 80,
             height: 24,
             timestamp: 1_700_000_000,
-            navop: RecordingHeaderMetadata {
-                format_version: NAVOP_RECORDING_FORMAT_VERSION,
+            optinel: RecordingHeaderMetadata {
+                format_version: OPTINEL_RECORDING_FORMAT_VERSION,
                 recording_id: "playback-surface-recording".to_string(),
                 session_id: "playback-surface-session".to_string(),
                 backend: RecordingBackend::Ssh,
@@ -41,7 +41,7 @@ fn parsed_recording(capture_input: bool, events: Vec<RecordingEvent>) -> ParsedR
                 application_version: "0.1.0-test".to_string(),
                 started_at_unix_ms: 1_700_000_000_123,
                 capture_input,
-                event_stream: NAVOP_EVENT_STREAM.to_string(),
+                event_stream: OPTINEL_EVENT_STREAM.to_string(),
                 session: None,
             },
         },
@@ -169,7 +169,7 @@ fn malicious_terminal_sequences_cannot_escape_the_playback_surface() {
             | TerminalEvent::WorkingDirChanged(_)
             | TerminalEvent::CommandFinished { .. }
             | TerminalEvent::CommandRecorded(_)
-            | TerminalEvent::NavopTty(_)
+            | TerminalEvent::OptinelTty(_)
             | TerminalEvent::TmuxAttached { .. }
             | TerminalEvent::TmuxChanged { .. }
             | TerminalEvent::TmuxDetached { .. }

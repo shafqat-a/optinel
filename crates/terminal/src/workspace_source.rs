@@ -74,7 +74,7 @@ pub trait WorkspaceSourceResolver {
     fn resolve(&self, config: &LocalConfig) -> Option<LocalWorkspaceSource>;
 }
 
-/// 容器 exec 会话:命中 `docker exec` 或 Navop provider 的 `exec` / `exec-bridge`。
+/// 容器 exec 会话:命中 `docker exec` 或 Optinel provider 的 `exec` / `exec-bridge`。
 pub struct DockerExecResolver;
 
 /// WSL 会话:命中 `wsl.exe -d <发行版>`。
@@ -126,7 +126,7 @@ pub fn resolve_local_workspace_source(config: &LocalConfig) -> Option<LocalWorks
 
 /// 解析 `docker [全局参数] exec [选项] <容器> [命令...]`。
 ///
-/// 同时识别 Navop Docker 扩展自带 provider 的两种写法:
+/// 同时识别 Optinel Docker 扩展自带 provider 的两种写法:
 /// `docker-provider exec [-i] <容器> <命令...>` 与
 /// `docker-provider exec-bridge <容器> [命令...]`——两者都指向容器内,
 /// 侧边栏应走容器文件后端(provider 会以同样的 `exec` 语义响应)。
@@ -204,7 +204,7 @@ fn is_docker_program(program: &str) -> bool {
     file_name.eq_ignore_ascii_case("docker") || file_name.eq_ignore_ascii_case("docker.exe")
 }
 
-/// Navop Docker 扩展自带 provider 的可执行文件名(`docker-provider`)。
+/// Optinel Docker 扩展自带 provider 的可执行文件名(`docker-provider`)。
 fn is_docker_provider_program(program: &str) -> bool {
     let file_name = program.rsplit(['\\', '/']).next().unwrap_or(program);
     file_name.eq_ignore_ascii_case("docker-provider")
@@ -340,7 +340,7 @@ mod tests {
     #[test]
     fn recognizes_provider_exec_bridge_as_container() {
         let mut config = config(
-            "/Users/me/.config/navop/extensions/composite/com.navop.docker/bin/docker-provider",
+            "/Users/me/.config/optinel/extensions/composite/com.navop.docker/bin/docker-provider",
             &["exec-bridge", "abc123", "sh"],
         );
         config.env = vec![

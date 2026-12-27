@@ -17,7 +17,7 @@ impl ExtensionProvider for DatabaseDriverExtensionProvider {
             return Ok(Vec::new());
         }
         Ok(IpcDriverRegistry::load_from_dir(root)
-            .map_err(|error| anyhow!("加载数据库驱动列表失败: {error}"))?
+            .map_err(|error| anyhow!("Failed to load database drivers: {error}"))?
             .drivers()
             .iter()
             .map(to_summary)
@@ -26,10 +26,10 @@ impl ExtensionProvider for DatabaseDriverExtensionProvider {
 
     fn install_from_dir(&self, dir: &Path) -> Result<ExtensionSummary> {
         let manifest = IpcDriverRegistry::load_driver_from_dir(dir)
-            .map_err(|error| anyhow!("解析 driver manifest 失败: {error}"))?;
+            .map_err(|error| anyhow!("Failed to parse the driver manifest: {error}"))?;
         let manifest = manifest
             .as_ref()
-            .ok_or_else(|| anyhow!("未在 {} 找到 driver.json", dir.display()))?;
+            .ok_or_else(|| anyhow!("No driver.json found in {}", dir.display()))?;
         validate_packaged_entry(&manifest.manifest_dir, &manifest.entry.command)?;
         Ok(to_summary(manifest))
     }
@@ -39,8 +39,8 @@ impl ExtensionProvider for DatabaseDriverExtensionProvider {
             .file_name()
             .and_then(|name| name.to_str())
             .map(String::from)
-            .ok_or_else(|| anyhow!("无效的 driver 目录名: {}", dir.display()))?;
-        std::fs::remove_dir_all(dir).with_context(|| format!("删除驱动目录 {}", dir.display()))?;
+            .ok_or_else(|| anyhow!("Invalid driver directory name: {}", dir.display()))?;
+        std::fs::remove_dir_all(dir).with_context(|| format!("Remove driver directory {}", dir.display()))?;
         Ok(name)
     }
 }
@@ -56,9 +56,9 @@ fn validate_packaged_entry(dir: &Path, command: &str) -> Result<()> {
     let entry = dir.join(command_path);
     let metadata = entry
         .metadata()
-        .with_context(|| format!("驱动入口不存在: {}", entry.display()))?;
+        .with_context(|| format!("Driver entry point does not exist: {}", entry.display()))?;
     if !metadata.is_file() {
-        return Err(anyhow!("驱动入口不是文件: {}", entry.display()));
+        return Err(anyhow!("Driver entry point is not a file: {}", entry.display()));
     }
 
     Ok(())
@@ -66,7 +66,7 @@ fn validate_packaged_entry(dir: &Path, command: &str) -> Result<()> {
 
 fn to_summary(manifest: &IpcDriverManifest) -> ExtensionSummary {
     let description = if manifest.description.trim().is_empty() {
-        format!("{} 数据库驱动", manifest.name)
+        format!("{} database driver", manifest.name)
     } else {
         manifest.description.clone()
     };

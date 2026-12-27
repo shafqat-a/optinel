@@ -3,6 +3,7 @@ rust_i18n::i18n!("locales", fallback = "en");
 #[cfg(all(feature = "wasm-components", feature = "database"))]
 mod action;
 mod catalog;
+mod english_display;
 pub mod connection_import_provider;
 #[cfg(feature = "database")]
 pub mod database_driver_install;

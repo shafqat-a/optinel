@@ -7,49 +7,48 @@
 use crate::cloud_sync::client::CloudApiError;
 
 /// 登录态失效的统一文案
-const NOT_LOGGED_IN_MESSAGE: &str = "登录状态已失效，请重新登录";
+const NOT_LOGGED_IN_MESSAGE: &str = "Your session expired. Sign in again.";
 
-/// 服务端抛出的原文 → 中文文案
+/// Server messages mapped to user-facing English.
 ///
 /// 原文来自线上函数体（`RAISE EXCEPTION '<原文>'`），必须逐字匹配；
 /// 历史措辞（如 "website console"）也一并映射成桌面端能读懂的表述。
 const TEAM_ADMIN_ERROR_MESSAGES: &[(&str, &str)] = &[
     (
         "User does not exist. Ask them to sign in first.",
-        "该邮箱还没有注册账号，请让对方先在 Navop 登录一次",
+        "No account uses this email address. Ask the person to sign in to Optinel first.",
     ),
-    ("Only owners can add owners", "只有团队所有者可以添加所有者"),
+    ("Only owners can add owners", "Only team owners can add other owners."),
     (
         "Only owners can manage owners",
-        "只有团队所有者可以管理所有者",
+        "Only team owners can manage other owners.",
     ),
     (
         "Only owners can assign owners",
-        "只有团队所有者可以指派所有者",
+        "Only team owners can assign the owner role.",
     ),
     (
         "Only owners can remove admins",
-        "只有团队所有者可以移除管理员",
+        "Only team owners can remove administrators.",
     ),
     (
         "Owners cannot be removed from the website console",
-        "不能直接移除团队所有者，请先把所有者降级",
+        "Change the owner's role before removing them from the team.",
     ),
     (
         "Owners cannot change their own role",
-        "拥有者不能移除自己的拥有者角色，请先转让所有权",
+        "Transfer ownership before removing your own owner role.",
     ),
-    ("Insufficient team permissions", "当前角色没有该操作权限"),
-    ("Team membership required", "你不是该团队成员"),
+    ("Insufficient team permissions", "Your role does not allow this action."),
+    ("Team membership required", "You are not a member of this team."),
     ("Authentication required", NOT_LOGGED_IN_MESSAGE),
-    ("Invalid team role", "角色不合法"),
-    ("Email is required", "邮箱不能为空"),
+    ("Invalid team role", "Invalid team role"),
+    ("Email is required", "Enter an email address."),
 ];
 
-/// 把团队管理接口的错误转换成用户可读的中文文案
+/// Present team administration errors in plain English.
 ///
-/// 命中映射表时返回中文；未命中时返回服务端原文（`CloudApiError::Conflict`
-/// 等变体里已经是中文，直接透出）。
+/// Keep the original server message if it has no matching translation.
 pub fn team_admin_error_message(error: &CloudApiError) -> String {
     if matches!(error, CloudApiError::NotAuthenticated) {
         return NOT_LOGGED_IN_MESSAGE.to_string();
@@ -114,15 +113,15 @@ mod tests {
     #[test]
     fn maps_owner_permission_messages() {
         assert_eq!(
-            "只有团队所有者可以管理所有者",
+            "Only team owners can manage other owners.",
             translated("Only owners can manage owners")
         );
         assert_eq!(
-            "只有团队所有者可以指派所有者",
+            "Only team owners can assign the owner role.",
             translated("Only owners can assign owners")
         );
         assert_eq!(
-            "只有团队所有者可以移除管理员",
+            "Only team owners can remove administrators.",
             translated("Only owners can remove admins")
         );
     }
@@ -130,7 +129,7 @@ mod tests {
     #[test]
     fn maps_owner_removal_with_legacy_website_wording() {
         assert_eq!(
-            "不能直接移除团队所有者，请先把所有者降级",
+            "Change the owner's role before removing them from the team.",
             translated("Owners cannot be removed from the website console")
         );
     }
@@ -138,7 +137,7 @@ mod tests {
     #[test]
     fn maps_wrapped_server_message() {
         assert_eq!(
-            "只有团队所有者可以添加所有者",
+            "Only team owners can add other owners.",
             translated("添加团队成员失败: Only owners can add owners")
         );
     }

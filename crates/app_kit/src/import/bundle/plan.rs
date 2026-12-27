@@ -30,25 +30,25 @@ pub struct ImportReport {
 impl ImportReport {
     /// 弹窗与通知使用的一句话摘要。
     pub fn summary(&self) -> String {
-        let mut parts = vec![format!("新增 {} 个连接", self.added)];
+        let mut parts = vec![format!("Connections added: {}", self.added)];
         let extras = [
-            (self.workspaces_created, "新建 {n} 个工作区"),
-            (self.renamed, "{n} 个重名连接已追加后缀"),
-            (self.skipped, "跳过 {n} 个重复连接"),
-            (self.unsupported, "{n} 个连接类型当前产品不支持"),
+            (self.workspaces_created, "Workspaces created: {n}"),
+            (self.renamed, "Duplicate connection names given a suffix: {n}"),
+            (self.skipped, "Duplicate connections skipped: {n}"),
+            (self.unsupported, "Unsupported connection types: {n}"),
             (
                 self.skipped_port_forwarding,
-                "{n} 个端口转发暂未导入（连接引用未重映射）",
+                "Port forwards skipped because connection references were not remapped: {n}",
             ),
-            (self.ungrouped, "{n} 个连接已放入未分组"),
-            (self.needs_repair, "{n} 个连接需要重新输入密码"),
+            (self.ungrouped, "Connections moved to Ungrouped: {n}"),
+            (self.needs_repair, "Connections requiring a new password: {n}"),
         ];
         for (count, template) in extras {
             if count > 0 {
                 parts.push(template.replace("{n}", &count.to_string()));
             }
         }
-        parts.join("，")
+        parts.join(", ")
     }
 }
 
@@ -197,7 +197,7 @@ fn plan_connection(
     }
     let mut name = raw.name.trim().to_string();
     if name.is_empty() {
-        name = "未命名连接".to_string();
+        name = "Untitled connection".to_string();
     }
     if !used_identities.insert((normalize_name(&name), kind.clone())) {
         return Err(SkipReason::Duplicate);

@@ -40,9 +40,9 @@ mod tests {
     #[test]
     fn appimage_runtime_uses_the_original_image_not_the_mount_binary() {
         let temp_dir = tempfile::TempDir::new().expect("创建临时目录失败");
-        let appdir = temp_dir.path().join(".mount_Navop");
-        let mounted_exe = appdir.join("usr/bin/navop");
-        let appimage = temp_dir.path().join("Navop.AppImage");
+        let appdir = temp_dir.path().join(".mount_Optinel");
+        let mounted_exe = appdir.join("usr/bin/optinel");
+        let appimage = temp_dir.path().join("Optinel.AppImage");
         std::fs::create_dir_all(mounted_exe.parent().expect("挂载二进制缺少父目录"))
             .expect("创建挂载目录失败");
         std::fs::write(&mounted_exe, b"mounted binary").expect("写入挂载二进制失败");
@@ -61,8 +61,8 @@ mod tests {
     #[test]
     fn regular_installed_process_is_not_mistaken_for_appimage() {
         let temp_dir = tempfile::TempDir::new().expect("创建临时目录失败");
-        let appimage = temp_dir.path().join("Navop.AppImage");
-        let installed_exe = temp_dir.path().join("usr/bin/navop");
+        let appimage = temp_dir.path().join("Optinel.AppImage");
+        let installed_exe = temp_dir.path().join("usr/bin/optinel");
         std::fs::create_dir_all(installed_exe.parent().expect("安装二进制缺少父目录"))
             .expect("创建安装目录失败");
         std::fs::write(&appimage, b"appimage").expect("写入 AppImage 失败");

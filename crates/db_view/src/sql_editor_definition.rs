@@ -28,11 +28,11 @@ use crate::table_ddl::TableDdlSources;
 /// Deliberately not http(s): the handler matches on it, and anything that
 /// bypasses the handler would be handed to the platform as an unresolvable
 /// scheme instead of navigating a browser.
-pub const SQL_OBJECT_DETAILS_SCHEME: &str = "navop-sql-object";
+pub const SQL_OBJECT_DETAILS_SCHEME: &str = "optinel-sql-object";
 
 /// Synthetic target used as the `LocationLink` destination; the payload lives
 /// in [`DefaultSqlDefinitionProvider::pending`].
-const SQL_OBJECT_DETAILS_URI: &str = "navop-sql-object://details";
+const SQL_OBJECT_DETAILS_URI: &str = "optinel-sql-object://details";
 
 /// Whether `uri` is our synthetic object-details target.
 pub fn is_object_details_uri(uri: &Uri) -> bool {

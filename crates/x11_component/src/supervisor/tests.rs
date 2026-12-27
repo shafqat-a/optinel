@@ -111,7 +111,7 @@ async fn crash_is_notified_once_when_permanently_disabled() {
     assert!(embedded_disable_reason().is_some());
     let notice = take_restart_notification().expect("永久禁用也必须通知崩溃结果");
     assert!(notice.reason.contains("crash"));
-    assert!(notice.reason.contains("永久禁用"));
+    assert!(notice.reason.contains("permanently disabled"));
     assert!(
         take_restart_notification().is_none(),
         "同一次崩溃不得重复通知"

@@ -3,8 +3,8 @@
 //! 领域 crate 只注册“本域提供哪些工具”，产品身份、发现文件、server 生命周期
 //! 与工具集开关都由这里统一处理。
 //!
-//! 全量产品由 `navop_app::public_mcp_runtime` 托管 server；独立产品（navop-shell /
-//! navop-data）走这里。两条实现共用 `PublicMcpStartConfig`，并且都会观察
+//! 全量产品由 `optinel_app::public_mcp_runtime` 托管 server；独立产品（optinel-shell /
+//! optinel-data）走这里。两条实现共用 `PublicMcpStartConfig`，并且都会观察
 //! `AppSettings`：设置页改了工具集、权限模式或服务器模式之后立即收敛，不需要重启 App。
 
 pub mod config;

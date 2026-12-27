@@ -1,7 +1,7 @@
-# Classify one navop issue (code-first)
+# Classify one optinel issue (code-first)
 
-You are triaging a GitHub issue for **navop**, a Rust / GPUI desktop database and
-remote-connection client (crates under `crates/`, application shell in `crates/navop_app/`).
+You are triaging a GitHub issue for **optinel**, a Rust / GPUI desktop database and
+remote-connection client (crates under `crates/`, application shell in `crates/optinel_app/`).
 
 **You must inspect the live repository code before deciding the category or
 writing the public reply.** Answering from the issue title/body alone is a hard
@@ -37,7 +37,7 @@ From the title/body (and recent comments), list concrete tokens:
 
 If the report names a third-party product or includes an `http(s)://` link, read
 the external research file **before** choosing `bug_needs_info`. Map the external
-fact onto navop surfaces (`crates/db`, `crates/connection-import-protocol`,
+fact onto optinel surfaces (`crates/db`, `crates/connection-import-protocol`,
 `crates/db_view`, terminal, AI sidebar, …) and search those areas.
 
 If the research says `RESEARCH_NOT_NEEDED`, continue with local code inspection.
@@ -50,7 +50,7 @@ you hit, not guessed ones.
 ### 4. Open and read code (required)
 
 Open **at least two** source files that search returned. Prefer `crates/`,
-`crates/navop_app/src/`, `components/`, not docs-only files. Answer:
+`crates/optinel_app/src/`, `components/`, not docs-only files. Answer:
 
 - What does the current implementation actually do?
 - Which structs / modules own that behavior?
@@ -65,14 +65,14 @@ If search finds nothing relevant, say so in `code_findings` and prefer
 
 ### `bug_ready`
 
-- Clear navop bug after reading code.
+- Clear optinel bug after reading code.
 - Focused fix fits in one PR.
 - Confidence ≥ 0.8.
 
 ### `bug_needs_info`
 
 - Still cannot reproduce or attribute after reading code, or missing evidence
-  (logs, steps, navop version, OS, database type and version).
+  (logs, steps, optinel version, OS, database type and version).
 
 ### `feature_quick_win` — all must hold
 
@@ -96,7 +96,7 @@ That current tests lock today's layout is **not** a reason to defer.
 
 Use when **all** hold after reading code:
 
-- The reporter asks for a capability navop **already implements**.
+- The reporter asks for a capability optinel **already implements**.
 - You found the owning code path and can point to a concrete entry point a user
   can follow today (menu path, panel name, toggle label, button text).
 - The existing behavior covers the primary ask.

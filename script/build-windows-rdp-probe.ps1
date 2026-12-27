@@ -114,7 +114,7 @@ function Invoke-ProbeBuild {
     }
     $commands += "exit /b 0"
     $tempScript = Join-Path ([IO.Path]::GetTempPath()) `
-        ("navop-rdp-probe-{0}.cmd" -f [guid]::NewGuid())
+        ("optinel-rdp-probe-{0}.cmd" -f [guid]::NewGuid())
 
     try {
         $encoding = New-Object System.Text.UTF8Encoding($false)

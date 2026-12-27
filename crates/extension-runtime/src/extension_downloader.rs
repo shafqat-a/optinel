@@ -71,7 +71,7 @@ pub async fn install_marketplace_entry_with_progress(
     let staging =
         download_marketplace_entry_to_staging_with_progress(http_client, entry, on_progress)
             .await?;
-    let registry = ExtensionRegistry::global().ok_or_else(|| anyhow!("扩展系统未初始化"))?;
+    let registry = ExtensionRegistry::global().ok_or_else(|| anyhow!("The extension system is not ready"))?;
     let registry = registry
         .read()
         .map_err(|error| anyhow!("registry lock poisoned: {error}"))?;
@@ -133,7 +133,7 @@ pub(crate) fn install_from_staging_with_policy(
     let package_root = package_root(staging_dir)?;
     let kind = requested_kind
         .or_else(|| direct_package_kind(&package_root))
-        .ok_or_else(|| anyhow!("无法识别扩展包类型: {}", staging_dir.display()))?;
+        .ok_or_else(|| anyhow!("Unknown extension package type: {}", staging_dir.display()))?;
     enforce_install_security_policy(&package_root, kind, allow_high_risk_permissions)?;
     verify_package_identity_at(&package_root, Some(kind), expected_entry_id)?;
     if kind == ExtensionKind::LanguageBundle {
@@ -200,7 +200,7 @@ fn verify_package_identity_at(
         && requested != detected
     {
         anyhow::bail!(
-            "包内类型与市场条目不一致：条目声明 {:?}，包内实际为 {:?}",
+            "Package type mismatch: the marketplace lists {:?}, but the package contains {:?}",
             requested,
             detected
         );
@@ -210,7 +210,7 @@ fn verify_package_identity_at(
     };
     let kind = requested_kind
         .or_else(|| direct_package_kind(package_root))
-        .ok_or_else(|| anyhow!("无法识别扩展包类型"))?;
+        .ok_or_else(|| anyhow!("Unknown extension package type"))?;
     let install_name = if kind == ExtensionKind::LanguageBundle {
         read_language_bundle_install_manifest(package_root)?.id
     } else {
@@ -225,7 +225,7 @@ fn checked_expected_entry_id(expected_entry_id: Option<&str>) -> Result<Option<&
         Some(expected) => {
             let expected = expected.trim();
             if expected.is_empty() {
-                anyhow::bail!("市场条目身份为空或全为空白，拒绝安装");
+                anyhow::bail!("The marketplace entry has no ID. Installation canceled.");
             }
             Ok(Some(expected))
         }
@@ -238,7 +238,7 @@ fn verify_entry_identity(expected_entry_id: Option<&str>, install_name: &str) ->
     };
     if install_name != expected {
         anyhow::bail!(
-            "包内身份与市场条目不一致：条目 {}，包内安装名为 {}；拒绝安装，避免覆盖其它扩展",
+            "The marketplace ID {} does not match the package name {}. Installation canceled to avoid overwriting another extension.",
             expected,
             install_name
         );
@@ -541,12 +541,12 @@ fn package_install_name(staging_dir: &Path, kind: ExtensionKind) -> Result<Strin
         .filter(|value| !value.trim().is_empty())
         .map(validate_install_name)
         .transpose()?
-        .ok_or_else(|| anyhow!("{manifest_file} 缺少 {field} 字段"))
+        .ok_or_else(|| anyhow!("{manifest_file} is missing the {field} field"))
 }
 
 fn validate_install_name(name: &str) -> Result<String> {
     if name == "." || name == ".." || name.contains('/') || name.contains('\\') {
-        anyhow::bail!("扩展安装名不能包含路径分隔符或相对路径: {name}");
+        anyhow::bail!("Extension names cannot contain path separators or relative paths: {name}");
     }
     Ok(name.to_string())
 }
@@ -564,7 +564,7 @@ fn enforce_install_security_policy(
     let review = build_permission_review(&manifest.permissions)?;
     if review.high_risk_count > 0 && !allow_high_risk_permissions {
         anyhow::bail!(
-            "扩展 {} 声明了 {} 个高危权限,当前需要权限确认 UI 后才能安装:\n{}",
+            "Extension {} requests {} sensitive permissions. Review them before installing:\n{}",
             manifest.id,
             review.high_risk_count,
             review.summary

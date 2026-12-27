@@ -423,7 +423,7 @@ impl NshTab {
             for runtime_id in backends {
                 if cancel.is_cancelled() {
                     release(&service, activations).await;
-                    let _ = sender.send(Err("页面在 provider 激活完成前就关闭了".to_owned()));
+                    let _ = sender.send(Err("The page closed before the provider finished starting".to_owned()));
                     return;
                 }
                 match service.activate_runtime(&runtime_id).await {
@@ -431,7 +431,7 @@ impl NshTab {
                     Err(error) => {
                         release(&service, activations).await;
                         let _ =
-                            sender.send(Err(format!("激活 provider `{runtime_id}` 失败：{error}")));
+                            sender.send(Err(format!("Failed to activate provider `{runtime_id}`: {error}")));
                         return;
                     }
                 }
@@ -446,7 +446,7 @@ impl NshTab {
                     }
                     Err(error) => {
                         release(&service, activations).await;
-                        let _ = sender.send(Err(format!("打开连接资源失败：{error:#}")));
+                        let _ = sender.send(Err(format!("Failed to open the connection resource: {error:#}")));
                     }
                 }
                 return;
@@ -456,7 +456,7 @@ impl NshTab {
         self._prepare = Some(cx.spawn(async move |this, cx| {
             let result = receiver
                 .await
-                .unwrap_or_else(|_| Err("provider 激活任务被丢弃".to_owned()));
+                .unwrap_or_else(|_| Err("Provider activation task was dropped".to_owned()));
             let _ = this.update(cx, |this, cx| {
                 match result {
                     Ok((activations, connection)) => {
@@ -501,21 +501,21 @@ impl NshTab {
                 .collect::<Vec<_>>();
             let mut body = v_flex()
                 .gap_3()
-                .child(format!("扩展 {title}（{version}）请求以下敏感权限："))
+                .child(format!("Extension {title} ({version}) requests the following sensitive permissions:"))
                 .children(permissions);
             if request.clipboard {
-                body = body.child("剪贴板：允许此扩展读取和写入系统剪贴板。");
+                body = body.child("Clipboard: allow this extension to read and write the system clipboard.");
             }
-            body = body.child("仅在批准后启动扩展。取消不会保存授权记录。");
+            body = body.child("The extension starts only with your approval. Canceling saves no permissions.");
             dialog
-                .title("扩展权限申请")
+                .title("Extension permissions")
                 .width(gpui::px(520.0))
                 .child(body)
                 .confirm()
                 .button_props(
                     DialogButtonProps::default()
-                        .ok_text("允许并打开")
-                        .cancel_text("取消")
+                        .ok_text("Allow and open")
+                        .cancel_text("Cancel")
                         .show_cancel(true),
                 )
                 .on_ok(move |_, window, cx| {
@@ -537,7 +537,7 @@ impl NshTab {
                             }
                             Err(error) => {
                                 let message =
-                                    format!("保存扩展权限批准失败，扩展未启动：{error:#}");
+                                    format!("Could not save permissions. The extension did not start: {error:#}");
                                 tracing::error!(extension_id = %tab.extension_id, "{message}");
                                 tab.permission_state = PermissionState::Denied;
                                 tab.error = Some(message);
@@ -574,7 +574,7 @@ impl NshTab {
                     extension_id = %self.extension_id,
                     route = %self.route_display(),
                     path = %self.contribution.entry_path.display(),
-                    "nsh 页面装载失败: {error:#}"
+                    "Failed to load the NSH page: {error:#}"
                 );
                 self.error = Some(format!("{error:#}"));
                 cx.notify();
@@ -601,7 +601,7 @@ impl NshTab {
                     tracing::warn!(
                         extension_id = %self.extension_id,
                         route = %self.route_display(),
-                        "连接资源接入失败，params.connection 置空: {error:#}"
+                        "Failed to attach connection resource. Clearing params.connection: {error:#}"
                     );
                     Value::Null
                 }
@@ -641,7 +641,7 @@ impl NshTab {
             host: self.channel.clone(),
             context: nsh_engine::EngineContext::default().with(api),
             // 页面数据（`nsh/storage` 的 `storage.json`、窗口位置等）跟
-            // Navop 的数据目录走：不传时 nsh 退回系统的 Application
+            // Optinel 的数据目录走：不传时 nsh 退回系统的 Application
             // Support 根目录，备份/迁移/卸载都管不到。
             data_dir: nsh_data_dir(),
             // 原生组件（`<Terminal/>` 这类）按**本页面**的注册表注入：
@@ -682,7 +682,7 @@ impl NshTab {
                 tracing::error!(
                     extension_id = %extension_id,
                     route = %route,
-                    "nsh app 错误: {message}"
+                    "NSH app error: {message}"
                 );
             });
             view.load(program.app);
@@ -705,7 +705,7 @@ impl NshTab {
                     tracing::warn!(
                         app = %loaded.app.id,
                         build = loaded.app.build,
-                        "nsh 包首帧报错，不接受这个 build"
+                        "The NSH package failed on the first frame. This build was rejected."
                     );
                     return;
                 }
@@ -804,7 +804,7 @@ impl EventPump {
         kind: String,
         since: u64,
         cancel: CancellationToken,
-    ) -> Result<Value, crate::host_error::NavopError> {
+    ) -> Result<Value, crate::host_error::OptinelError> {
         // 宿主事件：`handle: "host"` 表示订阅宿主进程自己发的事件，不需要
         // provider 资源句柄。帧形状与 provider 事件一致，页面侧代码不变。
         if resource == super::host_events::HOST_HANDLE {
@@ -820,9 +820,9 @@ impl EventPump {
             .and_then(Value::as_str)
             .map(str::to_owned);
         let Some(handle) = opened_handle else {
-            let mut error = crate::host_error::NavopError::new(
+            let mut error = crate::host_error::OptinelError::new(
                 crate::host_error::ErrorCode::ProtocolError,
-                "provider 的 event open 结果没有 handle",
+                "The provider did not return a handle when opening the event stream",
             );
             error.details = Some(opened);
             return Err(error);
@@ -897,7 +897,7 @@ impl EventPump {
                                     "cursor": cursor,
                                     "error": {
                                         "code": "EVENT_OVERFLOW",
-                                        "message": format!("事件缓冲溢出，丢弃了 {dropped} 条"),
+                                        "message": format!("Event buffer overflow. Dropped {dropped} events."),
                                         "retryable": true,
                                     },
                                 }),
@@ -987,7 +987,7 @@ impl EventPump {
                                 "cursor": cursor,
                                 "error": {
                                     "code": "EVENT_OVERFLOW",
-                                    "message": format!("宿主事件缓冲溢出，丢弃了 {dropped} 条"),
+                                    "message": format!("Host event buffer overflow. Dropped {dropped} events."),
                                     "retryable": true,
                                 },
                             }),
@@ -1092,7 +1092,7 @@ impl Render for NshTab {
                         tracing::error!(
                             extension_id = %self.extension_id,
                             route = %self.route_display(),
-                            "nsh 页面 provider 激活失败: {error}"
+                            "Failed to activate the NSH page provider: {error}"
                         );
                         self.error = Some(error);
                     }
@@ -1124,13 +1124,13 @@ impl Render for NshTab {
                 root = root
                     .p_4()
                     .text_sm()
-                    .child(SharedString::from(format!("nsh 页面装载失败：\n{error}")));
+                    .child(SharedString::from(format!("Could not load the NSH page:\n{error}")));
             }
             (None, None) if self.permission_state == PermissionState::Denied => {
                 root = root
                     .p_4()
                     .text_sm()
-                    .child("未授予扩展权限，页面未启动。重新打开扩展可再次申请。");
+                    .child("Permission denied. Reopen the extension to request access again.");
             }
             (None, None) => {}
         }
@@ -1142,12 +1142,12 @@ impl Render for NshTab {
 ///
 /// 图标文件走 `local-icon/` 资产命名空间（应用 `AssetSource` 直接读盘，
 /// SVG 以图像方式解码可保留原色）；文件缺失或没声明时用通用扩展图标。
-/// nsh 页面数据的根目录：`<Navop 数据目录>/nsh`。
+/// nsh 页面数据的根目录：`<Optinel 数据目录>/nsh`。
 ///
 /// 每个页面再由 nsh 按自己 `nsh.json` 的 `id` 在下面各占一个目录
 /// （`storage.json` 就写在 `<root>/<app id>/storage.json`）。不传
 /// `data_dir` 时 nsh 会退回系统的 `Application Support` 根目录，页面数据
-/// 就散落在 Navop 的数据目录之外，Navop 的备份、迁移和卸载都管不到。
+/// 就散落在 Optinel 的数据目录之外，Optinel 的备份、迁移和卸载都管不到。
 fn nsh_data_dir() -> Option<PathBuf> {
     one_core::app_dirs::data_dir().map(|data_dir| nsh_data_dir_in(&data_dir))
 }
@@ -1262,7 +1262,7 @@ impl NshTab {
             None | Some(RuntimeChangeDecision::Ignore) => {}
             Some(RuntimeChangeDecision::Fail) => {
                 self.fail(
-                    "provider 已被移除或无法自动重启，请关闭这个页面后重新打开",
+                    "The provider was removed or could not restart. Close and reopen this page.",
                     cx,
                 );
             }
@@ -1270,7 +1270,7 @@ impl NshTab {
                 if self.is_connection {
                     // 连接型页面的启动参数（连接配置 + 凭据引用）在准备阶段
                     // 就交给 provider 了，本结构没有可以重放的东西。
-                    self.fail("provider 已重启，请重新打开这条连接", cx);
+                    self.fail("The provider restarted. Reopen this connection.", cx);
                     return;
                 }
                 self.remount(cx);
@@ -1382,14 +1382,14 @@ mod tests {
         let _ = extension_icon(None);
     }
 
-    /// 页面的数据根是 `<Navop 数据目录>/nsh`：扩展页面存的东西（面板记录、
-    /// 窗口位置）要跟着 Navop 的数据目录走，不能落在系统 Application
+    /// 页面的数据根是 `<Optinel 数据目录>/nsh`：扩展页面存的东西（面板记录、
+    /// 窗口位置）要跟着 Optinel 的数据目录走，不能落在系统 Application
     /// Support 根目录下。
     #[test]
-    fn nsh_pages_keep_their_data_under_navops_data_dir() {
+    fn nsh_pages_keep_their_data_under_optinels_data_dir() {
         assert_eq!(
-            nsh_data_dir_in(std::path::Path::new("/data/navop")),
-            std::path::Path::new("/data/navop/nsh")
+            nsh_data_dir_in(std::path::Path::new("/data/optinel")),
+            std::path::Path::new("/data/optinel/nsh")
         );
     }
 

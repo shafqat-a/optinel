@@ -3,7 +3,7 @@ use std::fmt;
 use zeroize::Zeroizing;
 
 use crate::error::WindowsRdpHostError;
-use crate::ffi::{NavopRdpBorrowedSecret, NavopRdpBorrowedUtf16, NavopRdpCredentialBundle};
+use crate::ffi::{OptinelRdpBorrowedSecret, OptinelRdpBorrowedUtf16, OptinelRdpCredentialBundle};
 
 /// One-shot identity and secrets for the native RDP host.
 ///
@@ -112,9 +112,9 @@ impl WindowsRdpCredentialBundle {
         self.gateway_password = None;
     }
 
-    pub(crate) fn as_native(&self) -> Result<NavopRdpCredentialBundle, WindowsRdpHostError> {
-        Ok(NavopRdpCredentialBundle {
-            struct_size: std::mem::size_of::<NavopRdpCredentialBundle>() as u32,
+    pub(crate) fn as_native(&self) -> Result<OptinelRdpCredentialBundle, WindowsRdpHostError> {
+        Ok(OptinelRdpCredentialBundle {
+            struct_size: std::mem::size_of::<OptinelRdpCredentialBundle>() as u32,
             abi_version: crate::ffi::ABI_VERSION,
             server_password: borrowed_secret(
                 self.server_password
@@ -168,16 +168,16 @@ fn redacted_text(text: &Option<Vec<u16>>) -> String {
     }
 }
 
-fn borrowed_utf16(text: Option<&[u16]>) -> Result<NavopRdpBorrowedUtf16, WindowsRdpHostError> {
+fn borrowed_utf16(text: Option<&[u16]>) -> Result<OptinelRdpBorrowedUtf16, WindowsRdpHostError> {
     let Some(text) = text else {
-        return Ok(NavopRdpBorrowedUtf16 {
+        return Ok(OptinelRdpBorrowedUtf16 {
             data: std::ptr::null(),
             len: 0,
         });
     };
 
     let len = u32::try_from(text.len()).map_err(|_| WindowsRdpHostError::InvalidArgument)?;
-    Ok(NavopRdpBorrowedUtf16 {
+    Ok(OptinelRdpBorrowedUtf16 {
         data: if text.is_empty() {
             std::ptr::null()
         } else {
@@ -187,9 +187,9 @@ fn borrowed_utf16(text: Option<&[u16]>) -> Result<NavopRdpBorrowedUtf16, Windows
     })
 }
 
-fn borrowed_secret(secret: Option<&[u16]>) -> Result<NavopRdpBorrowedSecret, WindowsRdpHostError> {
+fn borrowed_secret(secret: Option<&[u16]>) -> Result<OptinelRdpBorrowedSecret, WindowsRdpHostError> {
     let Some(secret) = secret else {
-        return Ok(NavopRdpBorrowedSecret {
+        return Ok(OptinelRdpBorrowedSecret {
             data: std::ptr::null(),
             len: 0,
         });
@@ -197,7 +197,7 @@ fn borrowed_secret(secret: Option<&[u16]>) -> Result<NavopRdpBorrowedSecret, Win
 
     let len = u32::try_from(secret.len()).map_err(|_| WindowsRdpHostError::InvalidArgument)?;
 
-    Ok(NavopRdpBorrowedSecret {
+    Ok(OptinelRdpBorrowedSecret {
         data: if secret.is_empty() {
             std::ptr::null()
         } else {

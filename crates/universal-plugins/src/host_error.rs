@@ -1,12 +1,12 @@
-//! 结构化的 navop 错误（host ABI v2 §6）。
+//! 结构化的 optinel 错误（host ABI v2 §6）。
 //!
 //! 稳定 code + message + retryable + 可选 details；页面侧从 `host.call` 的
 //! rejection 上读 `error.code` / `error.retryable` / `error.details`。nsh 的
 //! [`HostCall::reject_error`](nsh_engine::HostCall::reject_error) 直接把
 //! `JsError` 变成带属性的 JS 错误，所以这里不再编码 markers/base64 信封，
-//! 只负责把 `NavopError` 翻译成 `JsError::Fields`。
+//! 只负责把 `OptinelError` 翻译成 `JsError::Fields`。
 //!
-//! 本模块不依赖任何 UI 平面类型，只产出 `NavopError`；调用方把它翻成
+//! 本模块不依赖任何 UI 平面类型，只产出 `OptinelError`；调用方把它翻成
 //! `JsError` 再经 `HostCall::reject_error` / `HostReply::reply_error` 交给脚本。
 
 use nsh_core::element::{ErrorClass, ErrorFields, JsError};
@@ -51,16 +51,16 @@ impl ErrorCode {
     }
 }
 
-/// 一条 navop 错误：code + message + retryable + 可选 details。
+/// 一条 optinel 错误：code + message + retryable + 可选 details。
 #[derive(Clone, Debug)]
-pub(crate) struct NavopError {
+pub(crate) struct OptinelError {
     pub(crate) code: ErrorCode,
     pub(crate) message: String,
     pub(crate) retryable: bool,
     pub(crate) details: Option<serde_json::Value>,
 }
 
-impl NavopError {
+impl OptinelError {
     pub(crate) fn new(code: ErrorCode, message: impl Into<String>) -> Self {
         Self {
             code,
@@ -90,7 +90,7 @@ impl NavopError {
     }
 }
 
-impl From<extension_host::HostError> for NavopError {
+impl From<extension_host::HostError> for OptinelError {
     fn from(error: extension_host::HostError) -> Self {
         use extension_host::HostError as ProviderError;
         let (code, details) = match &error {
@@ -140,17 +140,17 @@ impl From<extension_host::HostError> for NavopError {
     }
 }
 
-/// 把激活/服务层错误映射为结构化 navop 错误。
-pub(crate) fn service_error(error: extension_plugin_adapter::ActivationError) -> NavopError {
+/// 把激活/服务层错误映射为结构化 optinel 错误。
+pub(crate) fn service_error(error: extension_plugin_adapter::ActivationError) -> OptinelError {
     use extension_plugin_adapter::ActivationError as A;
     let (code, retryable) = match &error {
         A::RuntimeNotFound { .. } | A::InvalidRuntime { .. } => (ErrorCode::BackendNotFound, false),
         A::SessionStart(_) => (ErrorCode::BackendStartFailed, true),
         A::HostBlob(_) | A::RuntimeNotReady { .. } => (ErrorCode::RuntimeUnavailable, false),
     };
-    let mut navop = NavopError::new(code, error.to_string());
-    navop.retryable = retryable;
-    navop
+    let mut mapped = OptinelError::new(code, error.to_string());
+    mapped.retryable = retryable;
+    mapped
 }
 
 fn truncate_chars(value: &str, max: usize) -> String {
@@ -166,7 +166,7 @@ fn truncate_chars(value: &str, max: usize) -> String {
 mod tests {
     use super::*;
 
-    fn code(error: &NavopError) -> String {
+    fn code(error: &OptinelError) -> String {
         error
             .to_js_error()
             .code()
@@ -174,7 +174,7 @@ mod tests {
             .to_owned()
     }
 
-    fn field(error: &NavopError, key: &str) -> Option<Value> {
+    fn field(error: &OptinelError, key: &str) -> Option<Value> {
         match error.to_js_error() {
             JsError::Fields(fields) => fields.field(key).cloned(),
             other => panic!("expected JsError::Fields, got {other:?}"),
@@ -183,7 +183,7 @@ mod tests {
 
     #[test]
     fn invalid_handle_becomes_a_structured_js_error() {
-        let error = NavopError::new(ErrorCode::InvalidHandle, "invalid blob handle `blob-1`");
+        let error = OptinelError::new(ErrorCode::InvalidHandle, "invalid blob handle `blob-1`");
         let js = error.to_js_error();
         assert_eq!(js.code(), Some("INVALID_HANDLE"));
         assert_eq!(js.message(), "invalid blob handle `blob-1`");
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn cancelled_maps_to_request_cancelled() {
-        let error = NavopError::from(extension_host::HostError::Cancelled {
+        let error = OptinelError::from(extension_host::HostError::Cancelled {
             method: "job/start".into(),
         });
         assert_eq!(code(&error), "REQUEST_CANCELLED");
@@ -202,7 +202,7 @@ mod tests {
 
     #[test]
     fn timeout_maps_to_retryable_request_timeout() {
-        let error = NavopError::from(extension_host::HostError::Timeout {
+        let error = OptinelError::from(extension_host::HostError::Timeout {
             method: "resource/invoke".into(),
             timeout_ms: 30_000,
         });
@@ -213,7 +213,7 @@ mod tests {
     #[test]
     fn frame_too_large_maps_to_result_too_large() {
         let error =
-            NavopError::from(extension_host::HostError::FrameTooLarge { limit_bytes: 4096 });
+            OptinelError::from(extension_host::HostError::FrameTooLarge { limit_bytes: 4096 });
         assert_eq!(code(&error), "RESULT_TOO_LARGE");
         assert_eq!(
             field(&error, "details").unwrap()["limitBytes"],

@@ -57,7 +57,7 @@ pub(crate) const STARTER_COUNT: usize = 3;
 /// 仓库的技能问答式起手话。外部 ACP agent 多半就是编码 agent，保留原文案。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum StarterFlavor {
-    /// 内置 One Agent（navop 自研内核）。
+    /// 内置 One Agent（optinel 自研内核）。
     Builtin,
     /// 外部 ACP agent（编码 agent）。
     Acp,

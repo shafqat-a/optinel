@@ -468,7 +468,7 @@ impl AgentChatView {
             let mut acp = Some(acp);
             let result = match acp.as_mut() {
                 Some(connection) => connection.create_session(workspace_root).await,
-                None => unreachable!("acp 连接在发起 session/new 前被取走"),
+                None => unreachable!("The ACP connection was removed before session/new."),
             };
             let _ = this.update(cx, |this, cx| {
                 if !this.is_current_acp_session_transition(operation, &agent_id, &session_uid) {
@@ -864,7 +864,7 @@ pub(crate) fn acp_session_placeholder(
 /// ACP 区的小标题 + 刷新按钮。
 ///
 /// 手工分组而不是给内置会话行加前缀：内置会话和 ACP 会话是两套持久化，视觉上分开更诚实，
-/// 但要挨着放，用户一眼能看到「哪些在 navop 里、哪些在外面」。
+/// 但要挨着放，用户一眼能看到「哪些在 optinel 里、哪些在外面」。
 pub(crate) fn acp_session_section_header(
     theme: &AgentChatTheme,
     element_id: SharedString,

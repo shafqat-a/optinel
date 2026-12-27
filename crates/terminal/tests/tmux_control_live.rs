@@ -1,6 +1,6 @@
 //! Real SSH + tmux control-mode integration test.
 //!
-//! Requires `NAVOP_LIVE_SSH=user:password@host:port` and tmux >= 3.2 on the
+//! Requires `OPTINEL_LIVE_SSH=user:password@host:port` and tmux >= 3.2 on the
 //! remote host. Run with:
 //!
 //! `cargo test -p terminal --test tmux_control_live -- --ignored --nocapture`
@@ -28,8 +28,8 @@ struct LiveTarget {
 impl LiveTarget {
     fn from_env() -> Self {
         let raw =
-            std::env::var("NAVOP_LIVE_SSH").expect("set NAVOP_LIVE_SSH=user:password@host:port");
-        let (userinfo, hostport) = raw.rsplit_once('@').expect("NAVOP_LIVE_SSH needs '@'");
+            std::env::var("OPTINEL_LIVE_SSH").expect("set OPTINEL_LIVE_SSH=user:password@host:port");
+        let (userinfo, hostport) = raw.rsplit_once('@').expect("OPTINEL_LIVE_SSH needs '@'");
         let (username, password) = userinfo.split_once(':').expect("need user:password");
         let (host, port) = hostport
             .rsplit_once(':')
@@ -135,9 +135,9 @@ async fn wait_for_changed_state(
 async fn tmux_control_mode_reads_state_and_sends_keys_over_real_ssh() -> Result<()> {
     let target = LiveTarget::from_env();
     let manager = Arc::new(SshSessionManager::new(target.config()));
-    let session_name = "navop-live-tmux";
-    let decoy_session_name = "navop-live-decoy";
-    let marker_path = "/tmp/navop-live-tmux-marker";
+    let session_name = "optinel-live-tmux";
+    let decoy_session_name = "optinel-live-decoy";
+    let marker_path = "/tmp/optinel-live-tmux-marker";
 
     run_remote(
         &manager,
@@ -270,9 +270,9 @@ async fn tmux_control_mode_reads_state_and_sends_keys_over_real_ssh() -> Result<
 async fn tmux_custom_socket_is_discovered_and_controlled_over_real_ssh() -> Result<()> {
     let target = LiveTarget::from_env();
     let manager = Arc::new(SshSessionManager::new(target.config()));
-    let session_name = "navop-custom-socket";
-    let socket_path = "/tmp/navop-live-tmux.sock";
-    let marker_path = "/tmp/navop-custom-socket-marker";
+    let session_name = "optinel-custom-socket";
+    let socket_path = "/tmp/optinel-live-tmux.sock";
+    let marker_path = "/tmp/optinel-custom-socket-marker";
     let socket = shell_single_quote(socket_path);
 
     run_remote(

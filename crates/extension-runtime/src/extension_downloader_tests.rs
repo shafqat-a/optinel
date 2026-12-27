@@ -425,7 +425,7 @@ fn install_from_staging_generic_rejects_composite_high_risk_permissions() {
     let err = install_from_staging_generic(&staging, &registry, Some(ExtensionKind::Composite))
         .unwrap_err();
 
-    assert!(err.to_string().contains("高危权限"));
+    assert!(err.to_string().contains("sensitive permissions"));
     assert!(!tmp.path().join("extensions/composite/acme.shell").exists());
 }
 
@@ -461,7 +461,7 @@ fn install_from_staging_generic_rejects_path_install_name_before_copy() {
     let err =
         install_from_staging_generic(&staging, &registry, Some(ExtensionKind::DatabaseDriver))
             .unwrap_err();
-    assert!(err.to_string().contains("安装名"));
+    assert!(err.to_string().contains("package name"));
     assert!(!tmp.path().join("extensions").exists());
 }
 
@@ -511,7 +511,7 @@ fn install_from_staging_generic_preserves_existing_extension_when_reinstall_fail
             .unwrap_err();
 
     assert!(err.to_string().contains("install DatabaseDriver"));
-    assert!(format!("{err:#}").contains("驱动入口不存在"));
+    assert!(format!("{err:#}").contains("Driver entry point does not exist"));
     assert_eq!(
         b"keep me",
         fs::read(installed.join("old-marker")).unwrap().as_slice()

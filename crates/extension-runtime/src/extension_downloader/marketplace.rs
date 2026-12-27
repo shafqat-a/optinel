@@ -175,7 +175,7 @@ impl MarketplaceEntry {
         }
         let requirement = VersionReq::parse(required).map_err(|error| {
             anyhow::anyhow!(
-                "marketplace entry {} 的 engines.onetcli {:?} 不是合法 SemVer range: {}",
+                "Marketplace entry {} has an invalid engines.onetcli version range {:?}: {}",
                 self.id,
                 required,
                 error
@@ -183,7 +183,7 @@ impl MarketplaceEntry {
         })?;
         if !host_version_satisfies(&requirement, current) {
             anyhow::bail!(
-                "插件 {} 要求 Navop {}, 当前 Navop 版本 {}, 请先升级 Navop 或安装兼容版本",
+                "Plugin {} requires Optinel {}. You have {}. Update Optinel or install a compatible plugin.",
                 self.name,
                 required,
                 current
@@ -592,13 +592,13 @@ mod tests {
             let error = entry
                 .check_host_compatibility_with(&Version::parse(incompatible).unwrap())
                 .unwrap_err();
-            assert!(error.to_string().contains("要求 Navop >=0.10.0"));
+            assert!(error.to_string().contains("requires Optinel >=0.10.0"));
         }
 
         entry.engines.onetcli = "not-a-range".to_string();
         let error = entry
             .check_host_compatibility_with(&Version::parse("0.10.0").unwrap())
             .unwrap_err();
-        assert!(error.to_string().contains("不是合法 SemVer range"));
+        assert!(error.to_string().contains("version range"));
     }
 }

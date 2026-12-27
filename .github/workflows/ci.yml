@@ -43,7 +43,7 @@ jobs:
       # sccache 每次都要重装一遍，PR 上光装依赖就要多等好几分钟。
       #
       # Windows 的 x64 / x86 是两个独立目标，各自独占 runner（同 release 的
-      # windows-x64 / win32）：x86 只做 navop 的构建形态检查、不跑测试
+      # windows-x64 / win32）：x86 只做 optinel 的构建形态检查、不跑测试
       # （script/test-windows.ps1 固定 `vcvarsall x64` + `cargo test --all`）。
       - name: Resolve platform matrix
         id: matrix
@@ -52,10 +52,10 @@ jobs:
         run: |
           set -euo pipefail
           platform="${REQUESTED_PLATFORM:-all}"
-          macos_arm64='{"target":"aarch64-apple-darwin","os":"macos-26","public_label":"macos-arm64","platform":"macos","products":"navop navop-shell navop-data","tests":"true"}'
-          linux_x64='{"target":"x86_64-unknown-linux-gnu","os":"ubuntu-latest","public_label":"linux-x64","platform":"linux","products":"navop navop-shell navop-data","tests":"true"}'
-          windows_x64='{"target":"x86_64-pc-windows-msvc","os":"windows-2022","public_label":"windows-x64","platform":"windows","products":"navop navop-shell navop-data","tests":"true"}'
-          windows_x86='{"target":"i686-pc-windows-msvc","os":"windows-2022","public_label":"windows-x86","platform":"windows","products":"navop","tests":"false"}'
+          macos_arm64='{"target":"aarch64-apple-darwin","os":"macos-26","public_label":"macos-arm64","platform":"macos","products":"optinel optinel-shell optinel-data","tests":"true"}'
+          linux_x64='{"target":"x86_64-unknown-linux-gnu","os":"ubuntu-latest","public_label":"linux-x64","platform":"linux","products":"optinel optinel-shell optinel-data","tests":"true"}'
+          windows_x64='{"target":"x86_64-pc-windows-msvc","os":"windows-2022","public_label":"windows-x64","platform":"windows","products":"optinel optinel-shell optinel-data","tests":"true"}'
+          windows_x86='{"target":"i686-pc-windows-msvc","os":"windows-2022","public_label":"windows-x86","platform":"windows","products":"optinel","tests":"false"}'
           case "$platform" in
             all) matrix="[$macos_arm64,$linux_x64,$windows_x64,$windows_x86]" ;;
             macos) matrix="[$macos_arm64]" ;;
@@ -182,9 +182,9 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-          key: navop-cargo-inputs-v1-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          key: optinel-cargo-inputs-v1-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            navop-cargo-inputs-v1-${{ runner.os }}-
+            optinel-cargo-inputs-v1-${{ runner.os }}-
             release-cargo-inputs-${{ runner.os }}-${{ matrix.target }}-
       - name: Install system dependencies
         if: ${{ matrix.platform != 'windows' }}
@@ -235,16 +235,16 @@ jobs:
       # 每个 runner 只带自己那一个产品，extension-runtime 之类共享 crate 的 feature
       # 就按该产品的特性集求值。而 `cargo test --all` 会把整个 workspace 的特性
       # 合并求值，于是「某个产品单独构建时这段代码没有调用者 / 这个 feature 不存在」
-      # 这类问题只有在发版时才炸：beta.1 的 `navop ... does not contain these
-      # features`、beta.2 的 navop-data 未门控终端视图、beta.3 的 install_flow
+      # 这类问题只有在发版时才炸：beta.1 的 `optinel ... does not contain these
+      # features`、beta.2 的 optinel-data 未门控终端视图、beta.3 的 install_flow
       # 死代码都是这一类。
       #
       # 这里沿用 release.yml 的 products 列表，在同一 runner 内逐产品 check，
-      # 参数也抄自 release.yml 的构建步骤（独立产品不传 feature；navop 的 win32 是
+      # 参数也抄自 release.yml 的构建步骤（独立产品不传 feature；optinel 的 win32 是
       # 「默认集减去 shell-plugins」）。只把 `cargo build --release` 换成
       # `cargo check`：feature 门控、未使用导入、死代码在 check 阶段就会带着
       # `-D warnings` 报错，代价比完整构建小一个量级。
-      # 覆盖 linux x64 / macOS arm64 / Windows x64（+ navop 的 win32）这几个
+      # 覆盖 linux x64 / macOS arm64 / Windows x64（+ optinel 的 win32）这几个
       # 真正出过问题的形态；macOS x64 与 linux arm64 只是同一份代码换目标，暂不重复。
       #
       # Windows 必须走 PowerShell：Git Bash 的 PATH 里 `link.exe` 是 GNU coreutils
@@ -261,7 +261,7 @@ jobs:
           $products = $env:PRODUCTS.Split(" ", [StringSplitOptions]::RemoveEmptyEntries)
           foreach ($product in $products) {
             $cargoArgs = @()
-            if ($product -eq "navop") {
+            if ($product -eq "optinel") {
               if ($env:TARGET -eq "i686-pc-windows-msvc") {
                 $cargoArgs = @("--no-default-features", "--features", "wasm-components,windows-native-rdp")
               }
@@ -291,7 +291,7 @@ jobs:
             echo "::endgroup::"
           done
       # 默认构建（三平台一致）不带 `embedded-webview`：它的宿主 WebView 在 Linux 上
-      # 无法随发布包提供（原因见 crates/navop_app/Cargo.toml）。`cargo test --all` 编的正是
+      # 无法随发布包提供（原因见 crates/optinel_app/Cargo.toml）。`cargo test --all` 编的正是
       # 这个默认形态，所以「显式打开该 feature」的那一半反而没有地方会编到 —— 顺带在
       # Linux runner 上补一次 check，免得它悄悄腐烂到有人真要用时才发现。
       # 依赖 `script/bootstrap` 装上的 webkit2gtk-4.1 开发包。
@@ -300,7 +300,7 @@ jobs:
         run: |
           set -euo pipefail
           cargo check -p ai_chat_view --features embedded-webview --tests
-          cargo check -p navop_app --features embedded-webview
+          cargo check -p optinel_app --features embedded-webview
       # 探针只验证 Windows 打包形态，PR 阶段交给上面的构建形态检查；完整探针留在
       # main / 手动触发。禁用 sccache：探针用 MSVC 生成的 ATL shim 走 cargo 构建，
       # 保持与独立 job 时期相同的无包装器环境。

@@ -21,7 +21,7 @@ pub fn try_init_demo(repo: &ConnectionRepository) {
     let count = match repo.count() {
         Ok(c) => c,
         Err(e) => {
-            error!("检查连接数失败，跳过演示数据库创建: {e}");
+            error!("Could not count connections. Skipping demo database setup: {e}");
             return;
         }
     };
@@ -30,10 +30,10 @@ pub fn try_init_demo(repo: &ConnectionRepository) {
         return;
     }
 
-    info!("首次启动，开始创建演示数据库...");
+    info!("First launch. Creating demo database...");
 
     if let Err(e) = init_demo_inner(repo) {
-        error!("创建演示数据库失败: {e}");
+        error!("Could not create the demo database: {e}");
     }
 }
 
@@ -43,11 +43,11 @@ fn init_demo_inner(repo: &ConnectionRepository) -> Result<()> {
 
     if !db_path.exists() {
         create_demo_db_file(&db_path)?;
-        info!("演示数据库文件已创建: {}", db_path.display());
+        info!("Created demo database file: {}", db_path.display());
     }
 
     register_demo_connection(repo, &db_path)?;
-    info!("演示连接已注册: {DEMO_CONNECTION_NAME}");
+    info!("Registered demo connection: {DEMO_CONNECTION_NAME}");
 
     Ok(())
 }
@@ -64,7 +64,7 @@ fn create_demo_db_file(path: &std::path::Path) -> Result<()> {
 fn register_demo_connection(repo: &ConnectionRepository, db_path: &std::path::Path) -> Result<i64> {
     let path_str = db_path
         .to_str()
-        .ok_or_else(|| anyhow::anyhow!("演示数据库路径包含非法字符"))?
+        .ok_or_else(|| anyhow::anyhow!("The demo database path contains invalid characters."))?
         .to_string();
 
     let config = DbConnectionConfig {

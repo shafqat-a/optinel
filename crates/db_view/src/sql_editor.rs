@@ -3311,13 +3311,13 @@ mod tests {
     ///
     /// 本用例会走 `AppSettings::update_and_save`（整份写 settings.json），而测试里的
     /// 设置起步是 `AppSettings::default()`；应用路径未初始化时 `app_dirs::config_dir()`
-    /// 会回落成 `~/.config/navop`，于是「跑一次单测＝把生产配置写成默认值」
+    /// 会回落成 `~/.config/optinel`，于是「跑一次单测＝把生产配置写成默认值」
     /// （2026-11-01 事故即此）。这里把路径显式指到临时目录，进程内只初始化一次。
     fn isolate_test_app_paths() {
         static INIT: std::sync::Once = std::sync::Once::new();
         INIT.call_once(|| {
             let root = std::env::temp_dir().join(format!(
-                "navop-db-view-tests-{}",
+                "optinel-db-view-tests-{}",
                 std::process::id()
             ));
             let Ok(context) = one_core::app_paths::process_context() else {

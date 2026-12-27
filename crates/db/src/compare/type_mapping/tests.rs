@@ -169,7 +169,7 @@ fn marks_national_and_character_byte_semantics_as_lossy() {
     assert!(
         fixed_character
             .warning
-            .is_some_and(|warning| warning.contains("字节"))
+            .is_some_and(|warning| warning.contains("bytes"))
     );
 }
 
@@ -187,7 +187,7 @@ fn rejects_unbounded_decimal_for_bounded_targets() {
         assert!(
             mapped
                 .warning
-                .is_some_and(|warning| warning.contains("精度"))
+                .is_some_and(|warning| warning.contains("precision"))
         );
     }
 }
@@ -204,7 +204,7 @@ fn clamps_unsupported_temporal_precision_as_lossy() {
     assert!(
         mysql
             .warning
-            .is_some_and(|warning| warning.contains("精度"))
+            .is_some_and(|warning| warning.contains("precision"))
     );
 
     let postgres = map_column_type(

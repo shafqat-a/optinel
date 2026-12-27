@@ -60,7 +60,7 @@ pub(super) struct RemoteCursorState {
     mode: RemoteCursorMode,
     pointer_hovered: bool,
     manage_native_cursor: bool,
-    /// Whether navop currently drives the OS cursor at all.
+    /// Whether optinel currently drives the OS cursor at all.
     ///
     /// Only the canvas presentation paints the remote cursor on the GPUI
     /// canvas, so only that path may call `SetCursor`. A Windows native

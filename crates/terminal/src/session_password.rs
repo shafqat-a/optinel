@@ -613,7 +613,7 @@ mod tests {
     //   1. 一次性验证码在 keyboard-interactive 阶段自动应答（不弹输入框）；
     //   2. 会话内 `sudo -i` / `su root` 的密码提示自动填入。
     // 默认 #[ignore]：需要先 `docker compose up -d` 起测试服务器。
-    // 运行：NAVOP_SSH_E2E=1 cargo test -p terminal --lib docker_ssh -- --ignored --nocapture
+    // 运行：OPTINEL_SSH_E2E=1 cargo test -p terminal --lib docker_ssh -- --ignored --nocapture
     // ---------------------------------------------------------------------
 
     fn e2e_env(name: &str, default: &str) -> String {
@@ -621,8 +621,8 @@ mod tests {
     }
 
     fn e2e_target() -> Option<String> {
-        (std::env::var("NAVOP_SSH_E2E").as_deref() == Ok("1"))
-            .then(|| e2e_env("NAVOP_SSH_E2E_ADDR", "127.0.0.1:2222"))
+        (std::env::var("OPTINEL_SSH_E2E").as_deref() == Ok("1"))
+            .then(|| e2e_env("OPTINEL_SSH_E2E_ADDR", "127.0.0.1:2222"))
     }
 
     async fn read_some<C: SshChannel>(channel: &mut C, timeout: Duration) -> String {
@@ -699,18 +699,18 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "需要 script/docker-ssh-test 里的 OpenSSH 测试服务器（docker compose up -d），设置 NAVOP_SSH_E2E=1 后运行"]
+    #[ignore = "需要 script/docker-ssh-test 里的 OpenSSH 测试服务器（docker compose up -d），设置 OPTINEL_SSH_E2E=1 后运行"]
     async fn docker_ssh_otp_login_and_elevation_prompts() {
         let Some(target) = e2e_target() else {
-            eprintln!("跳过：未设置 NAVOP_SSH_E2E=1");
+            eprintln!("跳过：未设置 OPTINEL_SSH_E2E=1");
             return;
         };
         let (host, port) = target
             .split_once(':')
-            .expect("NAVOP_SSH_E2E_ADDR 应为 host:port");
-        let username = e2e_env("NAVOP_SSH_E2E_USER", "tester");
-        let password = e2e_env("NAVOP_SSH_E2E_PASSWORD", "tester-pass");
-        let secret = e2e_env("NAVOP_SSH_E2E_OTP", "JBSWY3DPEHPK3PXP");
+            .expect("OPTINEL_SSH_E2E_ADDR 应为 host:port");
+        let username = e2e_env("OPTINEL_SSH_E2E_USER", "tester");
+        let password = e2e_env("OPTINEL_SSH_E2E_PASSWORD", "tester-pass");
+        let secret = e2e_env("OPTINEL_SSH_E2E_OTP", "JBSWY3DPEHPK3PXP");
 
         let otp = otp::OtpSecret::parse(&secret).expect("测试用 TOTP 密钥应可解析");
         let (event_tx, _event_rx) = tokio::sync::mpsc::unbounded_channel();

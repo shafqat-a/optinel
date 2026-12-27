@@ -42,7 +42,7 @@ pub(crate) struct ChannelClosedEarly;
 
 impl std::fmt::Display for ChannelClosedEarly {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(formatter, "远端 scp 在协议未完成时关闭了通道")
+        write!(formatter, "Remote scp closed the channel before the protocol completed")
     }
 }
 
@@ -146,7 +146,7 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
                 Some(ChannelEvent::ExitStatus(status)) => self.exit_status = Some(status),
                 Some(ChannelEvent::ExitSignal { signal_name, .. }) => {
                     bail!(
-                        "远端 scp 被信号中断：{signal_name}（命令 `{}`）",
+                        "Remote scp interrupted by signal {signal_name} (command `{}`)",
                         self.command
                     );
                 }
@@ -167,19 +167,19 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
 
     /// 提前关闭时的完整现场描述：命令、退出码、已收字节、stderr。
     fn closed_detail(&self) -> String {
-        let mut detail = format!("远端 scp 在协议未完成时关闭了通道（命令 `{}`", self.command);
+        let mut detail = format!("Remote scp closed the channel before the protocol completed (command `{}`", self.command);
         match self.exit_status {
-            Some(status) => detail.push_str(&format!("，退出码 {status}")),
-            None => detail.push_str("，没有收到退出码"),
+            Some(status) => detail.push_str(&format!(", exit code {status}")),
+            None => detail.push_str(", no exit code received"),
         }
-        detail.push_str(&format!("，已收到 {} 字节协议数据", self.received));
+        detail.push_str(&format!(", received {} bytes of protocol data", self.received));
         let stderr = self.stderr.trim();
         if stderr.is_empty() {
-            detail.push_str("，stderr 为空");
+            detail.push_str(", stderr is empty");
         } else {
-            detail.push_str(&format!("，stderr：{stderr}"));
+            detail.push_str(&format!(", stderr: {stderr}"));
         }
-        detail.push('）');
+        detail.push(')');
         detail
     }
 
@@ -193,7 +193,7 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
         if stderr.is_empty() {
             String::new()
         } else {
-            format!("：{stderr}")
+            format!(": {stderr}")
         }
     }
 
@@ -201,7 +201,7 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
         self.fill(cancelled).await?;
         self.pending
             .pop_front()
-            .ok_or_else(|| anyhow!("scp 缓冲区意外为空"))
+            .ok_or_else(|| anyhow!("Unexpectedly empty scp buffer"))
     }
 
     async fn read_exact(&mut self, len: usize, cancelled: &AtomicBool) -> Result<Vec<u8>> {
@@ -221,12 +221,12 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
             error @ (1 | 2) => {
                 let message = self.read_line(cancelled).await?;
                 if error == 2 {
-                    bail!("远端 scp 致命错误：{message}（命令 `{}`）", self.command);
+                    bail!("Fatal remote scp error: {message} (command `{}`)", self.command);
                 }
-                bail!("远端 scp 报告错误：{message}（命令 `{}`）", self.command);
+                bail!("Remote scp error: {message} (command `{}`)", self.command);
             }
             other => bail!(
-                "远端 scp 返回了意外的 ack 字节 0x{other:02x}（命令 `{}`）",
+                "Remote scp returned unexpected acknowledgement byte 0x{other:02x} (command `{}`)",
                 self.command
             ),
         }
@@ -241,7 +241,7 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
                 break;
             }
             if bytes.len() >= MAX_RECORD_LINE {
-                bail!("远端 scp 记录行超过 {MAX_RECORD_LINE} 字节");
+                bail!("Remote scp record exceeds {MAX_RECORD_LINE} bytes");
             }
             bytes.push(byte);
         }
@@ -261,12 +261,12 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
         match self.exit_status {
             Some(0) => Ok(()),
             Some(code) => Err(anyhow!(
-                "远端命令退出码 {code}（命令 `{}`）{}",
+                "Remote command returned exit code {code} (command `{}`){}",
                 self.command,
                 self.stderr_suffix()
             )),
             None => Err(anyhow!(
-                "远端命令没有返回退出码，无法确认已执行（命令 `{}`）",
+                "Remote command returned no exit code. Cannot confirm execution of `{}`",
                 self.command
             )),
         }
@@ -290,7 +290,7 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
         match self.exit_status {
             Some(0) => Ok(()),
             Some(code) => Err(anyhow!(
-                "远端 scp 退出码 {code}（命令 `{}`）{}",
+                "Remote scp returned exit code {code} (command `{}`){}",
                 self.command,
                 self.stderr_suffix()
             )),
@@ -302,21 +302,21 @@ impl<'a, C: SshChannel + ?Sized> ScpStream<'a, C> {
 /// 解析 `C{04o} {size} {name}` 记录。
 pub fn parse_c_record(line: &str) -> Result<(u32, u64, String)> {
     let Some(rest) = line.strip_prefix('C') else {
-        bail!("期望 C 记录，收到：{line}");
+        bail!("Expected a C record, received: {line}");
     };
     let (mode_text, rest) = rest
         .split_once(' ')
-        .ok_or_else(|| anyhow!("C 记录的权限字段缺失：{line}"))?;
+        .ok_or_else(|| anyhow!("Missing permissions in C record: {line}"))?;
     let mode = u32::from_str_radix(mode_text, 8)
-        .map_err(|_| anyhow!("C 记录的权限字段非法：{mode_text}"))?;
+        .map_err(|_| anyhow!("Invalid permissions in C record: {mode_text}"))?;
     let (size_text, name) = rest
         .split_once(' ')
-        .ok_or_else(|| anyhow!("C 记录缺少数名字段：{line}"))?;
+        .ok_or_else(|| anyhow!("Missing size or filename in C record: {line}"))?;
     let size: u64 = size_text
         .parse()
-        .map_err(|_| anyhow!("C 记录的文件大小非法：{size_text}"))?;
+        .map_err(|_| anyhow!("Invalid file size in C record: {size_text}"))?;
     if !is_valid_record_name(name) {
-        bail!("远端 scp 返回了非法文件名：{name:?}");
+        bail!("Remote scp returned an invalid filename: {name:?}");
     }
     Ok((mode & 0o7777, size, name.to_string()))
 }
@@ -336,7 +336,7 @@ fn local_file_mode(metadata: &std::fs::Metadata) -> u32 {
 }
 
 /// 远端暂存文件名的标记段；上传完成后用 `mv` 发布到最终路径。
-const PART_MARKER: &str = "navop-part";
+const PART_MARKER: &str = "optinel-part";
 
 /// 本地暂存文件名（下载用）：与目标同目录，最终 `rename` 发布。
 fn staged_local_name(file_name: &str) -> String {
@@ -363,7 +363,7 @@ fn uuid_segment() -> String {
 
 /// 上传单个文件到 `remote_dir/remote_name`。
 ///
-/// 数据先写入远端同级暂存文件 `.{name}.navop-part-{id}`，协议完整结束
+/// 数据先写入远端同级暂存文件 `.{name}.optinel-part-{id}`，协议完整结束
 /// （退出码 0）后再 `mv -f` 发布到最终路径；取消或任何失败都会尽力删除
 /// 远端暂存文件，不会破坏已有目标。
 #[allow(clippy::too_many_arguments)]
@@ -378,14 +378,14 @@ pub(crate) async fn upload_file_on_channel<C: SshChannel + ?Sized>(
     open_publish_channel: OpenPublishChannel<'_>,
 ) -> Result<()> {
     if !is_valid_record_name(remote_name) {
-        bail!("目标文件名不能作为 scp 记录名：{remote_name:?}");
+        bail!("The destination filename cannot be used in an scp record: {remote_name:?}");
     }
     let staged_name = staged_remote_name(remote_name);
     // 暂存名以 `.` 开头且不含 `/`，因此仍满足记录名约束。
     debug_assert!(is_valid_record_name(&staged_name));
     let metadata = std::fs::metadata(local_path)?;
     if metadata.is_dir() {
-        bail!("上传单个文件时目标不是文件：{local_path}");
+        bail!("Single-file upload requires a file: {local_path}");
     }
     let size = metadata.len();
     let mode = local_file_mode(&metadata);
@@ -468,7 +468,7 @@ async fn transfer_to_staged<C: SshChannel + ?Sized>(
         let want = ((size - sent) as usize).min(buffer.len());
         let read = local.read(&mut buffer[..want]).await?;
         if read == 0 {
-            bail!("本地文件在上传过程中被截断：{local_path}");
+            bail!("Local file was truncated during upload: {local_path}");
         }
         stream.send(&buffer[..read], cancelled).await?;
         sent += read as u64;
@@ -590,7 +590,7 @@ pub(crate) async fn download_file_on_channel<C: SshChannel + ?Sized>(
         record = stream.read_line(cancelled).await?;
     }
     let (mode, size, name) = parse_c_record(&record)
-        .map_err(|error| anyhow!("{error}（命令 `{}`）", stream.command()))?;
+        .map_err(|error| anyhow!("{error} (command `{}`)", stream.command()))?;
 
     if let Some(parent) = std::path::Path::new(local_path).parent() {
         if !parent.as_os_str().is_empty() {
@@ -622,7 +622,7 @@ pub(crate) async fn download_file_on_channel<C: SshChannel + ?Sized>(
     // 结束符必须存在，否则说明远端提前截断。
     if stream.read_byte(cancelled).await? != 0 {
         bail!(
-            "远端 scp 的文件数据缺少结束符（命令 `{}`）",
+            "Remote scp file data is missing its terminator (command `{}`)",
             stream.command()
         );
     }
@@ -660,14 +660,14 @@ async fn create_staged_local(local_path: &str) -> Result<(tokio::fs::File, Strin
         }
     }
     Err(anyhow!(
-        "无法为 {local_path} 创建唯一的暂存文件名：{}",
+        "Could not create a unique staging filename for {local_path}: {}",
         last_error
             .map(|error| error.to_string())
-            .unwrap_or_else(|| "未知错误".to_string())
+            .unwrap_or_else(|| "Unknown error".to_string())
     ))
 }
 
-/// 本地暂存路径：与目标同目录的 `.{name}.navop-part-{id}`。
+/// 本地暂存路径：与目标同目录的 `.{name}.optinel-part-{id}`。
 pub(crate) fn staged_local_path(local_path: &str) -> String {
     let path = std::path::Path::new(local_path);
     let file_name = path
@@ -709,7 +709,7 @@ pub(crate) async fn publish_local(staged: &str, local_path: &str) -> Result<()> 
     tokio::fs::rename(staged, local_path)
         .await
         .map_err(|error| {
-            anyhow!("发布下载文件 {local_path} 失败，完整内容保留在 {staged}：{error}")
+            anyhow!("Could not save download to {local_path}. The complete file is available at {staged}: {error}")
         })
 }
 
@@ -910,7 +910,7 @@ mod tests {
             "record should start with C: {sent:?}"
         );
         assert!(
-            sent.ends_with(" 5 .a.txt.navop-part-") || sent.contains("navop-part-"),
+            sent.ends_with(" 5 .a.txt.optinel-part-") || sent.contains("optinel-part-"),
             "数据必须写入暂存名而不是最终文件名: {sent:?}"
         );
         assert!(
@@ -1052,7 +1052,7 @@ mod tests {
         .unwrap_err();
 
         assert!(
-            error.to_string().contains("协议未完成"),
+            error.to_string().contains("before the protocol completed"),
             "unexpected error: {error}"
         );
     }
@@ -1083,9 +1083,9 @@ mod tests {
 
         let text = error.to_string();
         assert!(text.contains("scp -O -f /srv/a.txt"), "unexpected: {text}");
-        assert!(text.contains("没有收到退出码"), "unexpected: {text}");
-        assert!(text.contains("已收到 20 字节"), "unexpected: {text}");
-        assert!(text.contains("stderr 为空"), "unexpected: {text}");
+        assert!(text.contains("no exit code received"), "unexpected: {text}");
+        assert!(text.contains("received 20 bytes"), "unexpected: {text}");
+        assert!(text.contains("stderr is empty"), "unexpected: {text}");
         assert!(is_channel_closed_early(&error), "unexpected: {error:#}");
     }
 
@@ -1193,7 +1193,7 @@ mod tests {
         .unwrap_err();
 
         assert!(
-            error.to_string().contains("没有返回退出码"),
+            error.to_string().contains("returned no exit code"),
             "unexpected error: {error}"
         );
         let staged = staged_name_for("a.txt", &channel.sent_text());
@@ -1245,7 +1245,7 @@ mod tests {
         .unwrap_err();
 
         let text = error.to_string();
-        assert!(text.contains("退出码 1"), "unexpected error: {text}");
+        assert!(text.contains("exit code 1"), "unexpected error: {text}");
         assert!(
             text.contains("Permission denied"),
             "unexpected error: {text}"
@@ -1359,7 +1359,7 @@ mod tests {
         .unwrap_err();
 
         assert!(
-            error.to_string().contains("完整内容保留在"),
+            error.to_string().contains("The complete file is available at"),
             "unexpected error: {error}"
         );
         let staged: Vec<_> = std::fs::read_dir(dir.path())

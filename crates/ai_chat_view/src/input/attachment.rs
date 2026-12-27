@@ -156,7 +156,7 @@ pub(crate) fn prepare_input_images(images: &[ImageAttachment]) -> Result<Vec<Inp
     for image in images {
         prepared.push(
             prepare_input_image(image, raw_budget)
-                .with_context(|| format!("无法处理图片附件“{}”", image.name))?,
+                .with_context(|| format!("Could not process image attachment “{}”", image.name))?,
         );
     }
 
@@ -166,7 +166,7 @@ pub(crate) fn prepare_input_images(images: &[ImageAttachment]) -> Result<Vec<Inp
         .sum::<usize>();
     if encoded_bytes > MODEL_IMAGES_BASE64_BUDGET {
         bail!(
-            "图片编码后仍有 {:.1} MiB，超过模型请求的安全预算 {:.1} MiB",
+            "The encoded image is {:.1} MiB, above the {:.1} MiB limit for model requests.",
             encoded_bytes as f64 / 1024.0 / 1024.0,
             MODEL_IMAGES_BASE64_BUDGET as f64 / 1024.0 / 1024.0
         );
@@ -177,17 +177,17 @@ pub(crate) fn prepare_input_images(images: &[ImageAttachment]) -> Result<Vec<Inp
 fn prepare_input_image(attachment: &ImageAttachment, raw_budget: usize) -> Result<InputImage> {
     let decoded = image::load_from_memory(&attachment.image.bytes).with_context(|| {
         if attachment.byte_len() > raw_budget {
-            "图片过大且无法解码压缩".to_string()
+            "The image is too large and could not be decoded for compression.".to_string()
         } else {
             format!(
-                "图片格式 {} 无法解码并转换为模型支持的格式",
+                "Could not convert the {} image to a format this model supports.",
                 attachment.mime()
             )
         }
     })?;
 
     let detected_mime = image::guess_format(&attachment.image.bytes)
-        .context("无法识别图片实际编码格式")?
+        .context("Could not identify the image encoding.")?
         .to_mime_type();
     let longest_edge = decoded.width().max(decoded.height());
     if attachment.byte_len() <= raw_budget
@@ -209,7 +209,7 @@ fn prepare_input_image(attachment: &ImageAttachment, raw_budget: usize) -> Resul
             let mut bytes = Vec::new();
             image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, quality)
                 .encode_image(&image::DynamicImage::ImageRgb8(rgb.clone()))
-                .context("JPEG 编码失败")?;
+                .context("JPEG encoding failed.")?;
             if bytes.len() <= raw_budget {
                 return Ok(InputImage::new("image/jpeg", BASE64.encode(bytes)));
             }
@@ -222,7 +222,7 @@ fn prepare_input_image(attachment: &ImageAttachment, raw_budget: usize) -> Resul
     }
 
     bail!(
-        "压缩后仍超过单图安全预算 {:.1} MiB，请减少图片数量或裁剪图片",
+        "The compressed image exceeds the {:.1} MiB limit. Crop it or attach fewer images.",
         raw_budget as f64 / 1024.0 / 1024.0
     )
 }
@@ -441,7 +441,7 @@ mod tests {
         let error =
             prepare_input_images(&[attachment]).expect_err("SVG should not be sent as model input");
         assert!(
-            format!("{error:#}").contains("图片格式 image/svg+xml 无法解码并转换为模型支持的格式"),
+            format!("{error:#}").contains("Could not convert the image/svg+xml image to a format this model supports."),
             "unexpected error: {error:#}"
         );
     }

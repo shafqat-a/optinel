@@ -173,7 +173,7 @@ mod tests {
             let specifier = module.module_specifier();
             let script_name = specifier
                 .strip_prefix("navop.")
-                .unwrap_or_else(|| panic!("`{specifier}` 不在 navop 命名空间里"));
+                .unwrap_or_else(|| panic!("`{specifier}` 不在 optinel 命名空间里"));
             assert!(
                 seen.insert(specifier),
                 "两个变体共用了同一个 specifier `{specifier}`"

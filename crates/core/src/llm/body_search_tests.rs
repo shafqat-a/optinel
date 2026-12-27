@@ -16,7 +16,7 @@ fn test_repository() -> AgentSessionRepository {
         .as_nanos();
     let counter = DB_COUNTER.fetch_add(1, Ordering::Relaxed);
     let db_path = std::env::temp_dir().join(format!(
-        "navop-agent-body-search-{}-{unique}-{counter}.db",
+        "optinel-agent-body-search-{}-{unique}-{counter}.db",
         std::process::id(),
     ));
     let _ = std::fs::remove_file(&db_path);

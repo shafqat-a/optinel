@@ -61,7 +61,7 @@ impl NotesStorage {
         write_json_atomic(&self.root.join(NOTEBOOK_FILE), &metadata)?;
         write_json_atomic(&self.root.join(STATE_FILE), &NotebookUiState::default())?;
         DocumentIndex::default().save(&self.index_path())?;
-        self.create_document(Path::new(""), "欢迎")?;
+        self.create_document(Path::new(""), "Welcome")?;
         Ok(metadata)
     }
 

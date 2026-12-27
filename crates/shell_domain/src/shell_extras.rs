@@ -75,13 +75,13 @@ impl ShellExtras for ShellExtrasImpl {
             initial_workspace_id: None,
             on_saved: Some(Arc::new(|saved, _action, window, cx| {
                 use gpui_component::WindowExt as _;
-                window.push_notification(format!("已保存连接：{}", saved.name), cx);
+                window.push_notification(format!("Saved connection: {}", saved.name), cx);
             })),
             workspaces,
             teams: one_core::cloud_sync::get_cached_team_options(cx),
         };
         one_core::popup_window::open_reusable_popup_window(
-            one_core::popup_window::PopupWindowOptions::new("保存为连接").size(820.0, 750.0),
+            one_core::popup_window::PopupWindowOptions::new("Save as connection").size(820.0, 750.0),
             "app-kit-save-temporary-ssh".to_string(),
             move |window, cx| cx.new(|cx| ssh_form::SshFormWindow::new(config.clone(), window, cx)),
             Some(window),
@@ -152,7 +152,7 @@ impl ShellExtras for ShellExtrasImpl {
         #[cfg(not(target_os = "windows"))]
         {
             let _ = params;
-            Err("当前平台不支持外部远程桌面客户端".to_string())
+            Err("External remote desktop clients are unavailable on this platform.".to_string())
         }
     }
 

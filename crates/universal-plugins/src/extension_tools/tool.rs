@@ -71,8 +71,8 @@ fn risk_level(risk: ToolRisk) -> RiskLevel {
 ///
 /// 只读与否看 annotations.readOnly（与审批用的 risk 分开）。
 fn spec_description(title: &str, ext_title: &str, readonly: bool, description: &str) -> String {
-    let modifier = if readonly { "只读" } else { "可能修改数据" };
-    format!("{title}（扩展「{ext_title}」·{modifier}）。{description}")
+    let modifier = if readonly { "Read-only" } else { "May modify data" };
+    format!("{title} (extension “{ext_title}” · {modifier}). {description}")
 }
 
 #[async_trait::async_trait]
@@ -136,7 +136,7 @@ impl AgentTool for ExtensionTool {
                 return Err(execution_error(
                     ExtensionToolErrorCode::Timeout,
                     format!(
-                        "工具 `{}` 执行超过 {} ms",
+                        "Tool `{}` exceeded the {} ms time limit",
                         contribution.id, contribution.timeout_ms
                     ),
                 ));
@@ -190,20 +190,20 @@ fn resolve_connection_resource(
     let Some(rest) = kind.strip_prefix("extension:") else {
         return Err(execution_error(
             ExtensionToolErrorCode::WrongConnection,
-            format!("当前资源不是扩展连接（kind = {kind}）"),
+            format!("The current resource is not an extension connection (kind = {kind})"),
         ));
     };
     let Some((ref_extension, contribution_id)) = rest.split_once(':') else {
         return Err(execution_error(
             ExtensionToolErrorCode::WrongConnection,
-            format!("扩展连接的 kind 格式不正确：{kind}"),
+            format!("Invalid extension connection kind: {kind}"),
         ));
     };
     if ref_extension != extension_id {
         return Err(execution_error(
             ExtensionToolErrorCode::WrongConnection,
             format!(
-                "工具属于扩展 `{extension_id}`，当前资源属于扩展 `{ref_extension}`"
+                "The tool belongs to extension `{extension_id}`, but the resource belongs to `{ref_extension}`"
             ),
         ));
     }
@@ -233,7 +233,7 @@ pub(crate) async fn execute_on_provider(
         .map_err(|error| {
             execution_error(
                 ExtensionToolErrorCode::ExtensionUnavailable,
-                format!("扩展 provider 无法启动：{error}"),
+                format!("Failed to start the extension provider: {error}"),
             )
         })?;
 
@@ -259,7 +259,7 @@ async fn invoke_with_lease(
         .map_err(|error| {
             execution_error(
                 ExtensionToolErrorCode::ExtensionUnavailable,
-                format!("扩展 provider 连接失败：{error}"),
+                format!("Failed to connect to the extension provider: {error}"),
             )
         })?;
 
@@ -268,7 +268,7 @@ async fn invoke_with_lease(
             let Some(store) = connections else {
                 return Err(execution_error(
                     ExtensionToolErrorCode::MissingConnection,
-                    "宿主没有提供连接仓库，无法打开扩展连接",
+                    "Cannot open this extension connection because the host has no connection repository",
                 ));
             };
             // 从宿主侧连接仓库取 StoredConnection 组装启动参数。
@@ -283,7 +283,7 @@ async fn invoke_with_lease(
                     execution_error(
                         ExtensionToolErrorCode::WrongConnection,
                         format!(
-                            "扩展 `{}` 没有连接贡献 `{}`",
+                            "Extension `{}` does not provide connection `{}`",
                             contribution.extension_id, resolved.contribution_id
                         ),
                     )
@@ -301,7 +301,7 @@ async fn invoke_with_lease(
     let opened = host_client
         .open_resource_with_options(&open_params, RequestOptions::default().with_cancel(cancel.clone()))
         .await
-        .map_err(|error| provider_error(format!("resource/open 失败：{error}")))?;
+        .map_err(|error| provider_error(format!("resource/open failed: {error}")))?;
     let resource_handle = opened.resource_id;
 
     // 3. resource/invoke。
@@ -325,9 +325,9 @@ async fn invoke_with_lease(
 
     let invoked = invoke_result.map_err(|error| {
         if cancel.is_cancelled() {
-            execution_error(ExtensionToolErrorCode::Cancelled, "工具执行已被取消")
+            execution_error(ExtensionToolErrorCode::Cancelled, "Tool execution canceled")
         } else {
-            provider_error(format!("resource/invoke 失败：{error}"))
+            provider_error(format!("resource/invoke failed: {error}"))
         }
     })?;
 
@@ -337,7 +337,7 @@ async fn invoke_with_lease(
         ResultRef::Blob { id } => result_decode::decode_blob(host_client, &id, cancel).await,
         ResultRef::EventStream { .. } => Err(execution_error(
             ExtensionToolErrorCode::UnsupportedResult,
-            "工具方法返回了事件流，v1 不支持",
+            "Version 1 does not support event streams returned by tools",
         )),
     }
 }
@@ -391,14 +391,14 @@ mod tests {
     #[test]
     fn spec_description_marks_readonly() {
         let text = spec_description("列出容器", "Docker", true, "返回容器列表。");
-        assert!(text.contains("只读"), "{text}");
-        assert!(text.contains("扩展「Docker」"), "{text}");
+        assert!(text.contains("Read-only"), "{text}");
+        assert!(text.contains("extension “Docker”"), "{text}");
     }
 
     #[test]
     fn spec_description_marks_mutation() {
         let text = spec_description("停止容器", "Docker", false, "停止一个容器。");
-        assert!(text.contains("可能修改数据"), "{text}");
+        assert!(text.contains("May modify data"), "{text}");
     }
 
     #[test]

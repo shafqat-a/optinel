@@ -604,7 +604,7 @@ fn recording_footer_formats_elapsed_time_and_safe_unique_paths() {
     );
     assert_eq!(
         output_path.file_name().and_then(|value| value.to_str()),
-        Some("navop-terminal-20260727-153012-00112233-4455-6677-8899-aabbccddeeff.cast")
+        Some("optinel-terminal-20260727-153012-00112233-4455-6677-8899-aabbccddeeff.cast")
     );
 
     let path_helper = include_str!("../recording_footer.rs")

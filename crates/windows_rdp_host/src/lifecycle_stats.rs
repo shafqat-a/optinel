@@ -7,7 +7,7 @@
 //!
 //! * the close/drain deadline leaks or retires a whole adapter,
 //! * `WindowsRdpHost::drop` on the wrong thread keeps the native object,
-//! * the Navop overlay is abandoned when its host parent must stay alive.
+//! * the Optinel overlay is abandoned when its host parent must stay alive.
 //!
 //! Counting *live*, *destroyed* and *quarantined* objects separately is what
 //! makes that difference observable, so a memory-growth report can distinguish
@@ -29,9 +29,9 @@ pub struct WindowsRdpLifecycleSnapshot {
     pub host_close_failures: u64,
     /// Native host objects kept alive because `Drop` ran on a foreign thread.
     pub wrong_thread_drops: u64,
-    /// Navop overlay windows created.
+    /// Optinel overlay windows created.
     pub overlays_created: u64,
-    /// Navop overlay windows confirmed destroyed.
+    /// Optinel overlay windows confirmed destroyed.
     pub overlays_destroyed: u64,
     /// Overlay destroy attempts that failed (the window may still be alive).
     pub overlay_destroy_failures: u64,
@@ -135,22 +135,22 @@ impl WindowsRdpLifecycleCounters {
         Self::bump(&self.wrong_thread_drops);
     }
 
-    /// Records one Navop overlay window creation.
+    /// Records one Optinel overlay window creation.
     pub fn record_overlay_created(&self) {
         Self::bump(&self.overlays_created);
     }
 
-    /// Records one confirmed Navop overlay window destroy.
+    /// Records one confirmed Optinel overlay window destroy.
     pub fn record_overlay_destroyed(&self) {
         Self::bump(&self.overlays_destroyed);
     }
 
-    /// Records one failed Navop overlay window destroy attempt.
+    /// Records one failed Optinel overlay window destroy attempt.
     pub fn record_overlay_destroy_failed(&self) {
         Self::bump(&self.overlay_destroy_failures);
     }
 
-    /// Records one Navop overlay window deliberately leaked.
+    /// Records one Optinel overlay window deliberately leaked.
     pub fn record_overlay_abandoned(&self) {
         Self::bump(&self.overlays_abandoned);
     }

@@ -74,7 +74,7 @@ fn remote_archive_name(transfer_id: u64) -> String {
         .duration_since(UNIX_EPOCH)
         .map(|elapsed| elapsed.as_nanos())
         .unwrap_or_default();
-    format!(".navop-download-{transfer_id}-{nonce}.tar.gz")
+    format!(".optinel-download-{transfer_id}-{nonce}.tar.gz")
 }
 
 fn build_remote_archive_command(
@@ -235,14 +235,14 @@ mod tests {
     fn builds_server_side_tar_gz_command_with_safe_quoting() {
         let command = build_remote_archive_command(
             "/srv/it's ready",
-            "/srv/it's ready/.navop-download-7.tar.gz",
+            "/srv/it's ready/.optinel-download-7.tar.gz",
             &[entry("report.txt"), entry("-leading-dash")],
         )
         .unwrap();
 
         assert!(command.contains("command -v tar"));
         assert!(command.contains("cd '/srv/it'\"'\"'s ready'"));
-        assert!(command.contains("tar -czf '/srv/it'\"'\"'s ready/.navop-download-7.tar.gz'"));
+        assert!(command.contains("tar -czf '/srv/it'\"'\"'s ready/.optinel-download-7.tar.gz'"));
         assert!(command.contains("-- 'report.txt' '-leading-dash'"));
     }
 
@@ -272,7 +272,7 @@ mod tests {
     #[test]
     fn temporary_archive_is_hidden_unique_and_uses_tar_gz() {
         let name = remote_archive_name(42);
-        assert!(name.starts_with(".navop-download-42-"));
+        assert!(name.starts_with(".optinel-download-42-"));
         assert!(name.ends_with(".tar.gz"));
     }
 }

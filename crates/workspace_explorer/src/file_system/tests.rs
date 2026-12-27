@@ -17,7 +17,7 @@ impl TestDirectory {
     fn new(label: &str) -> Self {
         let unique = NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "navop-workspace-{label}-{}-{unique}",
+            "optinel-workspace-{label}-{}-{unique}",
             std::process::id()
         ));
         let _ = fs::remove_dir_all(&path);
@@ -191,15 +191,15 @@ fn canonical_root_drops_the_verbatim_unc_prefix() {
         normalize_canonical_root(PathBuf::from(r"\\?\UNC\wsl$\Ubuntu-24.04"))
     );
     assert_eq!(
-        PathBuf::from(r"\\wsl$\Ubuntu-24.04\home\navop"),
-        normalize_canonical_root(PathBuf::from(r"\\?\UNC\wsl$\Ubuntu-24.04\home\navop"))
+        PathBuf::from(r"\\wsl$\Ubuntu-24.04\home\optinel"),
+        normalize_canonical_root(PathBuf::from(r"\\?\UNC\wsl$\Ubuntu-24.04\home\optinel"))
     );
 }
 
 #[cfg(target_os = "windows")]
 #[test]
 fn canonical_root_keeps_other_paths_untouched() {
-    for path in [r"C:\work\navop", r"\\server\share", r"\\?\C:\work\navop"] {
+    for path in [r"C:\work\optinel", r"\\server\share", r"\\?\C:\work\optinel"] {
         assert_eq!(
             PathBuf::from(path),
             normalize_canonical_root(PathBuf::from(path)),

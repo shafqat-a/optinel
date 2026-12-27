@@ -160,14 +160,14 @@ mod tests {
     #[test]
     fn recovery_failure_exposes_target_state() {
         let error = RemoteReplaceError::recovery_failure(
-            "publish failed; original remains at /srv/.a.navop-backup-x".to_string(),
-            "/srv/.a.navop-backup-x".to_string(),
-            "/srv/.a.navop-part-y".to_string(),
+            "publish failed; original remains at /srv/.a.optinel-backup-x".to_string(),
+            "/srv/.a.optinel-backup-x".to_string(),
+            "/srv/.a.optinel-part-y".to_string(),
         );
 
         assert!(error.target_missing());
-        assert_eq!(error.recovery_path(), Some("/srv/.a.navop-backup-x"));
-        assert_eq!(error.staged_path(), Some("/srv/.a.navop-part-y"));
+        assert_eq!(error.recovery_path(), Some("/srv/.a.optinel-backup-x"));
+        assert_eq!(error.staged_path(), Some("/srv/.a.optinel-part-y"));
         assert!(error.to_string().contains("original remains at"));
     }
 }

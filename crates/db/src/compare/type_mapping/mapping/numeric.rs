@@ -15,8 +15,8 @@ pub(super) fn map_boolean(target: &MappingTarget<'_>) -> MappedColumnType {
         }
         DatabaseFamily::ClickHouse => MappedColumnType::new("UInt8", TypeCompatibility::Equivalent),
         DatabaseFamily::Sqlite => MappedColumnType::new("BOOLEAN", TypeCompatibility::Lossy)
-            .with_warning("SQLite BOOLEAN 使用类型亲和性保存，不能保留严格布尔约束"),
-        DatabaseFamily::Other => target.unsupported("目标数据库不支持已知的布尔类型映射"),
+            .with_warning("SQLite BOOLEAN uses type affinity and cannot enforce strict Boolean values"),
+        DatabaseFamily::Other => target.unsupported("No known Boolean mapping for the target database"),
     }
 }
 
@@ -37,7 +37,7 @@ pub(super) fn map_integer(
     };
     let mapped = MappedColumnType::new(target_type, compatibility);
     if target_family == DatabaseFamily::Sqlite {
-        mapped.with_warning("SQLite INTEGER 使用动态类型，不能保留严格整数位宽或无符号约束")
+        mapped.with_warning("SQLite INTEGER uses dynamic typing and cannot enforce integer width or unsigned constraints")
     } else {
         mapped
     }
@@ -143,19 +143,19 @@ pub(super) fn map_decimal(
         .zip(scale)
         .is_some_and(|(precision, scale)| scale > precision)
     {
-        return target.unsupported("字段 scale 大于 precision，无法生成有效的目标类型");
+        return target.unsupported("Column scale exceeds precision. Cannot generate a valid target type.");
     }
     if precision.is_none() && decimal_precision_limit(target.family).is_some() {
-        return target.unsupported("源字段未声明精度，而目标数据库使用有界精度，不能安全推断");
+        return target.unsupported("The target requires bounded precision, which cannot be safely inferred from the source");
     }
     if precision
         .zip(decimal_precision_limit(target.family))
         .is_some_and(|(precision, max)| precision > max)
     {
-        return target.unsupported("源字段精度超过目标数据库的安全精度上限，不能静默缩小");
+        return target.unsupported("Source precision exceeds the safe target limit and cannot be reduced automatically");
     }
     if target.family == DatabaseFamily::ClickHouse && precision.is_none() {
-        return target.unsupported("ClickHouse Decimal 需要明确的精度，不能从无精度声明安全推断");
+        return target.unsupported("ClickHouse Decimal requires explicit precision. It cannot be safely inferred.");
     }
 
     mapped_decimal(precision, scale, target.family)
@@ -176,7 +176,7 @@ fn mapped_decimal(
     let target_type = format_precision_scale(base, precision, scale);
     if target_family == DatabaseFamily::Sqlite {
         return MappedColumnType::new(target_type, TypeCompatibility::Lossy)
-            .with_warning("SQLite NUMERIC 仅使用类型亲和性，不能保留精度和小数位约束");
+            .with_warning("SQLite NUMERIC uses type affinity and cannot enforce precision or scale");
     }
     MappedColumnType::new(target_type, TypeCompatibility::Equivalent)
 }
@@ -215,7 +215,7 @@ pub(super) fn map_float(bits: u16, target_family: DatabaseFamily) -> MappedColum
     };
     let mapped = MappedColumnType::new(target_type, compatibility);
     if compatibility == TypeCompatibility::Lossy {
-        mapped.with_warning("SQLite REAL 使用动态类型，不能保留严格浮点类型约束")
+        mapped.with_warning("SQLite REAL uses dynamic typing and cannot enforce a strict floating-point type")
     } else {
         mapped
     }

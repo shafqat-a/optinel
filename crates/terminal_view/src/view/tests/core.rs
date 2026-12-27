@@ -57,6 +57,7 @@ fn tab_duplicate_requires_a_live_local_ssh_or_serial_terminal() {
     let ssh = StoredConnection::new_ssh(
         "ssh".to_string(),
         SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -234,6 +235,7 @@ fn duplicate_source_for_ssh_terminal_prefers_current_working_dir() {
     let ssh = StoredConnection::new_ssh(
         "ssh".to_string(),
         SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -297,6 +299,7 @@ fn ssh_reconnect_resolves_latest_saved_connection_by_id() {
     let mut original = StoredConnection::new_ssh(
         "ssh".to_string(),
         SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -338,6 +341,7 @@ fn ssh_reconnect_resolves_latest_saved_connection_by_id() {
     original.id = Some(42);
     let mut latest = original.clone();
     latest.params = serde_json::to_string(&SshParams {
+        network_route: Default::default(),
         isolate_session: None,
         otp: None,
         remote_file: None,
@@ -486,11 +490,11 @@ fn concise_local_terminal_title_strips_windows_executable_paths() {
     let tooltip = local_terminal_tooltip(
         "PowerShell",
         r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe",
-        Some(r"C:\Users\demo\workspace\navop"),
+        Some(r"C:\Users\demo\workspace\optinel"),
     )
     .expect("tooltip should include full title and cwd");
     assert_eq!(
-        "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\nC:\\Users\\demo\\workspace\\navop",
+        "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\nC:\\Users\\demo\\workspace\\optinel",
         tooltip.as_ref()
     );
     assert!(local_terminal_tooltip("PowerShell", "PowerShell", None).is_none());
@@ -500,14 +504,14 @@ fn concise_local_terminal_title_strips_windows_executable_paths() {
 fn remote_clipboard_image_path_uses_tmp_prefix_and_format_extension() {
     let path = remote_clipboard_image_path(ImageFormat::Png, 1_720_000_000_123);
 
-    assert_eq!("/tmp/navop-paste-1720000000123.png", path);
+    assert_eq!("/tmp/optinel-paste-1720000000123.png", path);
 }
 
 #[test]
 fn remote_clipboard_image_path_uses_jpg_for_jpeg_images() {
     let path = remote_clipboard_image_path(ImageFormat::Jpeg, 42);
 
-    assert_eq!("/tmp/navop-paste-42.jpg", path);
+    assert_eq!("/tmp/optinel-paste-42.jpg", path);
 }
 
 #[test]
@@ -626,14 +630,14 @@ fn local_clipboard_image_path_uses_extension_of_the_format() {
     use crate::view::helpers::local_clipboard_image_path;
     use gpui::ImageFormat;
 
-    let directory = std::path::Path::new("/tmp/navop-pasted-images");
+    let directory = std::path::Path::new("/tmp/optinel-pasted-images");
     assert_eq!(
         local_clipboard_image_path(directory, ImageFormat::Png, 42),
-        std::path::PathBuf::from("/tmp/navop-pasted-images/image-42.png")
+        std::path::PathBuf::from("/tmp/optinel-pasted-images/image-42.png")
     );
     assert_eq!(
         local_clipboard_image_path(directory, ImageFormat::Jpeg, 7),
-        std::path::PathBuf::from("/tmp/navop-pasted-images/image-7.jpg")
+        std::path::PathBuf::from("/tmp/optinel-pasted-images/image-7.jpg")
     );
 }
 

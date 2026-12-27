@@ -28,7 +28,7 @@ pub trait LicenseStorage: Send + Sync {
     fn save_offline(&self, license: &OfflineLicenseDocument) -> Result<(), LicenseError> {
         let _ = license;
         Err(LicenseError::StorageError(
-            "当前存储不支持离线 License".to_string(),
+            "This storage backend does not support offline licenses.".to_string(),
         ))
     }
 
@@ -67,12 +67,12 @@ impl LocalLicenseStorage {
 
 impl LicenseStorage for LocalLicenseStorage {
     fn name(&self) -> &'static str {
-        "本地文件"
+        "Local file"
     }
 
     fn save(&self, license: &LicenseInfo) -> Result<(), LicenseError> {
         let path = Self::get_license_path()
-            .ok_or_else(|| LicenseError::StorageError("无法获取存储路径".to_string()))?;
+            .ok_or_else(|| LicenseError::StorageError("Could not locate the storage directory".to_string()))?;
 
         // 确保目录存在
         if let Some(parent) = path.parent() {
@@ -131,7 +131,7 @@ impl LicenseStorage for LocalLicenseStorage {
 
     fn save_offline(&self, license: &OfflineLicenseDocument) -> Result<(), LicenseError> {
         let path = Self::get_offline_license_path()
-            .ok_or_else(|| LicenseError::StorageError("无法获取存储路径".to_string()))?;
+            .ok_or_else(|| LicenseError::StorageError("Could not locate the storage directory".to_string()))?;
 
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;

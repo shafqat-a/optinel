@@ -1,5 +1,5 @@
 [workspace]
-default-members = ["apps/navop"]
+default-members = ["apps/optinel"]
 members = [
     "crates/ai_chat_view",
     "crates/llm-connector",
@@ -27,7 +27,7 @@ members = [
     "crates/shell_domain",
     "crates/ssh_form",
     "crates/universal-plugins",
-    "crates/navop_runtime",
+    "crates/optinel_runtime",
     "crates/er_flow",
     "crates/public_mcp",
     "crates/modem-transfer",
@@ -38,6 +38,7 @@ members = [
     "crates/workspace_explorer",
     "crates/port_forwarding",
     "crates/connection_tunnel",
+    "crates/optinel_vpn",
     "crates/connection_form",
     "crates/port_forwarding_view",
     "crates/process-util",
@@ -50,10 +51,10 @@ members = [
     "crates/one-assets",
     "tools/gpui-rdp-smoke",
     "tools/windows-rdp-probe",
-    "crates/navop_app",
-    "apps/navop",
-    "apps/navop-shell",
-    "apps/navop-data",
+    "crates/optinel_app",
+    "apps/optinel",
+    "apps/optinel-shell",
+    "apps/optinel-data",
     "crates/ssh",
     "crates/otp",
     "crates/x11_forwarding",
@@ -80,15 +81,18 @@ members = [
 resolver = "2"
 
 [workspace.package]
+homepage = "https://github.com/shafqat-a/optinel"
+repository = "https://github.com/shafqat-a/optinel"
+description = "Optinel was forked from NavOps. A native desktop workspace for remote connections and databases."
 publish = false
 edition = "2024"
 
 [workspace.dependencies]
 # gpui-component (repo renamed to `gpui-kit` on GitHub), pinned to a git revision
 # so the workspace resolves it from GitHub instead of a sibling ../gpui-component
-# checkout. The dependency keys keep the crate names navop already imports
+# checkout. The dependency keys keep the crate names optinel already imports
 # (`gpui_component`, `gpui_base`, `gpui_shell`, ...).
-# navop 强制 gpui-fast：所有 gpui-kit 系 crate 统一带 features = ["gpui-fast"]，
+# optinel 强制 gpui-fast：所有 gpui-kit 系 crate 统一带 features = ["gpui-fast"]，
 # 经 feature 统一把整套 UI 栈切到 GPUI Fast 后端（外部 crate 名 gpui-fast-*）。
 gpui-component = { git = "https://github.com/feigeCode/gpui-kit", rev = "6280be264e85150ca0ea98899e9c8aa10ab65a8e", features = ["gpui-fast"] }
 gpui-component-assets = { package = "gpui-kit-assets", git = "https://github.com/feigeCode/gpui-kit", rev = "6280be264e85150ca0ea98899e9c8aa10ab65a8e", features = ["gpui-fast"] }
@@ -201,6 +205,7 @@ terminal_view = { path = "crates/terminal_view" }
 workspace_explorer = { path = "crates/workspace_explorer" }
 port_forwarding = { path = "crates/port_forwarding" }
 connection_tunnel = { path = "crates/connection_tunnel" }
+optinel_vpn = { path = "crates/optinel_vpn" }
 connection-form = { path = "crates/connection_form" }
 port_forwarding_view = { path = "crates/port_forwarding_view" }
 process-util = { path = "crates/process-util" }
@@ -217,7 +222,7 @@ data_domain = { path = "crates/data_domain" }
 shell_domain = { path = "crates/shell_domain" }
 ssh_form = { path = "crates/ssh_form" }
 mongodb_view = {path = "crates/mongodb_view"}
-navop_runtime = { path = "crates/navop_runtime", default-features = false }
+optinel_runtime = { path = "crates/optinel_runtime", default-features = false }
 remote_file_editor = { path = "crates/remote_file_editor" }
 remote_image_preview = { path = "crates/remote_image_preview" }
 notes = { path = "crates/notes" }
@@ -412,7 +417,7 @@ xml5ever = { opt-level = 3 }
 #
 # SELF-MAINTAINED: gpui-fast v0.1.14 快照自含全部 leaf crate，并在快照内提供
 # 全套 gpui-pre-* shim（pub use gpui_fast::* 转发）。gpui-pre fork 不再参与
-# 解析；gpui-kit 的 ^0.3.11 与 navop 的 ^0.3.99 均由 0.3.126 shim 满足。
+# 解析；gpui-kit 的 ^0.3.11 与 optinel 的 ^0.3.99 均由 0.3.126 shim 满足。
 [patch.crates-io]
 gpui-pre                = { git = "https://github.com/feigeCode/gpui-fast.git", branch = "release/v0.1.14" }
 gpui-pre-apple          = { git = "https://github.com/feigeCode/gpui-fast.git", branch = "release/v0.1.14" }
@@ -448,7 +453,7 @@ gpui-fast-wgpu          = { git = "https://github.com/feigeCode/gpui-fast.git", 
 gpui-fast-windows          = { git = "https://github.com/feigeCode/gpui-fast.git", branch = "release/v0.1.14" }
 # <<< local gpui patch <<<
 
-# navop 全量 gpui-fast 后，整套 gpui-fast-* 都进编译图；同名源已在上面
+# optinel 全量 gpui-fast 后，整套 gpui-fast-* 都进编译图；同名源已在上面
 # [patch.crates-io] 块内统一钉到 release/v0.1.14，此处不再重复声明。
 
 # Legacy devices (e.g. Huawei VRP gear) send non-canonical `mpint` values in

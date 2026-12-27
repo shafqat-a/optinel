@@ -111,7 +111,7 @@ HWND create_parent_window() {
     return CreateWindowExW(
         WS_EX_TOOLWINDOW,
         L"STATIC",
-        L"navop-windows-rdp-probe",
+        L"optinel-windows-rdp-probe",
         WS_POPUP,
         0,
         0,

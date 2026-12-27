@@ -30,7 +30,7 @@ impl SessionLogsPage {
     ) -> impl IntoElement {
         let path_text = entry.path.to_string_lossy().to_string();
         let actions = RowActions {
-            recording_id: entry.header.navop.recording_id.clone(),
+            recording_id: entry.header.optinel.recording_id.clone(),
             favorite: entry.favorite,
             path: entry.path.clone(),
         };
@@ -77,7 +77,7 @@ impl SessionLogsPage {
                         }
                     })),
             )
-            .child(backend_icon(entry.header.navop.backend, cx))
+            .child(backend_icon(entry.header.optinel.backend, cx))
             .child(entry_summary(entry, cx))
             .child(self.render_entry_actions(actions, cx))
     }
@@ -246,18 +246,18 @@ fn delete_button(
 fn entry_title(entry: &SessionLogEntry) -> String {
     entry
         .header
-        .navop
+        .optinel
         .session
         .as_ref()
         .and_then(|session| session.connection_name.clone())
-        .unwrap_or_else(|| backend_name(entry.header.navop.backend))
+        .unwrap_or_else(|| backend_name(entry.header.optinel.backend))
 }
 
 fn entry_details(entry: &SessionLogEntry) -> String {
     let mut parts = vec![
-        format_started_at(entry.header.navop.started_at_unix_ms),
+        format_started_at(entry.header.optinel.started_at_unix_ms),
         format_duration(entry.duration),
-        backend_name(entry.header.navop.backend),
+        backend_name(entry.header.optinel.backend),
     ];
     parts.extend(
         local_identity(entry).map(|value| format!("{}: {value}", t!("SessionLogs.local_identity"))),
@@ -267,7 +267,7 @@ fn entry_details(entry: &SessionLogEntry) -> String {
 }
 
 fn remote_detail(entry: &SessionLogEntry) -> Option<String> {
-    match entry.header.navop.backend {
+    match entry.header.optinel.backend {
         RecordingBackend::Ssh => remote_identity(entry)
             .map(|value| format!("{}: {value}", t!("SessionLogs.remote_identity"))),
         RecordingBackend::Serial => {
@@ -282,7 +282,7 @@ fn remote_detail(entry: &SessionLogEntry) -> Option<String> {
 fn serial_port(entry: &SessionLogEntry) -> Option<String> {
     entry
         .header
-        .navop
+        .optinel
         .session
         .as_ref()
         .and_then(|session| session.serial_port.clone())

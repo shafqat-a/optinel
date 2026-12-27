@@ -1,21 +1,21 @@
 use std::path::Path;
 
 pub(crate) fn extract_archive(archive: &Path, dest_dir: &Path) -> Result<(), String> {
-    std::fs::create_dir_all(dest_dir).map_err(|err| format!("创建解压目录失败: {err}"))?;
+    std::fs::create_dir_all(dest_dir).map_err(|err| format!("Could not create extraction folder: {err}"))?;
 
     let file_name = archive
         .file_name()
         .and_then(|name| name.to_str())
-        .ok_or_else(|| format!("无法识别归档文件名: {}", archive.display()))?;
+        .ok_or_else(|| format!("Unrecognized archive filename: {}", archive.display()))?;
 
     if file_name.ends_with(".tar.gz") || file_name.ends_with(".tgz") {
         let file = std::fs::File::open(archive)
-            .map_err(|err| format!("打开更新归档失败 {}: {err}", archive.display()))?;
+            .map_err(|err| format!("Could not open update archive {}: {err}", archive.display()))?;
         let decoder = flate2::read::GzDecoder::new(file);
         let mut archive = tar::Archive::new(decoder);
         archive
             .unpack(dest_dir)
-            .map_err(|err| format!("解压 tar.gz 更新包失败: {err}"))?;
+            .map_err(|err| format!("Could not extract tar.gz update: {err}"))?;
         return Ok(());
     }
 
@@ -23,21 +23,21 @@ pub(crate) fn extract_archive(archive: &Path, dest_dir: &Path) -> Result<(), Str
         #[cfg(target_os = "windows")]
         {
             let file = std::fs::File::open(archive)
-                .map_err(|err| format!("打开更新归档失败 {}: {err}", archive.display()))?;
+                .map_err(|err| format!("Could not open update archive {}: {err}", archive.display()))?;
             let mut zip =
-                zip::ZipArchive::new(file).map_err(|err| format!("读取 zip 更新包失败: {err}"))?;
+                zip::ZipArchive::new(file).map_err(|err| format!("Could not read ZIP update: {err}"))?;
             zip.extract(dest_dir)
-                .map_err(|err| format!("解压 zip 更新包失败: {err}"))?;
+                .map_err(|err| format!("Could not extract ZIP update: {err}"))?;
             return Ok(());
         }
 
         #[cfg(not(target_os = "windows"))]
         {
-            return Err("当前平台不支持解压 zip 更新包".to_string());
+            return Err("Cannot extract ZIP updates on this platform".to_string());
         }
     }
 
-    Err(format!("不支持的更新包格式: {}", archive.display()))
+    Err(format!("Unsupported update format: {}", archive.display()))
 }
 
 #[cfg(test)]
@@ -59,13 +59,13 @@ mod tests {
 
         write_tar_gz(
             &archive_path,
-            &[("Navop.app/Contents/MacOS/navop", b"binary".as_slice())],
+            &[("Optinel.app/Contents/MacOS/optinel", b"binary".as_slice())],
         );
 
         let result = extract_archive(&archive_path, &dest_dir);
 
         assert!(result.is_ok(), "tar.gz 解压应成功: {result:?}");
-        let extracted_path = dest_dir.join("Navop.app/Contents/MacOS/navop");
+        let extracted_path = dest_dir.join("Optinel.app/Contents/MacOS/optinel");
         let contents = std::fs::read(&extracted_path).expect("应能读取解压后的文件");
         assert_eq!(contents, b"binary");
     }

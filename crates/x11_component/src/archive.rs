@@ -20,7 +20,7 @@ pub fn unpack(
     }
     let executable = staging.join(artifact.executable_relative_path());
     if !executable.is_file() {
-        return Err(install("发布物缺少 executable_path 指向的文件"));
+        return Err(install("The release is missing the file specified by executable_path"));
     }
     make_executable(&executable)?;
     Ok(executable)
@@ -41,7 +41,7 @@ fn write_binary(
 fn unpack_zip(payload: &[u8], staging: &Path) -> Result<(), X11ComponentError> {
     let mut archive = ZipArchive::new(Cursor::new(payload)).map_err(zip_error)?;
     if archive.len() > MAX_ARCHIVE_ENTRIES {
-        return Err(install("zip 条目数超过安全上限"));
+        return Err(install("ZIP entry count exceeds the safety limit"));
     }
     let mut total = 0_u64;
     for index in 0..archive.len() {
@@ -49,7 +49,7 @@ fn unpack_zip(payload: &[u8], staging: &Path) -> Result<(), X11ComponentError> {
         total = total
             .checked_add(entry.size())
             .filter(|size| *size <= MAX_UNPACKED_BYTES)
-            .ok_or_else(|| install("zip 展开大小超过安全上限"))?;
+            .ok_or_else(|| install("Uncompressed ZIP size exceeds the safety limit"))?;
         extract_entry(&mut entry, staging)?;
     }
     Ok(())
@@ -60,17 +60,17 @@ fn extract_entry(
     staging: &Path,
 ) -> Result<(), X11ComponentError> {
     if entry.name().contains('\\') || is_symlink(entry.unix_mode()) {
-        return Err(install("zip 包含不兼容路径或符号链接"));
+        return Err(install("The ZIP archive contains an unsupported path or symbolic link"));
     }
     let relative = entry
         .enclosed_name()
-        .ok_or_else(|| install("zip 包含目录穿越"))?;
+        .ok_or_else(|| install("The ZIP archive contains a path traversal"))?;
     let destination = staging.join(relative);
     if entry.is_dir() {
         return std::fs::create_dir_all(destination).map_err(io_error);
     }
     if !entry.is_file() {
-        return Err(install("zip 包含特殊文件"));
+        return Err(install("The ZIP archive contains a special file"));
     }
     if let Some(parent) = destination.parent() {
         std::fs::create_dir_all(parent).map_err(io_error)?;
@@ -79,7 +79,7 @@ fn extract_entry(
     let expected = entry.size();
     let copied = std::io::copy(&mut entry.take(expected + 1), &mut output).map_err(io_error)?;
     if copied != expected {
-        return Err(install("zip 条目展开长度异常"));
+        return Err(install("Unexpected uncompressed size for a ZIP entry"));
     }
     Ok(())
 }
@@ -93,29 +93,29 @@ fn is_symlink(mode: Option<u32>) -> bool {
 pub(crate) fn rewrite_macos_icd(executable: &Path) -> Result<(), X11ComponentError> {
     let executable_dir = executable
         .parent()
-        .ok_or_else(|| install("macOS yserver 缺少运行目录"))?;
+        .ok_or_else(|| install("Missing macOS yserver runtime directory"))?;
     let loader = executable_dir.join("lib/libvulkan_kosmickrisp.dylib");
     let path = executable_dir.join("icd.d/kosmickrisp_mesa_icd.aarch64.json");
     if !path.is_file() {
-        return Err(install("macOS 发布物缺少 KosmicKrisp ICD"));
+        return Err(install("The macOS release is missing the KosmicKrisp ICD"));
     }
     if !loader.is_file() {
-        return Err(install("macOS 发布物缺少 KosmicKrisp Vulkan 驱动"));
+        return Err(install("The macOS release is missing the KosmicKrisp Vulkan driver"));
     }
     let mut document: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&path).map_err(io_error)?)
-            .map_err(|_| install("macOS ICD 不是有效 JSON"))?;
+            .map_err(|_| install("The macOS ICD contains invalid JSON"))?;
     let library_path = document
         .get_mut("ICD")
         .and_then(|icd| icd.get_mut("library_path"))
-        .ok_or_else(|| install("macOS ICD 缺少 library_path"))?;
+        .ok_or_else(|| install("Missing library_path in the macOS ICD"))?;
     let current = library_path
         .as_str()
-        .ok_or_else(|| install("macOS ICD library_path 不是字符串"))?;
+        .ok_or_else(|| install("The macOS ICD library_path must be a string"))?;
     if current != "@@YSERVER_ROOT@@/lib/libvulkan_kosmickrisp.dylib"
         && !current.ends_with("/lib/libvulkan_kosmickrisp.dylib")
     {
-        return Err(install("macOS ICD 包含非预期的 Vulkan 驱动路径"));
+        return Err(install("The macOS ICD contains an unexpected Vulkan driver path"));
     }
     let expected = loader.display().to_string();
     if current == expected {
@@ -123,7 +123,7 @@ pub(crate) fn rewrite_macos_icd(executable: &Path) -> Result<(), X11ComponentErr
     }
     *library_path = serde_json::Value::String(expected);
     let rewritten = serde_json::to_vec_pretty(&document)
-        .map_err(|error| install(format!("macOS ICD 序列化失败：{error}")))?;
+        .map_err(|error| install(format!("Could not serialize the macOS ICD: {error}")))?;
     let temporary = path.with_file_name(format!(
         ".kosmickrisp-{}-{:016x}.tmp",
         std::process::id(),

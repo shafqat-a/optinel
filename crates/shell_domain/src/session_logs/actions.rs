@@ -94,9 +94,9 @@ impl SessionLogsPage {
             .catalog
             .entries
             .iter()
-            .filter(|entry| self.selected_ids.contains(&entry.header.navop.recording_id))
+            .filter(|entry| self.selected_ids.contains(&entry.header.optinel.recording_id))
             .map(|entry| DeleteItem {
-                recording_id: entry.header.navop.recording_id.clone(),
+                recording_id: entry.header.optinel.recording_id.clone(),
                 path: entry.path.clone(),
             })
             .collect::<Vec<_>>();
@@ -190,7 +190,7 @@ impl SessionLogsPage {
             .collect::<Vec<_>>();
         for item in &successful {
             self.catalog.entries.retain(|entry| {
-                entry.path != item.path && entry.header.navop.recording_id != item.recording_id
+                entry.path != item.path && entry.header.optinel.recording_id != item.recording_id
             });
             self.favorites.set(&item.recording_id, false);
             self.selected_ids.remove(&item.recording_id);
@@ -279,7 +279,7 @@ impl SessionLogsPage {
             Ok(()) => {
                 self.favorites = outcome.favorites;
                 for entry in &mut self.catalog.entries {
-                    if entry.header.navop.recording_id == outcome.change.recording_id {
+                    if entry.header.optinel.recording_id == outcome.change.recording_id {
                         entry.favorite = outcome.change.favorite;
                     }
                 }

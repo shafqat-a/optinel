@@ -190,7 +190,7 @@ HRESULT set_dispatch_long(
 HRESULT set_dispatch_utf16(
     IUnknown* object,
     const wchar_t* property_name,
-    NavopRdpBorrowedUtf16 value) noexcept {
+    OptinelRdpBorrowedUtf16 value) noexcept {
     // An empty string is a valid, allocatable empty BSTR: len == 0 with a null
     // data pointer must succeed, while a non-zero length requires a non-null
     // pointer.

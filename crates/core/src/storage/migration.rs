@@ -581,7 +581,7 @@ mod tests {
     }
 
     #[test]
-    fn builtin_navop_ai_migration_removes_onet_cli_rows_and_promotes_default() {
+    fn builtin_optinel_ai_migration_removes_onet_cli_rows_and_promotes_default() {
         let conn = Connection::open_in_memory().expect("open in-memory database");
         conn.execute_batch(
             "CREATE TABLE _migrations (
@@ -650,7 +650,7 @@ mod tests {
     }
 
     #[test]
-    fn builtin_navop_ai_migration_keeps_existing_default_when_present() {
+    fn builtin_optinel_ai_migration_keeps_existing_default_when_present() {
         let conn = Connection::open_in_memory().expect("open in-memory database");
         conn.execute_batch(
             "CREATE TABLE _migrations (

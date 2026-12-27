@@ -1,7 +1,7 @@
 //! 终端侧边栏的扩展面板状态。
 //!
 //! [`ExtensionPanelEntry`] 是内建 [`SidebarPanel`](super::SidebarPanel) 之外的
-//! 动态面板条目：id/title/icon 由宿主（navop_app）注入，视图在首次打开时
+//! 动态面板条目：id/title/icon 由宿主（optinel_app）注入，视图在首次打开时
 //! 经宿主创建并缓存。open/placement 语义与内建 dock 状态一致，但键是
 //! `SharedString`（不能并入 `Copy` 的 `SidebarPanel` 枚举），因此独立记账。
 

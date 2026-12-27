@@ -90,7 +90,7 @@ impl RuntimeIdentity {
     fn validate(&self) -> Result<(), X11ComponentError> {
         if let PersistentEndpoint::Inet { host, .. } = &self.endpoint {
             if host != "127.0.0.1" {
-                return Err(X11ComponentError::Config("持久端点不是回环地址".into()));
+                return Err(X11ComponentError::Config("The saved endpoint is not a loopback address".into()));
             }
         }
         self.cookie().map(|_| ())

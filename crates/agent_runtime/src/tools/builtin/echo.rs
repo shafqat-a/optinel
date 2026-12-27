@@ -23,13 +23,13 @@ impl Tool for EchoTool {
     fn spec(&self, _resources: &ResourceContext) -> ToolSpec {
         ToolSpec::new(
             "echo",
-            "回显给定的 message 文本,用于联通性测试。不产生任何副作用。",
+            "Echo the supplied message to test connectivity without side effects.",
             json!({
                 "type": "object",
                 "properties": {
                     "message": {
                         "type": "string",
-                        "description": "要回显的文本"
+                        "description": "Text to echo"
                     }
                 },
                 "required": ["message"]
@@ -40,7 +40,7 @@ impl Tool for EchoTool {
     async fn execute(&self, invocation: ToolInvocation) -> Result<ToolObservation, ToolError> {
         let message = invocation
             .arg_str("message")
-            .ok_or_else(|| ToolError::InvalidArguments("缺少字符串字段 message".to_string()))?
+            .ok_or_else(|| ToolError::InvalidArguments("Missing string field: message".to_string()))?
             .to_string();
 
         Ok(ToolObservation::success(

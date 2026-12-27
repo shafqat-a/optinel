@@ -14,7 +14,7 @@ use crate::update::test_support::FakeHttpClient;
 #[tokio::test]
 async fn failed_download_does_not_remove_existing_archive() {
     let temp_dir = tempfile::TempDir::new().expect("创建临时目录失败");
-    let download_path = temp_dir.path().join("navop.tar.gz");
+    let download_path = temp_dir.path().join("optinel.tar.gz");
     std::fs::write(&download_path, b"existing-package").expect("写入已有归档失败");
     let client = Arc::new(FakeHttpClient::new(vec![FakeHttpClient::response(
         503,
@@ -24,7 +24,7 @@ async fn failed_download_does_not_remove_existing_archive() {
 
     let result = download_update_file(
         http_client,
-        "https://example.test/navop.tar.gz",
+        "https://example.test/optinel.tar.gz",
         &download_path,
         |_, _| {},
     )
@@ -41,19 +41,19 @@ async fn failed_download_does_not_remove_existing_archive() {
 #[tokio::test]
 async fn download_update_file_from_sources_falls_back_to_second_url() {
     let temp_dir = tempfile::TempDir::new().expect("创建临时目录失败");
-    let download_path = temp_dir.path().join("navop.tar.gz");
+    let download_path = temp_dir.path().join("optinel.tar.gz");
     let client = Arc::new(FakeHttpClient::new(vec![
         http::Response::builder()
             .status(503)
             .body(AsyncBody::from(Vec::new()))
-            .map_err(|err| anyhow::anyhow!("构建响应失败: {}", err)),
+            .map_err(|err| anyhow::anyhow!("Could not build response: {}", err)),
         FakeHttpClient::response(200, "github-package"),
     ]));
     let http_client: Arc<dyn HttpClient> = client.clone();
     let urls = vec![
-        "https://navop.pdyyds.cn/releases/v9.9.9/navop-x86_64-unknown-linux-gnu.tar.gz"
+        "https://updates.example.test/releases/v9.9.9/optinel-x86_64-unknown-linux-gnu.tar.gz"
             .to_string(),
-        "https://github.com/feigeCode/navop/releases/download/v9.9.9/navop-x86_64-unknown-linux-gnu.tar.gz"
+        "https://github.com/example/optinel/releases/download/v9.9.9/optinel-x86_64-unknown-linux-gnu.tar.gz"
             .to_string(),
     ];
 
@@ -75,10 +75,10 @@ async fn download_update_file_from_sources_falls_back_to_second_url() {
 #[tokio::test]
 async fn pre_cancelled_download_does_not_send_request_or_create_partial_file() {
     let temp_dir = tempfile::TempDir::new().expect("创建临时目录失败");
-    let download_path = temp_dir.path().join("navop.tar.gz");
+    let download_path = temp_dir.path().join("optinel.tar.gz");
     let client = Arc::new(FakeHttpClient::new(Vec::new()));
     let http_client: Arc<dyn HttpClient> = client.clone();
-    let urls = vec!["https://example.test/navop.tar.gz".to_string()];
+    let urls = vec!["https://example.test/optinel.tar.gz".to_string()];
     let cancel_requested = Arc::new(AtomicBool::new(false));
     cancel_requested.store(true, Ordering::Relaxed);
 

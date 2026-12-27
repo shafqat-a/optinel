@@ -280,7 +280,7 @@ fn manifest_rejects_wasm_module_path_escape() {
     match err {
         ManifestError::InvalidField { field, reason } => {
             assert_eq!("/runtime/wasm/main/module", field);
-            assert!(reason.contains("逃逸"));
+            assert!(reason.contains("stay within"));
         }
         other => panic!("expected invalid wasm path, got {other:?}"),
     }
@@ -550,7 +550,7 @@ fn manifest_rejects_shell_entry_symlink_escape() {
 
     let error = load_from_dir(tmp.path()).unwrap_err();
 
-    assert!(error.to_string().contains("符号链接"), "{error}");
+    assert!(error.to_string().contains("symbolic link"), "{error}");
 }
 
 #[cfg(unix)]
@@ -616,7 +616,7 @@ fn manifest_rejects_ipc_working_directory_escape() {
     match load_from_dir(tmp.path()).unwrap_err() {
         ManifestError::InvalidField { field, reason } => {
             assert_eq!("/runtime/ipc/main/entry/working_dir", field);
-            assert!(reason.contains("逃逸"), "{reason}");
+            assert!(reason.contains("stay within"), "{reason}");
         }
         other => panic!("expected invalid IPC working directory, got {other:?}"),
     }
@@ -640,7 +640,7 @@ fn manifest_rejects_absolute_ipc_working_directory() {
     match load_from_dir(tmp.path()).unwrap_err() {
         ManifestError::InvalidField { field, reason } => {
             assert_eq!("/runtime/ipc/main/entry/working_dir", field);
-            assert!(reason.contains("绝对路径"), "{reason}");
+            assert!(reason.contains("must be relative"), "{reason}");
         }
         other => panic!("expected invalid IPC working directory, got {other:?}"),
     }

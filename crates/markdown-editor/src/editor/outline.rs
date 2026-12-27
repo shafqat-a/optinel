@@ -1,7 +1,7 @@
 //! Source-line navigation used by host-rendered document outlines.
 //!
 //! Ported from velotype #116 (`reveal_outline_heading`). Velotype's sidebar
-//! outline lives in its own app workspace module, which navop's fork dropped;
+//! outline lives in its own app workspace module, which optinel's fork dropped;
 //! this keeps the editor-side capability so a host can drive its own outline UI.
 
 use super::Editor;

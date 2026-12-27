@@ -3,15 +3,15 @@
 
 `gpui-pre-*` is the crate name under which gpui-component republishes Zed's
 gpui crates to crates.io. The publisher (`gpui-component/script/bump-gpui.ts`)
-is the same pipeline Navop's `patch-local-gpui-pre.py` already runs in
+is the same pipeline Optinel's `patch-local-gpui-pre.py` already runs in
 `--stage-only` mode. The two scripts share a single staging area so the
 fork is just a "stage, then commit, then push" extension of the existing
 path-patch workflow.
 
 Why bother when a path patch already works locally? A path patch ties
-Navop to a directory on the build host. CI, teammates, and any deploy
+Optinel to a directory on the build host. CI, teammates, and any deploy
 that runs `cargo` from scratch will not have that directory and the build
-breaks. A git fork lives in a normal git remote, and once Navop's
+breaks. A git fork lives in a normal git remote, and once Optinel's
 dependencies point at it (`gpui-pre = { git = "...", tag = "..." }`),
 every build host resolves it the same way it resolves any other dep.
 
@@ -29,9 +29,9 @@ Usage:
 
 Options:
     --zed PATH         Zed checkout to snapshot (default: the `zed` checkout
-                       next to Navop)
+                       next to Optinel)
     --component PATH   gpui-component checkout that owns the staging pipeline
-                       (default: the `gpui-component` checkout next to Navop)
+                       (default: the `gpui-component` checkout next to Optinel)
     --patch-dir PATH   Where the staging script dropped the snapshot
                        (default: `<gpui-component>/../.gpui-pre`)
     --fork-url URL     Git URL of the fork. Anything `git push` accepts:
@@ -66,7 +66,7 @@ Workflow:
         --fork-url https://github.com/feigeCode/gpui-pre.git \\
         --tag fork-0.3.100       # bumped version
 
-    # In Navop, switch the dependency:
+    # In Optinel, switch the dependency:
     script/migrate-to-git-fork.py                   # see its docstring
 
 The shipped snapshot is a single commit on `--branch`, tagged `--tag`. All
@@ -115,7 +115,7 @@ def run_capture(cmd: list[str], cwd: Path | None = None) -> str:
 
 
 def sibling(root: Path, name: str, marker: str, flag: str) -> Path:
-    """Find a checkout next to the Navop root, at any of the nesting depths."""
+    """Find a checkout next to the Optinel root, at any of the nesting depths."""
     for depth in range(1, 5):
         candidate = root
         for _ in range(depth):
@@ -353,7 +353,7 @@ def main(argv: list[str]) -> int:
     )
 
     print()
-    print("Next, in Navop:")
+    print("Next, in Optinel:")
     print(f"  script/migrate-to-git-fork.py --fork-url <url> --tag {tag}")
     return 0
 

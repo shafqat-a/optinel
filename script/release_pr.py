@@ -23,17 +23,17 @@ import sys
 from pathlib import Path
 
 # 统一版本约定：一个 tag 同发全量与两个独立产品，版本 bump 覆盖
-# 应用外壳 crate（navop_app，历史名 main）+ 三个 app crate 的 manifest 与 Cargo.lock。
+# 应用外壳 crate（optinel_app，历史名 main）+ 三个 app crate 的 manifest 与 Cargo.lock。
 APP_MANIFEST_PATHS = (
-    "crates/navop_app/Cargo.toml",
-    "apps/navop/Cargo.toml",
-    "apps/navop-shell/Cargo.toml",
-    "apps/navop-data/Cargo.toml",
+    "crates/optinel_app/Cargo.toml",
+    "apps/optinel/Cargo.toml",
+    "apps/optinel-shell/Cargo.toml",
+    "apps/optinel-data/Cargo.toml",
 )
 ALLOWED_FILES = ("CHANGELOG.md", "Cargo.lock", *APP_MANIFEST_PATHS)
 VERSION_PATHS = ("Cargo.lock", *APP_MANIFEST_PATHS)
 CHANGELOG_PATH = "CHANGELOG.md"
-MANIFEST_PATH = "crates/navop_app/Cargo.toml"
+MANIFEST_PATH = "crates/optinel_app/Cargo.toml"
 LOCK_PATH = "Cargo.lock"
 VERSION_LINE_RE = re.compile(r'^[+-][ \t]*version[ \t]*=[ \t]*"')
 PACKAGE_SECTION_RE = re.compile(r"^\[package\]$")
@@ -123,17 +123,17 @@ def lock_app_version(lock: str) -> str:
         if name_match:
             current_name = name_match.group(1)
             continue
-        if current_name != "navop_app":
+        if current_name != "optinel_app":
             continue
         version_match = VERSION_RE.match(line)
         if version_match:
             return version_match.group(1)
-    raise ReleasePrError(f'{LOCK_PATH} has no version for the "navop_app" package')
+    raise ReleasePrError(f'{LOCK_PATH} has no version for the "optinel_app" package')
 
 
 def load_changelog_module():
     script_path = Path(__file__).resolve().parent / "changelog.py"
-    spec = importlib.util.spec_from_file_location("navop_changelog", script_path)
+    spec = importlib.util.spec_from_file_location("optinel_changelog", script_path)
     if spec is None or spec.loader is None:
         raise ReleasePrError(f"unable to load {script_path}")
     module = importlib.util.module_from_spec(spec)
@@ -165,9 +165,9 @@ def verify_release_metadata(root: Path, changelog: str) -> str:
     locked = lock_app_version(read(root / LOCK_PATH))
     if version != locked:
         raise ReleasePrError(
-            f"{MANIFEST_PATH} is {version} but {LOCK_PATH} pins navop_app at {locked}"
+            f"{MANIFEST_PATH} is {version} but {LOCK_PATH} pins optinel_app at {locked}"
         )
-    # 三个 app crate 与 navop_app 必须同版本：一个 tag 同时发布三个产品，
+    # 三个 app crate 与 optinel_app 必须同版本：一个 tag 同时发布三个产品，
     # 任何一处落后都会让对应产品的自报版本与 feed 版本比较出错。
     for app_manifest in APP_MANIFEST_PATHS[1:]:
         app_version = manifest_version(read(root / app_manifest))

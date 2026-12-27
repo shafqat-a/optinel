@@ -5,16 +5,16 @@
 // SxS 程序集。只有 exe 自己的清单声明了 `Microsoft.Windows.Common-Controls 6.0.0.0`，
 // 加载器才会选 v6；否则它挂 System32 里的 5.82，进程在 `main` 之前就以
 // STATUS_ENTRYPOINT_NOT_FOUND(0xC0000139) 退出，系统弹
-// 「无法定位程序输入点 TaskDialogIndirect 于动态链接库 …\navop.exe 上」。
+// 「无法定位程序输入点 TaskDialogIndirect 于动态链接库 …\optinel.exe 上」。
 //
 // 2026-10 的 v0.20.1 就是这么挂的：`gpui-fast` 的 build.rs 变成了
 // `embed_resource_unless_host_provides_it()`，而 gpui-kit 声明了
-// `windows-manifest-provided-by-host`（Cargo 特性只做并集、下游关不掉），宿主 navop 又
-// 从来没提供清单 ⇒ 产出的 navop.exe 静态导入 comctl32 却没有清单，全部 Windows 产物不可用。
+// `windows-manifest-provided-by-host`（Cargo 特性只做并集、下游关不掉），宿主 optinel 又
+// 从来没提供清单 ⇒ 产出的 optinel.exe 静态导入 comctl32 却没有清单，全部 Windows 产物不可用。
 //
-// 只对 navop.exe 用（WiX bundle `${PUBLIC_BASENAME}.exe` 是另一个程序，本来就没有这份清单）。
+// 只对 optinel.exe 用（WiX bundle `${PUBLIC_BASENAME}.exe` 是另一个程序，本来就没有这份清单）。
 //
-// 用法：node script/validate-windows-exe.mjs <navop.exe> [more exes...]
+// 用法：node script/validate-windows-exe.mjs <optinel.exe> [more exes...]
 
 import fs from "node:fs";
 import process from "node:process";
@@ -110,15 +110,15 @@ function validate(file) {
       : "清单不完整，comctl32 v6 的激活上下文会失效。",
     "修法：apps/<product>/build.rs（共享 resources/windows/embed_app_resources.rs）里 " +
       "set_version_info(VersionInfo::FILETYPE, 1) + " +
-      "set_manifest(include_str!(\"../resources/windows/navop.manifest.xml\"))，" +
-      "清单内容见 resources/windows/navop.manifest.xml。",
+      "set_manifest(include_str!(\"../resources/windows/optinel.manifest.xml\"))，" +
+      "清单内容见 resources/windows/optinel.manifest.xml。",
   ].join(" ");
   return { ok: false, reason: detail };
 }
 
 const files = process.argv.slice(2);
 if (files.length === 0) {
-  console.error("用法: node script/validate-windows-exe.mjs <navop.exe> [more exes...]");
+  console.error("用法: node script/validate-windows-exe.mjs <optinel.exe> [more exes...]");
   process.exit(2);
 }
 

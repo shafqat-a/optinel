@@ -78,7 +78,7 @@ pub(crate) fn run_install_with_progress_prompt<T, Fut, F>(
         let outcome = match task.await {
             Ok(Ok(_summary)) => Ok(()),
             Ok(Err(error)) => Err(format!("{error:?}")),
-            Err(error) => Err(format!("任务执行失败: {error}")),
+            Err(error) => Err(format!("Task failed: {error}")),
         };
         progress_finished.store(true, Ordering::Relaxed);
         finish_install_and_open(
@@ -97,7 +97,7 @@ pub(crate) fn run_install_with_progress_prompt<T, Fut, F>(
 
 /// `&mut App` 版本的安装流水线，供没有宿主实体上下文的独立产品使用。
 ///
-/// 只有数据库驱动安装用得到它；只带 remote-desktop 的构建（例如 Navop Shell）
+/// 只有数据库驱动安装用得到它；只带 remote-desktop 的构建（例如 Optinel Shell）
 /// 里没有任何调用者，`-D warnings` 下会被判定为 dead code。
 #[cfg(feature = "database")]
 #[allow(clippy::too_many_arguments)]
@@ -152,7 +152,7 @@ pub(crate) fn run_install_with_progress_prompt_app<Fut, F>(
         let outcome = match task.await {
             Ok(Ok(_summary)) => Ok(()),
             Ok(Err(error)) => Err(format!("{error:?}")),
-            Err(error) => Err(format!("任务执行失败: {error}")),
+            Err(error) => Err(format!("Task failed: {error}")),
         };
         progress_finished.store(true, Ordering::Relaxed);
         finish_install_app(

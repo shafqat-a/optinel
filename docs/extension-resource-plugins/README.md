@@ -1,5 +1,7 @@
 # Universal Resource Plugins
 
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
 - [扩展页面开发指南（nsh / TSX）](nsh-page-guide.zh-CN.md) —— **当前**，写 UI 页面看这篇
 - [nsh 迁移方案](nsh-migration-plan.md) —— 这轮重构的方案与实施记录
 - [通用资源扩展开发指南](development-guide.zh-CN.md) —— provider / runtime / 清单机制（仍然有效）
@@ -70,7 +72,7 @@ UI 统一由 nsh 承载：宿主侧是 `crates/universal-plugins/src/nsh_host/`�
     写/结构变更执行成功会向宿主事件 `db.treeChanged` 推一条
     （`navop.event.subscribe` 的 `handle` 写 `"host"` 订阅）。
   provider 的 `resource`/`job`/`event`/`blob` 仍走 `host.call` 字符串通道。
-- `extension_view` 继续作为 Navop 的扩展安装/管理页面，与插件 UI 无关。
+- `extension_view` 继续作为 Optinel 的扩展安装/管理页面，与插件 UI 无关。
 
 ## 页面接入点
 

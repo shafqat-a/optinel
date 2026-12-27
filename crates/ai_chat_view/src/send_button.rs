@@ -22,8 +22,8 @@ impl SendButtonState {
     pub fn new() -> Self {
         Self {
             is_loading: false,
-            send_label: "发送".to_string(),
-            cancel_label: "取消".to_string(),
+            send_label: "Send".to_string(),
+            cancel_label: "Cancel".to_string(),
         }
     }
 
@@ -114,8 +114,8 @@ mod tests {
         let state = SendButtonState::new();
 
         assert!(!state.is_loading);
-        assert_eq!(state.send_label, "发送");
-        assert_eq!(state.cancel_label, "取消");
+        assert_eq!(state.send_label, "Send");
+        assert_eq!(state.cancel_label, "Cancel");
     }
 
     #[test]

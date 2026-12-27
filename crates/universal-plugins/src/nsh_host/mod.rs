@@ -1,5 +1,5 @@
 //! nsh 扩展宿主：扩展页面以 nsh 程序（作者 `nsh build` / `nsh publish`
-//! 的产物）运行，画在 navop 自己的 GPUI 窗口里。
+//! 的产物）运行，画在 optinel 自己的 GPUI 窗口里。
 //!
 //! 这里取代 `shell_plugin_host`（gpui-shell）承担的 UI 平面职责，边界一致：
 //! `extension_view::ShellAppOpener` 决定"打开哪个扩展的 app、初始 route 是
@@ -278,7 +278,7 @@ impl NshHost {
 
     /// 打开扩展面板，并指定面板自带主题（终端侧栏面板跟终端配色）。
     ///
-    /// `maximize` 是面板放大的宿主回调：页面调 `App.maximize()`（`navop.app`
+    /// `maximize` 是面板放大的宿主回调：页面调 `App.maximize()`（`optinel.app`
     /// 能力面）时触发，让面板原地铺满内容区，不重开页面、不新开页签。
     #[allow(clippy::too_many_arguments)]
     pub fn open_panel_with_theme(
@@ -331,10 +331,10 @@ impl NshHost {
         } = request;
         let connection_id = connection
             .id
-            .ok_or_else(|| anyhow::anyhow!("扩展连接必须先保存再打开"))?;
+            .ok_or_else(|| anyhow::anyhow!("Save the extension connection before opening it"))?;
         let app = self
             .contribution(&contribution.extension_id)
-            .ok_or_else(|| anyhow::anyhow!("扩展连接声明的 shell app 不存在"))?;
+            .ok_or_else(|| anyhow::anyhow!("The shell app declared by this connection does not exist"))?;
         let route = contribution.route.clone();
         // 凭据在内存里还原成明文随 open 载荷送到 provider；解析副本不落盘。
         let connection =

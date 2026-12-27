@@ -25,6 +25,7 @@ fn password_reference(id: i64) -> CredentialReference {
 
 fn ssh_params(reference: Option<CredentialReference>) -> SshParams {
     SshParams {
+        network_route: Default::default(),
         isolate_session: None,
         otp: None,
         remote_file: None,
@@ -154,6 +155,7 @@ fn resolver_applies_shared_login_to_all_primary_connection_types() {
 
         let remote = repository
             .resolve_remote_desktop(RemoteDesktopParams {
+                network_route: Default::default(),
                 protocol: RemoteDesktopProtocol::Rdp,
                 host: "rdp.example.com".to_string(),
                 port: 3389,

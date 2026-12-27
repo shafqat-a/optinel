@@ -1,6 +1,6 @@
 //! Locale normalization for the editor's `rust-i18n` catalog.
 
-/// Maps Navop/system locale identifiers to the locales bundled by this crate.
+/// Maps Optinel/system locale identifiers to the locales bundled by this crate.
 pub(crate) fn normalize_locale(locale: &str) -> &'static str {
     let normalized = locale.trim().replace('_', "-").to_ascii_lowercase();
     if normalized == "zh"

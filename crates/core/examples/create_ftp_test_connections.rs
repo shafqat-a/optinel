@@ -1,4 +1,4 @@
-//! 使用 navop 自身 storage 层创建本地 FTP/FTPS 测试连接（对接 ftp-ftps-test Docker 服务器）。
+//! 使用 optinel 自身 storage 层创建本地 FTP/FTPS 测试连接（对接 ftp-ftps-test Docker 服务器）。
 //!
 //! 运行：cargo run -p one-core --example create_ftp_test_connections
 //!
@@ -48,7 +48,7 @@ fn connection_names(conn: &rusqlite::Connection) -> Result<Vec<String>> {
 
 fn main() -> Result<()> {
     if !crypto::try_restore_master_key() {
-        anyhow::bail!("未能从本地密钥存储恢复 master key，无法加密落库；请先启动一次 navop");
+        anyhow::bail!("未能从本地密钥存储恢复 master key，无法加密落库；请先启动一次 optinel");
     }
 
     let db_path = get_db_path().context("获取数据库路径失败")?;

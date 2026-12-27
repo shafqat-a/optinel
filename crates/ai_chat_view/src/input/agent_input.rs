@@ -2913,7 +2913,7 @@ mod tests {
 
     impl Render for AgentInputLayoutRoot {
         fn render(&mut self, window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-            // 测试窗口默认 rem = 16px；navop 生产环境的 rem 基准是主题字号
+            // 测试窗口默认 rem = 16px；optinel 生产环境的 rem 基准是主题字号
             // （默认 14px）。对齐到 14px，`sp()` 才会解析成书写时的像素值。
             window.set_rem_size(px(14.0));
             div().w(self.width).h(self.height).child(self.input.clone())
@@ -3275,7 +3275,7 @@ mod tests {
 
     /// 「挤不下的项点开看全文」这条兜底,对模型下拉必须**真的**成立。
     ///
-    /// 弹层宽度在 navop 侧没有直接观测点:组件库 `SelectOptions` 是私有的,弹层表面
+    /// 弹层宽度在 optinel 侧没有直接观测点:组件库 `SelectOptions` 是私有的,弹层表面
     /// 没有调试选择器,选项行又按内容定宽(量行宽量到的是标签,不是弹层)。唯一可用
     /// 的位置效应是:`Positioner` 会把**放不进视口**的弹层从右缘往回压。所以先把窗口
     /// 收窄到与输入卡同宽,再点开弹层,断言选项行退到了触发器左侧 —— 只有弹层确实
@@ -4027,7 +4027,7 @@ mod tests {
         let cx: &mut VisualTestContext = cx;
 
         // 真文件：拖放路径来自操作系统，构造出来的假路径读不出字节。
-        let dir = std::env::temp_dir().join(format!("navop-drop-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("optinel-drop-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create temp dir");
         let image_path = dir.join("shot.png");
         std::fs::write(&image_path, [137u8, 80, 78, 71]).expect("write png");

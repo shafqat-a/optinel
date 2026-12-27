@@ -1,6 +1,6 @@
 //! User-configurable system font stacks shared by editor rendering paths.
 //!
-//! Ported from velotype `src/fonts.rs` (#121). navop's fork does not ship the
+//! Ported from velotype `src/fonts.rs` (#121). optinel's fork does not ship the
 //! upstream export pipeline or preferences window, so this module keeps the
 //! native resolution path and exposes the resolved stacks as GPUI globals that
 //! the host can configure through [`set_font_stacks`](crate::set_font_stacks).

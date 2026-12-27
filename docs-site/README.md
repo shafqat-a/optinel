@@ -1,13 +1,13 @@
-# Navop documentation
+# Optinel usage guide
 
-The public Navop usage guide is built with VitePress and deployed to GitHub Pages.
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
+
+Build the VitePress site locally from this directory.
 
 ```bash
-npm install
+npm ci
 npm run dev
 npm run build
 ```
 
-The production custom domain is `https://docs.navop.dev`. Simplified Chinese is served from the root path, with Traditional Chinese under `/zh-TW/` and English under `/en-US/`.
-
-The GitHub Pages workflow deploys changes from the repository's `dev` branch. Do not place internal engineering plans in this directory; `docs-site/docs` is public end-user documentation.
+The build copies screenshots from the checkout, including the Optinel home screen and VPN examples. Simplified Chinese is served at the root, Traditional Chinese at `/zh-TW/` and English at `/en-US/`. The fork has no published documentation domain. Links to [Navop](https://navop.dev) point to the upstream project.

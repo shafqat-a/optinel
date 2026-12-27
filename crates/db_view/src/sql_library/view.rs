@@ -53,7 +53,7 @@ pub(super) fn render_header(
                         .overflow_hidden()
                         .whitespace_nowrap()
                         .text_ellipsis()
-                        .text_size(px(13.))
+                        .text_sm()
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(t!("SqlLibrary.title").to_string()),
                 ),
@@ -265,7 +265,7 @@ pub(super) fn render_placeholder(message: String, cx: &mut Context<SqlLibraryPan
         )
         .child(
             div()
-                .text_size(px(12.))
+                .text_xs()
                 .text_color(cx.theme().muted_foreground)
                 .child(message),
         )

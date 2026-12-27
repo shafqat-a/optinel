@@ -1,6 +1,6 @@
 //! 数据库侧边栏的扩展面板接入点（`anchor: "db-sidebar"`）。
 //!
-//! db_view 不认识 nsh：宿主（navop_app）实现 [`DatabaseExtensionPanelHost`]
+//! db_view 不认识 nsh：宿主（optinel_app）实现 [`DatabaseExtensionPanelHost`]
 //! 并注册进来。侧栏只按规格（id/title/icon/order）决定工具栏上多出哪些按钮，
 //! 真正打开某个面板时才向宿主要素材（`open_panel` 返回一个 `AnyView`）。
 //! 依赖方向与 `terminal_view::sidebar::extension_panels` 完全一致。

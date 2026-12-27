@@ -784,7 +784,7 @@ mod tests {
             model: "custom-model".to_string(),
             extra_headers: vec![
                 ("x-opencode-session".to_string(), "ses_test".to_string()),
-                ("user-agent".to_string(), "opencode-navop-test".to_string()),
+                ("user-agent".to_string(), "opencode-optinel-test".to_string()),
                 (
                     "authorization".to_string(),
                     "Bearer custom-test".to_string(),
@@ -807,7 +807,7 @@ mod tests {
         assert!(
             request
                 .to_ascii_lowercase()
-                .contains("user-agent: opencode-navop-test"),
+                .contains("user-agent: opencode-optinel-test"),
             "custom User-Agent should override the default: {request}"
         );
         assert!(

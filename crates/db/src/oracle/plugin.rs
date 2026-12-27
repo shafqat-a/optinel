@@ -73,7 +73,7 @@ const ORACLE_DATETIME_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS";
 const ORACLE_DATETIME_FRACTION_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF6";
 const ORACLE_DATETIME_TZ_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS TZH:TZM";
 const ORACLE_DATETIME_TZ_FRACTION_FORMAT: &str = "YYYY-MM-DD HH24:MI:SS.FF6 TZH:TZM";
-const ORACLE_PAGINATION_ROWNUM_COLUMN: &str = "__navop_pagination_rownum__";
+const ORACLE_PAGINATION_ROWNUM_COLUMN: &str = "__optinel_pagination_rownum__";
 
 impl OraclePlugin {
     pub fn new() -> Self {
@@ -1180,8 +1180,8 @@ impl DatabasePlugin for OraclePlugin {
         let end_row = offset.saturating_add(limit);
         PaginatedQuery::new(format!(
             "SELECT * FROM (\
-             SELECT navop_page_.*, ROWNUM AS \"{ORACLE_PAGINATION_ROWNUM_COLUMN}\" \
-             FROM ({base_sql}) navop_page_ \
+             SELECT optinel_page_.*, ROWNUM AS \"{ORACLE_PAGINATION_ROWNUM_COLUMN}\" \
+             FROM ({base_sql}) optinel_page_ \
              WHERE ROWNUM <= {end_row}\
              ) WHERE \"{ORACLE_PAGINATION_ROWNUM_COLUMN}\" > {offset}"
         ))
@@ -3705,7 +3705,7 @@ mod tests {
             "SELECT ROWID AS \"__rowid__\", t.* FROM \"APP\".\"USERS\" t WHERE active = 1 ORDER BY created_at DESC"
         ));
         assert!(sql.contains("WHERE ROWNUM <= 30"));
-        assert!(sql.contains("\"__navop_pagination_rownum__\" > 20"));
+        assert!(sql.contains("\"__optinel_pagination_rownum__\" > 20"));
     }
 
     #[test]

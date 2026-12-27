@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet("navop-shell", "navop-data")]
+    [ValidateSet("optinel-shell", "optinel-data")]
     [string]$Product,
 
     [Parameter(Mandatory = $true)]
@@ -14,7 +14,7 @@ param(
     [ValidateSet("x64", "x86")]
     [string]$Arch = "x64",
 
-    [string]$IconPath = "resources/windows/navop.ico"
+    [string]$IconPath = "resources/windows/optinel.ico"
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,23 +22,23 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $installerDir = $PSScriptRoot
 
 $products = @{
-    "navop-shell" = @{
-        ProductName        = "Navop Shell"
-        ExeName            = "navop-shell.exe"
-        UpgradeCode        = "6B438332-1757-4910-965B-F85C7B6B0F37"
-        InstallDirName     = "Navop Shell"
-        RegistryKey        = "NavopShell"
-        BundleId           = "NavopShell"
-        ProductDescription = "Navop Shell - SSH, SFTP, Terminal, Port Forwarding"
+    "optinel-shell" = @{
+        ProductName        = "Optinel Shell"
+        ExeName            = "optinel-shell.exe"
+        UpgradeCode        = "5C95DF71-F046-4E35-831D-7ADDFD131ED1"
+        InstallDirName     = "Optinel Shell"
+        RegistryKey        = "OptinelShell"
+        BundleId           = "OptinelShell"
+        ProductDescription = "Optinel Shell - SSH, SFTP, Terminal, Port Forwarding"
     }
-    "navop-data" = @{
-        ProductName        = "Navop Data"
-        ExeName            = "navop-data.exe"
-        UpgradeCode        = "E3605D1B-559A-4C46-B03A-A4770236A48A"
-        InstallDirName     = "Navop Data"
-        RegistryKey        = "NavopData"
-        BundleId           = "NavopData"
-        ProductDescription = "Navop Data - Database, Redis, MongoDB, SQL"
+    "optinel-data" = @{
+        ProductName        = "Optinel Data"
+        ExeName            = "optinel-data.exe"
+        UpgradeCode        = "0C71B198-9B4D-43E3-A992-E316FD22231A"
+        InstallDirName     = "Optinel Data"
+        RegistryKey        = "OptinelData"
+        BundleId           = "OptinelData"
+        ProductDescription = "Optinel Data - Database, Redis, MongoDB, SQL"
     }
 }
 
@@ -46,7 +46,7 @@ $config = $products[$Product]
 $resolvedSourceDir = (Resolve-Path $SourceDir).Path
 # -OutDir / -IconPath 既接受相对仓库根的路径，也接受绝对路径（CI 传的是
 # ${{ github.workspace }}\dist-product）。Join-Path 遇到绝对路径会拼出
-# `D:\a\navop\navop\D:\a\navop\navop\dist-product` 这种非法路径。
+# `D:\a\optinel\optinel\D:\a\optinel\optinel\dist-product` 这种非法路径。
 function Resolve-RepoPath([string]$Path) {
     if ([System.IO.Path]::IsPathRooted($Path)) {
         return (Resolve-Path -LiteralPath $Path).Path
@@ -82,10 +82,10 @@ $commonDefines = @(
     "-d", "IconPath=$resolvedIconPath"
 )
 
-& wix build (Join-Path $installerDir "navop-product.wxs") `
+& wix build (Join-Path $installerDir "optinel-product.wxs") `
     -ext WixToolset.UI.wixext `
     -culture en-US `
-    -loc (Join-Path $installerDir "navop.wxl") `
+    -loc (Join-Path $installerDir "optinel.wxl") `
     -arch $Arch `
     @commonDefines `
     -out $msiPath
@@ -93,7 +93,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "wix build failed for $Product MSI"
 }
 
-& wix build (Join-Path $installerDir "navop-product-bundle.wxs") `
+& wix build (Join-Path $installerDir "optinel-product-bundle.wxs") `
     -ext WixToolset.BootstrapperApplications.wixext `
     -arch $Arch `
     -d "ProductName=$($config.ProductName)" `

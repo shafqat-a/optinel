@@ -44,6 +44,14 @@ Shortcuts are grouped for global actions, terminal, database, table, remote edit
 
 If a shortcut fails, check focus, platform, input method, and conflicts before resetting or choosing another combination.
 
+## Find the source and check your version
+
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop). On Home, the two names below Tips open the corresponding GitHub repositories. **Settings → About** shows the installed edition and version. Select either repository name to open it, or select the adjacent copy icon to copy its URL.
+
+![Optinel version and separate GitHub links on the About page](/images/optinel-about.png)
+
 ## Inspect logs and updates
 
-Settings exposes the log path, automatic checks, and manual update. Switch between the stable and Beta update channels and choose a mirror (Auto, Cloudflare, CNB, or GitHub) under **Settings → About**; pick a mirror manually only when your network requires it. Logs may include paths, hosts, and error context and must be redacted before sharing. Save work, finish transactions and transfers, and verify extension compatibility around every update.
+The default build has no public update feed. Follow the [source update instructions](./install-update#in-app-updates-and-rollback) to update it. Builds configured with a feed can offer stable and Beta channels and additional mirrors.
+
+Settings shows the log path. Redact local paths, hosts and error context before sharing a log. Save work, finish transactions and transfers, and check extension compatibility when updating.

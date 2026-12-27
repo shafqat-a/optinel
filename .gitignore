@@ -22,7 +22,7 @@ crates/**/target/
 target-native/
 
 # 本地打包产物（script/bundle-macos-dmg.sh 写在仓库根）
-/navop-*.dmg
+/optinel-*.dmg
 /*.tar.gz
 
 # Debug artifacts

@@ -1,5 +1,7 @@
 # 一个插件一个 nsh app（plugin app 契约）
 
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
 > 2026-11-04。取代「一个页面一个 nsh 包」的过渡形态；与
 > [`nsh-migration-plan.md`](nsh-migration-plan.md) §5（一包一 app）和 §15（一个插件
 > 一个 tab 视图）对齐。页面作者看 [`nsh-page-guide.zh-CN.md`](nsh-page-guide.zh-CN.md)，
@@ -168,7 +170,7 @@ extensions/composite/<ext>/
 ## 7. 迁移步骤
 
 1. 宿主：清单类型/校验/注册/catalog、extension_view 打开接口、nsh_host 的
-   tab/params/原生组件、navop_app 的 toolbox/dev/setting/连接表单调用点。
+   tab/params/原生组件、optinel_app 的 toolbox/dev/setting/连接表单调用点。
 2. 插件：`extension.json` 改 `shellApp` + `connections[].route`；`ui/` 提为 app
    工程（App.tsx/nsh.json/tsconfig.json/dist）；页面去掉 `mount` 并默认导出；
    外壳按 §6 实现；删除每页 `nsh.json`/`tsconfig.json`/`dist`/`.nsh`。
@@ -178,7 +180,7 @@ extensions/composite/<ext>/
 ## 8. 验证
 
 - 宿主：`cargo test -p extension-runtime`、`cargo test -p universal-plugins --features nsh-host`、
-  `cargo test -p extension-view`、`cargo test -p navop_app`；`cargo clippy -- -D warnings`。
+  `cargo test -p extension-view`、`cargo test -p optinel_app`；`cargo clippy -- -D warnings`。
 - 插件：每个 app `nsh build . --out dist` 成功且 `dist/app.json` id 正确；
   逐页 `nsh test pages/<page>` 全绿；`nsh check .` 无错。
 - 端到端：本地安装 extensions，打开连接 tab / 工具箱卡片，确认只出现一个

@@ -307,9 +307,9 @@ impl Default for SchemaCompareOptions {
 /// 结构比较错误
 #[derive(Debug, thiserror::Error)]
 pub enum SchemaCompareError {
-    #[error("无效的表结构")]
+    #[error("Invalid table schema")]
     InvalidSchema,
 
-    #[error("存在重复标识符: {0}")]
+    #[error("Duplicate identifier: {0}")]
     DuplicateIdentifier(String),
 }

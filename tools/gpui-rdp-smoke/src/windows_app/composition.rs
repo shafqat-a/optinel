@@ -8,7 +8,7 @@
 //! visual below GPUI's overlay layer — which is why the window is cloaked once
 //! it is composed.
 //!
-//! Everything here mirrors what `remote_desktop_view` does in Navop, so the
+//! Everything here mirrors what `remote_desktop_view` does in Optinel, so the
 //! experiment and the product take the same path through GPUI.
 
 use gpui::{Bounds, DevicePixels, WindowCompositionSurface, point, size};

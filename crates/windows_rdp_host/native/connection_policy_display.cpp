@@ -11,12 +11,12 @@
 
 namespace {
 
-// Navop hosts the ActiveX child below a GPUI child overlay, so the container
+// Optinel hosts the ActiveX child below a GPUI child overlay, so the container
 // owns fullscreen transitions and the control must never enter its own
 // fullscreen mode. The control-side flag is therefore always enabled.
 constexpr bool kContainerHandledFullScreen = true;
 
-NavopRdpResult optional_extended_property_result(
+OptinelRdpResult optional_extended_property_result(
     NativeRdpHost* owner,
     uint32_t stage,
     HRESULT result) noexcept {
@@ -29,22 +29,22 @@ NavopRdpResult optional_extended_property_result(
         if (result != S_OK) {
             trace_native_stage("connect.display.extended_property.unsupported");
         }
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     }
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             stage,
             static_cast<int32_t>(result));
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult configure_extended_scale_factors(
+OptinelRdpResult configure_extended_scale_factors(
     NativeRdpHost* owner,
     IUnknown* control,
-    const NavopRdpConnectionOptions& options) noexcept {
+    const OptinelRdpConnectionOptions& options) noexcept {
     CComPtr<IMsRdpExtendedSettings> extended_settings;
     trace_native_stage("connect.display.query_extended_settings.before");
     HRESULT result = control == nullptr
@@ -57,10 +57,10 @@ NavopRdpResult configure_extended_scale_factors(
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     CComVariant desktop_scale_factor(
@@ -72,11 +72,11 @@ NavopRdpResult configure_extended_scale_factors(
     trace_native_hresult(
         "connect.display.desktop_scale_factor.after",
         static_cast<int32_t>(result));
-    NavopRdpResult property_result = optional_extended_property_result(
+    OptinelRdpResult property_result = optional_extended_property_result(
         owner,
-        NAVOP_RDP_STAGE_CONNECT_DISPLAY_DESKTOP_SCALE_FACTOR,
+        OPTINEL_RDP_STAGE_CONNECT_DISPLAY_DESKTOP_SCALE_FACTOR,
         result);
-    if (property_result != NAVOP_RDP_RESULT_OK) {
+    if (property_result != OPTINEL_RDP_RESULT_OK) {
         return property_result;
     }
 
@@ -91,21 +91,21 @@ NavopRdpResult configure_extended_scale_factors(
         static_cast<int32_t>(result));
     return optional_extended_property_result(
         owner,
-        NAVOP_RDP_STAGE_CONNECT_DISPLAY_DEVICE_SCALE_FACTOR,
+        OPTINEL_RDP_STAGE_CONNECT_DISPLAY_DEVICE_SCALE_FACTOR,
         result);
 }
 
 }  // namespace
 
-NavopRdpResult configure_display_policy(
+OptinelRdpResult configure_display_policy(
     const NativeRdpConnectionPolicyContext& context,
-    const NavopRdpConnectionOptions& options) noexcept {
+    const OptinelRdpConnectionOptions& options) noexcept {
     CComPtr<IMsRdpClientAdvancedSettings8> advanced;
-    NavopRdpResult result = get_advanced_settings8(
+    OptinelRdpResult result = get_advanced_settings8(
         context.owner,
         context.client,
         &advanced);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
@@ -117,8 +117,8 @@ NavopRdpResult configure_display_policy(
     result = set_optional_dispatch_bool_if_supported(
         context.owner,
         smart_sizing,
-        (options.display_flags & NAVOP_RDP_DISPLAY_FLAG_SMART_SIZING) != 0);
-    if (result != NAVOP_RDP_RESULT_OK) {
+        (options.display_flags & OPTINEL_RDP_DISPLAY_FLAG_SMART_SIZING) != 0);
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
@@ -127,12 +127,12 @@ NavopRdpResult configure_display_policy(
     if (non_scriptable5 == nullptr) {
         return record_last_error(
             context.owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     trace_native_stage("connect.display.use_multimon.before");
     const HRESULT use_multimon_result = non_scriptable5->put_UseMultimon(
-        (options.display_flags & NAVOP_RDP_DISPLAY_FLAG_USE_MULTIMON) != 0
+        (options.display_flags & OPTINEL_RDP_DISPLAY_FLAG_USE_MULTIMON) != 0
             ? VARIANT_TRUE
             : VARIANT_FALSE);
     trace_native_hresult(
@@ -141,7 +141,7 @@ NavopRdpResult configure_display_policy(
     if (FAILED(use_multimon_result)) {
         return record_last_hresult(
             context.owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(use_multimon_result));
     }
 
@@ -154,14 +154,14 @@ NavopRdpResult configure_display_policy(
         context.owner,
         container_full_screen,
         kContainerHandledFullScreen);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
     // SPAN_MONITORS has no reliable per-monitor ActiveX mapping. UseMultimon
     // above already spans every monitor; the legacy span flag is recorded as
     // best-effort/unsupported instead of being silently dropped.
-    if ((options.display_flags & NAVOP_RDP_DISPLAY_FLAG_SPAN_MONITORS) != 0) {
+    if ((options.display_flags & OPTINEL_RDP_DISPLAY_FLAG_SPAN_MONITORS) != 0) {
         trace_native_stage(
             "connect.display.span_monitors.best_effort_unsupported");
     }

@@ -62,16 +62,16 @@ pub enum CryptoError {
 impl std::fmt::Display for CryptoError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            CryptoError::InvalidOldPassword => write!(f, "旧密码错误"),
-            CryptoError::EmptyNewPassword => write!(f, "新密码不能为空"),
-            CryptoError::PasswordMismatch => write!(f, "两次输入的新密码不一致"),
-            CryptoError::NoPasswordSet => write!(f, "未设置过主密码"),
-            CryptoError::SaveVerificationFailed => write!(f, "保存验证数据失败"),
-            CryptoError::LoadVerificationFailed => write!(f, "读取验证数据失败"),
-            CryptoError::KeyStorageFailed(error) => write!(f, "更新密钥存储失败: {error}"),
-            CryptoError::DecryptionFailed => write!(f, "解密失败"),
-            CryptoError::EncodingFailed => write!(f, "编码失败"),
-            CryptoError::InvalidDataFormat => write!(f, "数据格式错误"),
+            CryptoError::InvalidOldPassword => write!(f, "Incorrect current password"),
+            CryptoError::EmptyNewPassword => write!(f, "Enter a new password."),
+            CryptoError::PasswordMismatch => write!(f, "The new passwords do not match."),
+            CryptoError::NoPasswordSet => write!(f, "No master password has been set."),
+            CryptoError::SaveVerificationFailed => write!(f, "Could not save verification data"),
+            CryptoError::LoadVerificationFailed => write!(f, "Could not read verification data"),
+            CryptoError::KeyStorageFailed(error) => write!(f, "Could not update key storage: {error}"),
+            CryptoError::DecryptionFailed => write!(f, "Decryption failed"),
+            CryptoError::EncodingFailed => write!(f, "Encoding failed"),
+            CryptoError::InvalidDataFormat => write!(f, "Invalid data format"),
         }
     }
 }
@@ -283,7 +283,7 @@ fn get_data_dir() -> Option<PathBuf> {
     //
     // 此前 `reset_repo_password()` 会在测试里删掉真实安装的 key_verification，
     // 随后的 `set_master_key()` 又用 KdfParams::for_tests() 把它重写成正式版
-    // 本读不懂的信封，导致已安装的 Navop 再也解不开自己的密码（2026-10-26）。
+    // 本读不懂的信封，导致已安装的 Optinel 再也解不开自己的密码（2026-10-26）。
     #[cfg(test)]
     {
         key_storage::test_data_dir_override().or_else(|| Some(crate::app_dirs::test_data_dir()))
@@ -815,7 +815,7 @@ pub fn forget_persisted_master_key() -> Result<(), String> {
 
 /// 将当前会话中的主密钥保存到存储后端，供后续启动自动解锁。
 pub fn remember_master_key_for_future_startups() -> Result<(), String> {
-    let master_key = get_raw_master_key().ok_or_else(|| "主密钥尚未解锁，无法保存".to_string())?;
+    let master_key = get_raw_master_key().ok_or_else(|| "Unlock the master key before saving.".to_string())?;
     key_storage::get_key_storage().save(&master_key)
 }
 
@@ -1246,7 +1246,7 @@ fn restore_key_storage(
         Some(key) => storage.save(&key),
         None => storage.delete(),
     };
-    result.map_err(|error| CryptoError::KeyStorageFailed(format!("恢复旧密钥失败: {error}")))
+    result.map_err(|error| CryptoError::KeyStorageFailed(format!("Could not restore the previous key: {error}")))
 }
 
 fn publish_master_key(master_key: &str) {
@@ -1360,7 +1360,7 @@ pub fn try_restore_master_key() -> bool {
         Some(key) => key,
         None => {
             tracing::warn!(
-                "[密钥恢复] 从「{}」读取失败，需要用户手动输入",
+                "[Key recovery] Could not read the key from {}. Manual entry required.",
                 storage.name()
             );
             return false;

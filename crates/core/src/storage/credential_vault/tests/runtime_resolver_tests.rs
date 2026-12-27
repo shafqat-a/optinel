@@ -32,6 +32,7 @@ fn insert_vault_ssh(repository: &ConnectionRepository) -> i64 {
     let mut ssh = StoredConnection::new_ssh(
         "Shared bastion".to_string(),
         SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,

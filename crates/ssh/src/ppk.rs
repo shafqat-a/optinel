@@ -72,15 +72,15 @@ fn parse(content: &str) -> Result<PpkFile> {
     let normalized = content.replace("\r\n", "\n").replace('\r', "\n");
     let mut lines = normalized.lines().skip_while(|line| line.trim().is_empty());
 
-    let header = lines.next().context("PPK 文件为空")?;
+    let header = lines.next().context("The PPK file is empty")?;
     let (version, algorithm) = header
         .strip_prefix(HEADER_PREFIX)
-        .with_context(|| format!("不是 PuTTY 私钥文件：{header}"))?
+        .with_context(|| format!("Not a PuTTY private key file: {header}"))?
         .split_once(':')
-        .context("PPK 头部缺少算法")?;
-    let version: u32 = version.trim().parse().context("PPK 版本号无法解析")?;
+        .context("Missing algorithm in PPK header")?;
+    let version: u32 = version.trim().parse().context("Could not parse the PPK version")?;
     if !(2..=3).contains(&version) {
-        bail!("暂不支持 PPK v{version}，请用 PuTTYgen 另存为 v2/v3");
+        bail!("PPK v{version} is unsupported. Save the key as v2 or v3 in PuTTYgen.");
     }
     let algorithm = algorithm.trim().to_string();
 
@@ -93,12 +93,12 @@ fn parse(content: &str) -> Result<PpkFile> {
         } else if let Some(value) = line.strip_prefix("Comment: ") {
             comment = value.to_string();
         } else if let Some(value) = line.strip_prefix("Public-Lines: ") {
-            public_lines = Some(value.trim().parse::<usize>().context("Public-Lines 非法")?);
+            public_lines = Some(value.trim().parse::<usize>().context("Invalid Public-Lines value")?);
             break;
         }
     }
     let encryption = encryption.unwrap_or_else(|| "none".to_string());
-    let public_blob = read_base64_block(&mut lines, public_lines.context("缺少公钥段")?)?;
+    let public_blob = read_base64_block(&mut lines, public_lines.context("Missing public key section")?)?;
 
     let mut argon2 = None;
     let mut private_lines = None;
@@ -108,25 +108,25 @@ fn parse(content: &str) -> Result<PpkFile> {
                 value
                     .trim()
                     .parse::<usize>()
-                    .context("Private-Lines 非法")?,
+                    .context("Invalid Private-Lines value")?,
             );
             break;
         }
         argon2 = parse_argon2_header(argon2, line)?;
     }
-    let private_blob = read_base64_block(&mut lines, private_lines.context("缺少私钥段")?)?;
+    let private_blob = read_base64_block(&mut lines, private_lines.context("Missing private key section")?)?;
 
     let mac_line = lines
         .find(|line| line.starts_with("Private-MAC: "))
-        .context("缺少 Private-MAC 段")?;
+        .context("Missing Private-MAC section")?;
     let mac = hex::decode(mac_line.trim_start_matches("Private-MAC: ").trim())
-        .context("Private-MAC 不是合法十六进制")?;
+        .context("Private-MAC is not valid hexadecimal")?;
 
     if encryption != "none" && encryption != "aes256-cbc" {
-        bail!("暂不支持 PPK 的加密算法 {encryption}");
+        bail!("Unsupported PPK encryption algorithm: {encryption}");
     }
     if encryption == "aes256-cbc" && argon2.is_none() && version >= 3 {
-        bail!("PPK v3 缺少 Argon2 参数");
+        bail!("Missing Argon2 parameters in PPK v3");
     }
 
     Ok(PpkFile {
@@ -150,16 +150,16 @@ fn parse_argon2_header(current: Option<Argon2Params>, line: &str) -> Result<Opti
     });
     if let Some(value) = line.strip_prefix("Key-Derivation: ") {
         if !value.trim().starts_with("Argon2") {
-            bail!("暂不支持 PPK 的密钥派生方式 {value}");
+            bail!("Unsupported PPK key derivation method: {value}");
         }
     } else if let Some(value) = line.strip_prefix("Argon2-Memory: ") {
-        params.memory_kib = value.trim().parse().context("Argon2-Memory 非法")?;
+        params.memory_kib = value.trim().parse().context("Invalid Argon2-Memory value")?;
     } else if let Some(value) = line.strip_prefix("Argon2-Passes: ") {
-        params.passes = value.trim().parse().context("Argon2-Passes 非法")?;
+        params.passes = value.trim().parse().context("Invalid Argon2-Passes value")?;
     } else if let Some(value) = line.strip_prefix("Argon2-Parallelism: ") {
-        params.parallelism = value.trim().parse().context("Argon2-Parallelism 非法")?;
+        params.parallelism = value.trim().parse().context("Invalid Argon2-Parallelism value")?;
     } else if let Some(value) = line.strip_prefix("Argon2-Salt: ") {
-        params.salt = hex::decode(value.trim()).context("Argon2-Salt 不是合法十六进制")?;
+        params.salt = hex::decode(value.trim()).context("Argon2-Salt is not valid hexadecimal")?;
     } else if line.starts_with("Private-Lines") || line.is_empty() {
         return Ok(Some(params));
     } else {
@@ -174,10 +174,10 @@ fn read_base64_block<'a>(
 ) -> Result<Vec<u8>> {
     let mut encoded = String::new();
     for _ in 0..count {
-        let line = lines.next().context("PPK 段行数不足")?;
+        let line = lines.next().context("Too few lines in the PPK section")?;
         encoded.push_str(line.trim());
     }
-    BASE64.decode(encoded).context("PPK base64 解码失败")
+    BASE64.decode(encoded).context("Could not decode PPK Base64 data")
 }
 
 fn decrypt_private_blob(file: &PpkFile, passphrase: Option<&str>) -> Result<(Vec<u8>, Vec<u8>)> {
@@ -186,39 +186,39 @@ fn decrypt_private_blob(file: &PpkFile, passphrase: Option<&str>) -> Result<(Vec
         "aes256-cbc" => {
             let passphrase = passphrase
                 .filter(|value| !value.is_empty())
-                .context("这个 PPK 私钥设置了密码，请输入密码")?;
+                .context("Enter the passphrase for this protected PPK private key")?;
             let (key, iv, mac_key) = derive_keys(file, passphrase)?;
             let mut buffer = file.private_blob.clone();
             if buffer.is_empty() || buffer.len() % 16 != 0 {
-                bail!("PPK 私钥段长度不是 16 的倍数");
+                bail!("The PPK private key section length is not a multiple of 16");
             }
             let mut decryptor = Aes256CbcDec::new_from_slices(&key, &iv)
-                .map_err(|error| anyhow::anyhow!("AES 初始化失败：{error}"))?;
+                .map_err(|error| anyhow::anyhow!("Could not initialize AES: {error}"))?;
             for chunk in buffer.chunks_mut(16) {
                 decryptor.decrypt_block_mut(chunk.into());
             }
             Ok((buffer, mac_key))
         }
-        other => bail!("暂不支持 PPK 的加密算法 {other}"),
+        other => bail!("Unsupported PPK encryption algorithm: {other}"),
     }
 }
 
 fn derive_keys(file: &PpkFile, passphrase: &str) -> Result<([u8; 32], [u8; 16], Vec<u8>)> {
     if file.version >= 3 {
         use argon2::{Algorithm, Argon2, Params, Version};
-        let params = file.argon2.as_ref().context("PPK v3 缺少 Argon2 参数")?;
+        let params = file.argon2.as_ref().context("Missing Argon2 parameters in PPK v3")?;
         let argon2_params = Params::new(
             params.memory_kib,
             params.passes,
             params.parallelism,
             Some(80),
         )
-        .map_err(|error| anyhow::anyhow!("Argon2 参数非法：{error}"))?;
+        .map_err(|error| anyhow::anyhow!("Invalid Argon2 parameters: {error}"))?;
         let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, argon2_params);
         let mut output = [0u8; 80];
         argon2
             .hash_password_into(passphrase.as_bytes(), &params.salt, &mut output)
-            .map_err(|error| anyhow::anyhow!("Argon2 派生失败：{error}"))?;
+            .map_err(|error| anyhow::anyhow!("Argon2 key derivation failed: {error}"))?;
         let key: [u8; 32] = output[0..32].try_into().expect("32 字节");
         let iv: [u8; 16] = output[32..48].try_into().expect("16 字节");
         let mac_key = output[48..80].to_vec();
@@ -251,17 +251,17 @@ fn verify_mac(file: &PpkFile, private_plaintext: &[u8], mac_key: &[u8]) -> Resul
 
     let matches = if file.version >= 3 {
         let mut mac = Hmac::<Sha256>::new_from_slice(mac_key)
-            .map_err(|error| anyhow::anyhow!("MAC 密钥非法：{error}"))?;
+            .map_err(|error| anyhow::anyhow!("Invalid MAC key: {error}"))?;
         mac.update(&preimage);
         mac.verify_slice(&file.mac).is_ok()
     } else {
         let mut mac = Hmac::<Sha1>::new_from_slice(mac_key)
-            .map_err(|error| anyhow::anyhow!("MAC 密钥非法：{error}"))?;
+            .map_err(|error| anyhow::anyhow!("Invalid MAC key: {error}"))?;
         mac.update(&preimage);
         mac.verify_slice(&file.mac).is_ok()
     };
     if !matches {
-        bail!("PPK 校验失败：密码不正确，或文件已被修改");
+        bail!("PPK verification failed. The passphrase is incorrect or the file was modified.");
     }
     Ok(())
 }
@@ -277,9 +277,9 @@ fn encode_private_blob(file: &PpkFile, plaintext: &[u8]) -> Result<(Vec<u8>, Vec
     };
     let mut private = FieldReader { bytes: plaintext };
     let algorithm_field = public.field()?;
-    let algorithm = std::str::from_utf8(&algorithm_field[4..]).context("算法名不是 UTF-8")?;
+    let algorithm = std::str::from_utf8(&algorithm_field[4..]).context("The algorithm name is not valid UTF-8")?;
     if algorithm != file.algorithm {
-        bail!("PPK 公钥算法与头部不一致");
+        bail!("The PPK public key algorithm does not match the header");
     }
 
     let mut blob = Vec::new();
@@ -326,7 +326,7 @@ fn encode_private_blob(file: &PpkFile, plaintext: &[u8]) -> Result<(Vec<u8>, Vec
             blob.extend_from_slice(&d);
             canonical_public = file.public_blob.clone();
         }
-        other => bail!("暂不支持 PPK 里的 {other} 私钥（请用 PuTTYgen 转成 OpenSSH 格式）"),
+        other => bail!("Unsupported {other} private key in PPK. Convert it to OpenSSH format in PuTTYgen."),
     }
     push_ssh_string(&mut blob, file.comment.as_bytes());
     // OpenSSH 要求私钥块按 1,2,3… 填充到块大小倍数。
@@ -392,12 +392,12 @@ impl<'a> FieldReader<'a> {
 
     fn field(&mut self) -> Result<Vec<u8>> {
         if self.bytes.len() < 4 {
-            bail!("PPK 字段长度不足");
+            bail!("Truncated PPK field");
         }
         let length = u32::from_be_bytes(self.bytes[0..4].try_into().expect("4 字节")) as usize;
         let total = 4 + length;
         if self.bytes.len() < total {
-            bail!("PPK 字段长度越界");
+            bail!("PPK field length is out of bounds");
         }
         let field = self.bytes[0..total].to_vec();
         self.bytes = &self.bytes[total..];
@@ -458,7 +458,7 @@ mod tests {
         assert_eq!(key.algorithm(), russh::keys::Algorithm::Ed25519);
         let public = public_key_line(ED25519_V3_PLAIN).expect("导出公钥");
         assert!(public.starts_with("ssh-ed25519 AAAA"));
-        assert!(public.ends_with("navop-ed25519-plain"));
+        assert!(public.ends_with("optinel-ed25519-plain"));
     }
 
     #[test]
@@ -489,10 +489,10 @@ mod tests {
     #[test]
     fn reports_missing_or_wrong_passphrase() {
         let missing = convert_to_openssh(RSA_V2_AES, None).expect_err("缺密码应失败");
-        assert!(missing.to_string().contains("请输入密码"), "{missing}");
+        assert!(missing.to_string().contains("Enter the passphrase"), "{missing}");
 
         let wrong = convert_to_openssh(RSA_V2_AES, Some("wrong")).expect_err("错密码应失败");
-        assert!(wrong.to_string().contains("密码不正确"), "{wrong}");
+        assert!(wrong.to_string().contains("passphrase is incorrect"), "{wrong}");
     }
 
     #[test]

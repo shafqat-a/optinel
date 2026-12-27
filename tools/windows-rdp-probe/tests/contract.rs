@@ -19,7 +19,7 @@ fn workspace_root() -> PathBuf {
                 && candidate.join(".github/workflows/ci.yml").is_file()
         })
         .map(Path::to_path_buf)
-        .expect("unable to locate Navop workspace root")
+        .expect("unable to locate Optinel workspace root")
 }
 
 fn read(relative_path: &str) -> String {

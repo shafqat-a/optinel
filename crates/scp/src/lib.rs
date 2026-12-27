@@ -35,7 +35,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub use rcp::parse_c_record;
 
 /// 远端 `scp` 可执行文件缺失时的说明。
-const MISSING_SCP_REASON: &str = "远端没有可用的 scp 命令";
+const MISSING_SCP_REASON: &str = "No scp command is available on the remote host";
 
 /// 探测命令没有给出任何已知标记时，推断远端为什么不支持 scp。
 ///
@@ -44,13 +44,13 @@ const MISSING_SCP_REASON: &str = "远端没有可用的 scp 命令";
 fn describe_unsupported(stdout: &str, stderr: &str) -> String {
     let lowered = stdout.to_lowercase();
     if lowered.contains("not support scp") || lowered.contains("unsupported scp") {
-        return "远端（堡垒机或 SFTP 网关）不支持 scp 命令".to_string();
+        return "The remote bastion or SFTP gateway does not support scp".to_string();
     }
     if stdout.trim().is_empty() && stderr.trim().is_empty() {
-        return "远端 scp 没有返回可用结果".to_string();
+        return "Remote scp returned no usable result".to_string();
     }
     format!(
-        "无法判断远端 scp 能力：stdout={:?} stderr={:?}",
+        "Could not determine remote scp support: stdout={:?} stderr={:?}",
         stdout.trim(),
         stderr.trim()
     )
@@ -66,7 +66,7 @@ fn transfer_unavailable_error(
     }
     let reason = unsupported_reason.unwrap_or(MISSING_SCP_REASON);
     Some(anyhow!(
-        "{reason}；SCP 模式只能浏览、无法传输，请改用 SFTP 或安装 openssh-client"
+        "{reason}. SCP mode can browse files but cannot transfer them. Use SFTP or install openssh-client."
     ))
 }
 
@@ -94,7 +94,7 @@ impl ScpClient {
         let cancelled = AtomicBool::new(false);
         let output = exec::run_command(&manager, &command::detect_scp_command(), &cancelled)
             .await?
-            .into_checked("探测远端 scp")?;
+            .into_checked("Check remote scp support")?;
         let stdout = output.stdout_lossy();
         let (capability, unsupported_reason) = if stdout.contains(command::SCP_MARKER_MODERN) {
             (
@@ -284,15 +284,15 @@ impl RemoteFileClient for ScpClient {
         let output = self
             .run(command::ls_command(path, false))
             .await?
-            .into_checked("列出远端目录")?;
+            .into_checked("List remote directory")?;
         let stdout = output.stdout_lossy();
         match command::parse_ls_stdout(&stdout, path, false) {
             ListResult::Entries(entries) => Ok(entries),
             ListResult::Unsupported => bail!(
-                "远端 ls 不支持 --time-style / -D / --full-time，SCP 模式无法枚举目录；请改用 SFTP"
+                "Remote ls does not support --time-style, -D or --full-time. Use SFTP to list directories."
             ),
             ListResult::NoMarker => bail!(
-                "远端 ls 输出缺少标记行，无法解析目录内容：{}",
+                "Cannot parse the directory listing because the remote ls output has no marker line: {}",
                 output.stderr.trim()
             ),
         }
@@ -313,10 +313,10 @@ impl RemoteFileClient for ScpClient {
                 permissions: entry.permissions,
             })),
             ListResult::Unsupported => bail!(
-                "远端 ls 不支持 --time-style / -D / --full-time，SCP 模式无法读取元数据；请改用 SFTP"
+                "Remote ls does not support --time-style, -D or --full-time. Use SFTP to read metadata."
             ),
             ListResult::NoMarker => bail!(
-                "远端 ls 输出缺少标记行，无法解析元数据：{}",
+                "Cannot parse metadata because the remote ls output has no marker line: {}",
                 output.stderr.trim()
             ),
         }
@@ -394,7 +394,7 @@ impl RemoteFileClient for ScpClient {
         } else {
             command::remove_file_command(path)
         };
-        self.run_checked(command, "删除远端路径").await.map(|_| ())
+        self.run_checked(command, "Delete remote path").await.map(|_| ())
     }
 
     async fn delete_recursive(
@@ -404,14 +404,14 @@ impl RemoteFileClient for ScpClient {
         progress: ProgressCallback,
     ) -> Result<()> {
         Self::ensure_not_cancelled(&cancelled)?;
-        self.run_checked(command::remove_tree_command(path), "删除远端目录")
+        self.run_checked(command::remove_tree_command(path), "Delete remote directory")
             .await?;
         progress(TransferProgress::default());
         Ok(())
     }
 
     async fn mkdir(&mut self, path: &str) -> Result<()> {
-        self.run_checked(command::mkdir_command(path), "创建远端目录")
+        self.run_checked(command::mkdir_command(path), "Create remote directory")
             .await
             .map(|_| ())
     }
@@ -419,26 +419,26 @@ impl RemoteFileClient for ScpClient {
     async fn rename(&mut self, old_path: &str, new_path: &str) -> Result<()> {
         self.run_checked(
             command::rename_command(old_path, new_path),
-            "重命名远端路径",
+            "Rename remote path",
         )
         .await
         .map(|_| ())
     }
 
     async fn chmod(&mut self, path: &str, mode: u32) -> Result<()> {
-        self.run_checked(command::chmod_command(mode, path), "修改远端权限")
+        self.run_checked(command::chmod_command(mode, path), "Change remote permissions")
             .await
             .map(|_| ())
     }
 
     async fn read_file(&mut self, path: &str, max_bytes: usize) -> Result<Vec<u8>> {
         let mut bytes = self
-            .run_checked(command::read_file_command(path, max_bytes), "读取远端文件")
+            .run_checked(command::read_file_command(path, max_bytes), "Read remote file")
             .await?
             .stdout;
         if bytes.len() > max_bytes {
             bytes.truncate(max_bytes);
-            bail!("远端文件超过可读取上限 {max_bytes} 字节：{path}");
+            bail!("Remote file exceeds the {max_bytes}-byte read limit: {path}");
         }
         Ok(bytes)
     }
@@ -446,7 +446,7 @@ impl RemoteFileClient for ScpClient {
     async fn write_file(&mut self, path: &str, content: &[u8]) -> Result<()> {
         // 先写同目录临时文件再原子替换，避免写入中断留下半个文件。
         let temp = format!(
-            "{path}.navop-tmp-{}",
+            "{path}.optinel-tmp-{}",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|elapsed| elapsed.as_nanos())
@@ -460,7 +460,7 @@ impl RemoteFileClient for ScpClient {
             &cancelled,
         )
         .await?;
-        output.into_checked("写入远端文件").map(|_| ())
+        output.into_checked("Write remote file").map(|_| ())
     }
 
     async fn list_dir_recursive(
@@ -545,13 +545,13 @@ impl RemoteFileClient for ScpClient {
         let local_root = PathBuf::from(local_path);
         let metadata = tokio::fs::metadata(&local_root).await?;
         if !metadata.is_dir() {
-            bail!("本地路径不是目录：{local_path}");
+            bail!("Local path is not a directory: {local_path}");
         }
 
         if conflict_policy == DirectoryConflictPolicy::Replace {
             self.run(command::remove_tree_command(remote_path)).await?;
         }
-        self.run_checked(command::mkdir_parents_command(remote_path), "创建远端目录")
+        self.run_checked(command::mkdir_parents_command(remote_path), "Create remote directory")
             .await?;
 
         // 先收集清单：既用于算总量，也让进度在传输期间稳定可见。
@@ -581,7 +581,7 @@ impl RemoteFileClient for ScpClient {
         directories.sort();
         for directory in &directories {
             Self::ensure_not_cancelled(&cancelled)?;
-            self.run_checked(command::mkdir_parents_command(directory), "创建远端目录")
+            self.run_checked(command::mkdir_parents_command(directory), "Create remote directory")
                 .await?;
         }
 
@@ -604,7 +604,7 @@ impl RemoteFileClient for ScpClient {
                 file_progress,
             )
             .await
-            .map_err(|error| anyhow!("上传 {local_display} 失败：{error}"))?;
+            .map_err(|error| anyhow!("Could not upload {local_display}: {error}"))?;
             already += size;
         }
         Ok(())
@@ -616,9 +616,9 @@ impl RemoteFileClient for ScpClient {
             return Ok(resolved);
         }
         if output.exit_status != 0 {
-            bail!("远端路径不存在或不可访问：{path}");
+            bail!("Remote path does not exist or is inaccessible: {path}");
         }
-        bail!("远端返回了无法识别的真实路径：{path}");
+        bail!("Remote host returned an invalid resolved path: {path}");
     }
 
     async fn disconnect(&mut self) -> Result<()> {
@@ -668,7 +668,7 @@ mod tests {
         .expect("不可用时应报错")
         .to_string();
         assert!(unavailable.contains(MISSING_SCP_REASON), "{unavailable}");
-        assert!(unavailable.contains("改用 SFTP"), "{unavailable}");
+        assert!(unavailable.contains("Use SFTP"), "{unavailable}");
 
         assert!(
             transfer_unavailable_error(
@@ -686,9 +686,9 @@ mod tests {
     fn unsupported_gateway_rejection_is_described() {
         assert_eq!(
             describe_unsupported("Not support scp command", ""),
-            "远端（堡垒机或 SFTP 网关）不支持 scp 命令"
+            "The remote bastion or SFTP gateway does not support scp"
         );
-        assert_eq!(describe_unsupported("", ""), "远端 scp 没有返回可用结果");
+        assert_eq!(describe_unsupported("", ""), "Remote scp returned no usable result");
         assert!(describe_unsupported("weird output", "boom").contains("stdout"));
     }
 

@@ -149,7 +149,7 @@ impl WebDavSyncStore {
         }
         if !url.starts_with("http://") && !url.starts_with("https://") {
             return Err(SyncStoreError::Io(format!(
-                "WebDAV 服务器地址必须以 http:// 或 https:// 开头：{url}"
+                "The WebDAV server URL must start with http:// or https://: {url}"
             )));
         }
 
@@ -196,7 +196,7 @@ impl WebDavSyncStore {
         let payload = body.map(AsyncBody::from).unwrap_or_else(AsyncBody::empty);
         let request = builder
             .body(payload)
-            .map_err(|error| SyncStoreError::Io(format!("构造 WebDAV 请求失败: {error}")))?;
+            .map_err(|error| SyncStoreError::Io(format!("Could not build the WebDAV request: {error}")))?;
 
         let response = self
             .http
@@ -210,7 +210,7 @@ impl WebDavSyncStore {
         response_body
             .read_to_end(&mut bytes)
             .await
-            .map_err(|error| SyncStoreError::Io(format!("读取 WebDAV 响应失败: {error}")))?;
+            .map_err(|error| SyncStoreError::Io(format!("Could not read the WebDAV response: {error}")))?;
 
         Ok(HttpReply {
             status,
@@ -237,23 +237,22 @@ impl WebDavSyncStore {
             // 可操作提示，而不是误导性的「多次失败后暂停」。
             StatusCode::NOT_FOUND | StatusCode::CONFLICT | StatusCode::PRECONDITION_FAILED => {
                 SyncStoreError::DirectoryUnavailable(format!(
-                    "目标目录不存在或不可写（HTTP {status}）：{}。\
-                     请在 WebDAV 服务器上确认该目录已创建（例如坚果云网页版新建文件夹），\
-                     或改用一个已存在的目录。",
+                    "The target directory is missing or read-only (HTTP {status}): {}. \
+                     Create the directory on your WebDAV server or select an existing writable directory.",
                     reply_snippet(reply)
                 ))
             }
             StatusCode::METHOD_NOT_ALLOWED | StatusCode::NOT_IMPLEMENTED => {
                 SyncStoreError::DirectoryUnavailable(format!(
-                    "服务端不支持该操作（HTTP {status}）：{}。\
-                     请确认地址指向一个支持 WebDAV 写入的目录，且账号有写权限。",
+                    "The server does not support this action (HTTP {status}): {}. \
+                     Check that the URL points to a writable WebDAV directory and that you have write access.",
                     reply_snippet(reply)
                 ))
             }
             StatusCode::INSUFFICIENT_STORAGE | StatusCode::PAYLOAD_TOO_LARGE => {
                 SyncStoreError::WebdavStatus {
                     status,
-                    message: format!("服务端存储空间不足或拒绝写入：{}", reply_snippet(reply)),
+                    message: format!("The server is out of space or refused the write: {}", reply_snippet(reply)),
                 }
             }
             _ => SyncStoreError::WebdavStatus {
@@ -326,7 +325,7 @@ impl WebDavSyncStore {
             return Ok(WebDavSyncIndex::default());
         };
         serde_json::from_slice(&bytes)
-            .map_err(|error| SyncStoreError::Parse(format!("{INDEX_FILE} 解析失败: {error}")))
+            .map_err(|error| SyncStoreError::Parse(format!("Could not parse {INDEX_FILE}: {error}")))
     }
 
     /// 读远端锁文件；文件不存在时返回 `None`。
@@ -371,7 +370,7 @@ impl WebDavSyncStore {
         }
 
         Err(last_error
-            .unwrap_or_else(|| SyncStoreError::Io(format!("写入 {INDEX_FILE} 失败且原因未知"))))
+            .unwrap_or_else(|| SyncStoreError::Io(format!("Could not write {INDEX_FILE} for an unknown reason"))))
     }
 
     // ------------------------------------------------------------------
@@ -383,7 +382,7 @@ impl WebDavSyncStore {
             Some(bytes) => {
                 let manifest: PersonalSyncManifest =
                     serde_json::from_slice(&bytes).map_err(|error| {
-                        SyncStoreError::Parse(format!("{MANIFEST_FILE} 解析失败: {error}"))
+                        SyncStoreError::Parse(format!("Could not parse {MANIFEST_FILE}: {error}"))
                     })?;
                 manifest.validate()
             }
@@ -556,7 +555,7 @@ impl PersonalSyncStore for WebDavSyncStore {
             tracing::info!(
                 owner = %existing.owner,
                 acquired_at = existing.acquired_at,
-                "[webdav] 另一台设备正在同步，本轮让路"
+                "[WebDAV] Another device is syncing. Skipping this sync."
             );
             return Err(SyncStoreError::LockTimeout);
         }
@@ -581,7 +580,7 @@ impl PersonalSyncStore for WebDavSyncStore {
             Ok(Some(stored)) => {
                 tracing::info!(
                     owner = %stored.owner,
-                    "[webdav] 同步锁被另一台设备抢到，本轮让路"
+                    "[WebDAV] Another device acquired the sync lock. Skipping this sync."
                 );
                 Err(SyncStoreError::LockTimeout)
             }
@@ -731,7 +730,7 @@ fn reply_snippet(reply: &HttpReply) -> String {
     let text = String::from_utf8_lossy(&reply.body);
     let trimmed = text.trim();
     if trimmed.is_empty() {
-        return "服务端未返回错误信息".to_string();
+        return "The server returned no error message.".to_string();
     }
 
     trimmed.chars().take(MAX_SNIPPET_CHARS).collect()
@@ -1254,7 +1253,7 @@ mod tests {
             Err(SyncStoreError::DirectoryUnavailable(message)) => {
                 assert!(message.contains("405"), "应带上状态码：{message}");
                 assert!(
-                    message.contains("写权限"),
+                    message.contains("write access"),
                     "提示应说明需要写权限：{message}"
                 );
             }
@@ -1342,9 +1341,9 @@ mod tests {
 
         match result {
             Err(SyncStoreError::DirectoryUnavailable(message)) => {
-                assert!(message.contains("目标目录不存在"), "message: {message}");
+                assert!(message.contains("The target directory is missing"), "message: {message}");
                 assert!(
-                    message.contains("创建"),
+                    message.contains("Create"),
                     "提示应告诉用户怎么建目录：{message}"
                 );
             }

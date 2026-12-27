@@ -1,6 +1,6 @@
 # Database connections
 
-Navop includes built-in MySQL, PostgreSQL, SQLite, DuckDB, SQL Server, Oracle, and ClickHouse support. TDengine is provided as an installable extension driver (official taos WebSocket driver via taosAdapter :6041 — pure Rust with no local C dependency). Extensions can additionally add Dameng, Kingbase, GBase 8s, OceanBase, openGauss, IoTDB, and other drivers. Legacy built-in TDengine connections prompt you to install the driver extension when opened. Fields and advanced capabilities depend on the driver and server version.
+Optinel includes built-in MySQL, PostgreSQL, SQLite, DuckDB, SQL Server, Oracle, and ClickHouse support. TDengine is provided as an installable extension driver (official taos WebSocket driver via taosAdapter :6041 — pure Rust with no local C dependency). Extensions can additionally add Dameng, Kingbase, GBase 8s, OceanBase, openGauss, IoTDB, and other drivers. Legacy built-in TDengine connections prompt you to install the driver extension when opened. Fields and advanced capabilities depend on the driver and server version.
 
 The built-in Oracle driver requires the [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html). To use Oracle without Instant Client, install the pure-Go Oracle driver from the extension marketplace; when connecting to Oracle you can choose between the Native and Go drivers.
 
@@ -14,7 +14,7 @@ Some drivers expose a default schema, character set, or extra parameters. Use le
 
 SQLite and DuckDB connections can select local files, and `.db` or `.duckdb` files can open through the system association. Confirm path permissions and locking. If another application is writing the file, analyze a copy rather than allowing multiple tools to write concurrently.
 
-Network drives and cloud-synced folders can introduce locking or consistency problems. Back up important files before writes. Removing the Navop connection does not normally remove the file, but SQL writes still modify it.
+Network drives and cloud-synced folders can introduce locking or consistency problems. Back up important files before writes. Removing the Optinel connection does not normally remove the file, but SQL writes still modify it.
 
 ## Configure proxies and SSH tunnels
 

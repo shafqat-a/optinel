@@ -306,6 +306,7 @@ mod tests {
         let mut connection = StoredConnection::new_ssh(
             "production".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,

@@ -11,7 +11,7 @@ impl TerminalView {
         };
 
         let view = cx.entity().downgrade();
-        let identity = request.identity.to_string();
+        let identity = ssh_form::host_key_dialog::host_key_server_label(&request.identity);
         let presented = request.presented;
         let presentation = host_key_dialog_presentation(&request.reason);
 

@@ -390,7 +390,7 @@ impl IpcDriverManifest {
         })?;
         if !host_version_satisfies(&requirement, host_version) {
             return Err(DbError::connection(format!(
-                "数据库驱动 '{}' 要求 Navop {}, 当前 Navop 版本 {}, 请升级 Navop 或安装兼容版本",
+                "Database driver '{}' requires Optinel {}. You have {}. Update Optinel or install a compatible driver.",
                 self.name, required, host_version
             )));
         }

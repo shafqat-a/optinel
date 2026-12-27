@@ -42,7 +42,7 @@ pub fn identity() -> Option<&'static AppIdentity> {
 /// 当前产品的展示名；未 bootstrap 时回退到全量产品的名字。
 ///
 /// 弹窗、托盘这类「必须能区分是哪个应用」的文案统一走这里，
-/// 免得各处在语言包里写死 `Navop`，独立产品（`navop-shell` / `navop-data`）就报错名字。
+/// 免得各处在语言包里写死 `Optinel`，独立产品（`optinel-shell` / `optinel-data`）就报错名字。
 pub fn display_name() -> &'static str {
     identity()
         .map(|identity| identity.display_name)
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn full_identity_keeps_legacy_directory_and_keychain() {
-        assert_eq!(AppIdentity::FULL.data_dir_name, "navop");
+        assert_eq!(AppIdentity::FULL.data_dir_name, "optinel");
         assert_eq!(
             AppIdentity::FULL.dir_migration_marker,
             ".one-hub-migration-complete"
@@ -206,13 +206,13 @@ mod tests {
     #[test]
     fn configure_identity_switches_app_directory_name() {
         configure_identity(&AppIdentity::SHELL);
-        assert_eq!(one_core::app_dirs::current_app_dir_name(), "navop-shell");
+        assert_eq!(one_core::app_dirs::current_app_dir_name(), "optinel-shell");
     }
 
     #[test]
     fn standalone_identities_use_isolated_directories() {
-        assert_eq!(AppIdentity::SHELL.data_dir_name, "navop-shell");
-        assert_eq!(AppIdentity::DATA.data_dir_name, "navop-data");
+        assert_eq!(AppIdentity::SHELL.data_dir_name, "optinel-shell");
+        assert_eq!(AppIdentity::DATA.data_dir_name, "optinel-data");
         assert_ne!(
             AppIdentity::SHELL.keychain_service,
             AppIdentity::DATA.keychain_service

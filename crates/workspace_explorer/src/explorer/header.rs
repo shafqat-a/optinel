@@ -243,7 +243,7 @@ impl WorkspaceExplorer {
 
 /// worktree 菜单：创建、切换、删除。
 ///
-/// 列表来自 `git worktree list`，所以应用重启后依然有效；删除只对带 `navop/`
+/// 列表来自 `git worktree list`，所以应用重启后依然有效；删除只对带 `optinel/`
 /// 前缀的受管 worktree 开放，主工作区不可删。
 /// 工作区菜单：选择目录、最近工作区、以及隔离 worktree 的切换/删除。
 ///
@@ -509,11 +509,11 @@ mod workspace_menu_tests {
         let existing = std::env::temp_dir();
         // 不能拿固定路径（如 `/tmp`）当「另一个有效目录」：Linux 上
         // `std::env::temp_dir()` 本身就是 `/tmp`，两者相等会被当成当前工作区过滤掉。
-        let sibling = existing.join("navop-workspace-choices-test");
+        let sibling = existing.join("optinel-workspace-choices-test");
         std::fs::create_dir_all(&sibling).expect("create sibling dir");
         let roots = vec![
             existing.clone(),
-            PathBuf::from("/nonexistent/navop-workspace-test"),
+            PathBuf::from("/nonexistent/optinel-workspace-test"),
             sibling.clone(),
         ];
 

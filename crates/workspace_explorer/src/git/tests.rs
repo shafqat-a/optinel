@@ -379,7 +379,7 @@ fn worktrees_are_created_listed_and_removed_with_their_branch() {
     let worktree_root = unique_test_path();
 
     let created = create_worktree_in(&worktree_root, &repository, &root, None).unwrap();
-    assert!(created.branch.starts_with("navop/"));
+    assert!(created.branch.starts_with("optinel/"));
     assert!(created.worktree_root.is_dir());
     assert_eq!(created.worktree_root, created.path, "repo 根即项目根");
 
@@ -474,7 +474,7 @@ branch refs/heads/main
 
 worktree /wt/one
 HEAD def
-branch refs/heads/navop/one
+branch refs/heads/optinel/one
 
 worktree /wt/detached
 HEAD 0123
@@ -485,7 +485,7 @@ detached
     assert_eq!(3, entries.len());
     assert!(entries[0].is_main);
     assert!(!entries[0].managed);
-    assert_eq!(Some("navop/one".to_string()), entries[1].branch);
+    assert_eq!(Some("optinel/one".to_string()), entries[1].branch);
     assert!(entries[1].managed);
     assert_eq!(None, entries[2].branch);
     assert!(!entries[2].managed);
@@ -533,10 +533,10 @@ fn commit_all_commits_dirty_and_untracked_and_leaves_a_clean_tree() {
     std::fs::write(root.join("main.rs"), "fn main() { println!(\"v2\"); }\n").unwrap();
     std::fs::write(root.join("added.txt"), "new file\n").unwrap();
 
-    commit_all(&repository, "navop: commit all test").unwrap();
+    commit_all(&repository, "optinel: commit all test").unwrap();
 
     let log = run_git_stdout(&root, &["log", "-1", "--format=%s"]);
-    assert_eq!("navop: commit all test", log.trim());
+    assert_eq!("optinel: commit all test", log.trim());
     let committed = run_git_stdout(&root, &["show", "--stat", "--format=", "HEAD"]);
     assert!(committed.contains("main.rs"), "{committed}");
     assert!(committed.contains("added.txt"), "{committed}");
@@ -552,6 +552,44 @@ fn commit_all_rejects_blank_messages() {
     let error = commit_all(&repository, "   ").unwrap_err();
 
     assert!(error.to_string().contains("empty"), "{error}");
+}
+
+#[test]
+fn optinel_reads_previous_session_refs_and_prefers_new_checkpoints() {
+    let root = initialized_repository();
+    let repo = discover_repository(&root).unwrap().unwrap();
+    let hash = repository_hash(&repo);
+    let original = capture_worktree_snapshot(&repo).unwrap();
+    for name in [
+        format!("refs/navop/session-baselines/{hash}/s"),
+        format!("refs/navop/turn-checkpoints/{hash}/t"),
+        format!("refs/navop/restore-backups/{hash}"),
+    ] {
+        run_test_git(&root, &["update-ref", &name, &original]);
+    }
+    assert_eq!(session_baseline(&repo, "s").unwrap().as_ref(), Some(&original));
+    assert_eq!(turn_checkpoints(&repo).unwrap().get("t"), Some(&original));
+    assert_eq!(restore_backup(&repo).unwrap().as_ref(), Some(&original));
+
+    std::fs::write(root.join("turn2.txt"), "second\n").unwrap();
+    let latest = capture_worktree_snapshot(&repo).unwrap();
+    assert_ne!(original, latest);
+    anchor_session_baseline(&repo, "s", &latest).unwrap();
+    anchor_turn_checkpoint(&repo, "t", &latest).unwrap();
+    anchor_restore_backup(&repo, &latest).unwrap();
+    assert_eq!(session_baseline(&repo, "s").unwrap().as_ref(), Some(&latest));
+    assert_eq!(turn_checkpoints(&repo).unwrap().get("t"), Some(&latest));
+    assert_eq!(restore_backup(&repo).unwrap().as_ref(), Some(&latest));
+    delete_turn_checkpoints(&repo, &["t".to_owned()]).unwrap();
+    assert!(turn_checkpoints(&repo).unwrap().is_empty());
+}
+
+#[test]
+fn optinel_recognizes_previous_worktree_branches() {
+    assert!(is_managed_branch("navop/previous"));
+    assert!(is_managed_branch("optinel/new"));
+    assert!(!is_managed_branch("navop-example/other"));
+    assert!(!is_managed_branch("feature/optinel/new"));
 }
 
 #[test]
@@ -579,7 +617,7 @@ fn session_baseline_survives_restart_and_stays_per_session() {
     // ref 不占分支名空间。
     let branches = run_git_stdout(&root, &["branch", "--list"]);
     assert!(
-        !branches.contains("navop/session-baselines"),
+        !branches.contains("optinel/session-baselines"),
         "baseline ref 不应出现在分支列表: {branches}"
     );
 }

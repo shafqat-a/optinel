@@ -1868,7 +1868,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         std::env::temp_dir().join(format!(
-            "navop-database-objects-{name}-{}-{nanos}",
+            "optinel-database-objects-{name}-{}-{nanos}",
             std::process::id()
         ))
     }

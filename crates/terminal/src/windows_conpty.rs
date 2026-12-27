@@ -558,7 +558,7 @@ impl<R: Read + Send + 'static> UnblockedReader<R> {
         });
 
         let _ = thread::Builder::new()
-            .name("navop-conpty-reader".to_string())
+            .name("optinel-conpty-reader".to_string())
             .spawn(move || {
                 let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));
                 let mut context = Context::from_waker(&waker);
@@ -643,7 +643,7 @@ impl<W: Write + Send + 'static> UnblockedWriter<W> {
         });
 
         let _ = thread::Builder::new()
-            .name("navop-conpty-writer".to_string())
+            .name("optinel-conpty-writer".to_string())
             .spawn(move || {
                 let waker = Waker::from(Arc::new(ThreadWaker(thread::current())));
                 let mut context = Context::from_waker(&waker);

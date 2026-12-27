@@ -7,6 +7,7 @@ mod host_key;
 mod interactive;
 mod mfa;
 mod ppk;
+mod proxy;
 mod remote_forwarding;
 mod session_manager;
 mod session_registry;

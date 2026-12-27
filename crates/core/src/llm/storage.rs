@@ -440,7 +440,7 @@ mod tests {
         let repository = ProviderRepository::new(connection);
         let headers = vec![
             ("x-opencode-session".to_string(), "ses_test".to_string()),
-            ("User-Agent".to_string(), "opencode-navop".to_string()),
+            ("User-Agent".to_string(), "opencode-optinel".to_string()),
         ];
         let mut config = ProviderConfig {
             id: 42,

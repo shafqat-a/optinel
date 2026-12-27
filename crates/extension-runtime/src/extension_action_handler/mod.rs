@@ -71,11 +71,11 @@ impl DbTreeExtensionActionHandler for MainDbTreeExtensionActionHandler {
         }
 
         let Some(db_state) = cx.try_global::<GlobalDbState>().cloned() else {
-            push_error(window, "数据库状态未初始化", cx);
+            push_error(window, "Database state is not initialized", cx);
             return;
         };
         let Some(composite_root) = composite_root() else {
-            push_error(window, "扩展目录不可用", cx);
+            push_error(window, "Extension directory unavailable", cx);
             return;
         };
         let cached_catalog = cx
@@ -109,7 +109,7 @@ fn spawn_action_task(
         let outcome = match task.await {
             Ok(Ok(())) => Ok(()),
             Ok(Err(err)) => Err(format!("{err:?}")),
-            Err(err) => Err(format!("扩展任务执行失败: {err}")),
+            Err(err) => Err(format!("Extension task failed: {err}")),
         };
         let _ = cx.update(|cx| {
             let _ = cx.update_window(window_handle, |_, window, cx| {

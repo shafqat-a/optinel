@@ -10,7 +10,6 @@ use super::download::{
     DOWNLOAD_CANCELLED_ERROR, build_download_path, download_update_file_from_sources_cancellable,
     verify_sha256,
 };
-use super::github_release::GITHUB_LATEST_RELEASE_URL;
 use super::host::shutdown_application;
 use super::install::start_install_update;
 use super::util::{UpdateInstallAction, format_bytes};
@@ -122,7 +121,13 @@ impl UpdateDialogView {
         }
 
         if one_core::app_paths::is_portable() && !self.info.is_local_simulation {
-            cx.open_url(GITHUB_LATEST_RELEASE_URL);
+            // A portable build must use the package from its configured feed.
+            if let Some(url) = self.info.portable_download_url() {
+                cx.open_url(url.as_str());
+            } else {
+                self.error_message = Some(t!("Update.missing_download_url").to_string());
+                cx.notify();
+            }
             return;
         }
 
@@ -241,7 +246,7 @@ impl UpdateDialogView {
 
             let download_result = download_task
                 .await
-                .unwrap_or_else(|err| Err(format!("下载任务执行失败: {}", err)));
+                .unwrap_or_else(|err| Err(format!("Download task failed: {}", err)));
             progress_finished.store(true, Ordering::Relaxed);
 
             match download_result {

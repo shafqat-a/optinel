@@ -422,23 +422,23 @@ impl StreamingSqlParser {
     /// EOF 时拒绝未闭合的词法和结构状态，避免执行残缺 SQL。
     fn validate_eof_state(&mut self) -> io::Result<()> {
         let error = if self.in_string {
-            Some("SQL 文件结束时字符串或引用标识符未闭合")
+            Some("Unclosed string or quoted identifier at the end of the SQL file")
         } else if self.oracle_alt_quote_waiting_delimiter || self.oracle_alt_quote_closing.is_some()
         {
-            Some("SQL 文件结束时 Oracle q 引用未闭合")
+            Some("Unclosed Oracle q-quoted string at the end of the SQL file")
         } else if self.in_block_comment {
-            Some("SQL 文件结束时块注释未闭合")
+            Some("Unclosed block comment at the end of the SQL file")
         } else if self.dollar_quote.is_some() {
-            Some("SQL 文件结束时 PostgreSQL 美元引用未闭合")
+            Some("Unclosed PostgreSQL dollar-quoted string at the end of the SQL file")
         } else if self.paren_depth != 0 {
-            Some("SQL 文件结束时圆括号未闭合")
+            Some("Unclosed parenthesis at the end of the SQL file")
         } else if self.db_type == DatabaseType::Oracle
             && is_oracle_plsql_block(&self.buffer)
             && !self.buffer.trim().is_empty()
         {
-            Some("Oracle/PLSQL 块缺少独占行 / 终止符")
+            Some("Oracle/PLSQL blocks require a / terminator on its own line")
         } else if self.begin_depth != 0 {
-            Some("SQL 文件结束时 BEGIN/END 块未闭合")
+            Some("Unclosed BEGIN/END block at the end of the SQL file")
         } else {
             None
         };
@@ -446,7 +446,7 @@ impl StreamingSqlParser {
             self.terminated = true;
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("{message}，已读取字节数: {}", self.bytes_read),
+                format!("{message}. Bytes read: {}", self.bytes_read),
             ));
         }
         Ok(())
@@ -634,7 +634,7 @@ impl StreamingSqlParser {
             if self.paren_depth == 0 {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidData,
-                    "SQL 出现未匹配的右圆括号",
+                    "Unmatched closing parenthesis in SQL",
                 ));
             }
             self.paren_depth -= 1;
@@ -1016,7 +1016,7 @@ fn parse_go_repeat_count(line: &str) -> io::Result<Option<usize>> {
             .ok_or_else(|| {
                 io::Error::new(
                     io::ErrorKind::InvalidData,
-                    "SQL Server GO 重复次数必须为正整数",
+                    "The SQL Server GO repeat count must be a positive integer",
                 )
             })?,
         None => 1,
@@ -1024,14 +1024,14 @@ fn parse_go_repeat_count(line: &str) -> io::Result<Option<usize>> {
     if parts.next().is_some() {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "SQL Server GO 指令包含多余参数",
+            "Unexpected arguments after SQL Server GO",
         ));
     }
     if repeat_count > MAX_MSSQL_GO_REPEAT {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
             format!(
-                "SQL Server GO 重复次数 {} 超过安全上限 {}",
+                "SQL Server GO repeat count {} exceeds the safety limit of {}",
                 repeat_count, MAX_MSSQL_GO_REPEAT
             ),
         ));

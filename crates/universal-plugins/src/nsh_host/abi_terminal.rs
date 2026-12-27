@@ -1,7 +1,7 @@
 //! `navop.terminal` 能力面（模块 `terminal`）——以 nsh 的 nativeModule 暴露。
 //!
 //! ```ts
-//! const term = nativeModule<{ Terminal: NavopTerminal }>("navop").Terminal;
+//! const term = nativeModule<{ Terminal: OptinelTerminal }>("navop").Terminal;
 //! await term.list();                                   // { sessions: [...] }
 //! await term.read({ sessionId?, lines? });             // { text, ... }
 //! await term.write({ sessionId?, text });              // { sessionId, sent, bytes }
@@ -29,7 +29,7 @@ pub(crate) fn read_on_main(
     cx: &mut gpui::App,
 ) -> Result<Value, String> {
     let Some(registry) = terminal_view::public_mcp::registry(cx) else {
-        return Err("终端注册表未初始化".to_string());
+        return Err("Terminal registry is not initialized".to_string());
     };
     let target = resolve_target(&registry, session_id)?;
     let request = TerminalReadRequest {
@@ -68,7 +68,7 @@ pub(crate) fn write_on_main(
     cx: &mut gpui::App,
 ) -> Result<Value, String> {
     let Some(registry) = terminal_view::public_mcp::registry(cx) else {
-        return Err("终端注册表未初始化".to_string());
+        return Err("Terminal registry is not initialized".to_string());
     };
     let target = resolve_target(&registry, session_id)?;
     let bytes = text.as_bytes().to_vec();
@@ -80,7 +80,7 @@ pub(crate) fn write_on_main(
         .terminal_write_keys(&target, request)
         .map_err(|e| e.to_string())?;
     if !result.sent {
-        return Err("终端当前不接受输入（会话未连接或已锁定）".to_string());
+        return Err("The terminal cannot accept input while disconnected or locked".to_string());
     }
     Ok(json!({ "sessionId": target, "sent": true, "bytes": bytes.len() }))
 }
@@ -98,7 +98,7 @@ pub(crate) fn resolve_target(
         .into_iter()
         .find(|s| s.connected)
         .map(|s| s.session_id)
-        .ok_or_else(|| "没有已连接的终端会话".to_string())
+        .ok_or_else(|| "No connected terminal sessions".to_string())
 }
 
 #[cfg(test)]

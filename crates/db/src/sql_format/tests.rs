@@ -114,10 +114,10 @@ fn format_sql_preserves_unclosed_parameter_like_text() {
 
 #[test]
 fn format_sql_handles_parameter_marker_text_in_input() {
-    let sql = "select '__navop_sql_parameter_0__', ${actual}";
+    let sql = "select '__optinel_sql_parameter_0__', ${actual}";
     let formatted = format_sql(sql);
 
-    assert!(formatted.contains("'__navop_sql_parameter_0__'"));
+    assert!(formatted.contains("'__optinel_sql_parameter_0__'"));
     assert!(formatted.contains("${actual}"));
 }
 

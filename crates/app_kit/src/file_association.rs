@@ -17,7 +17,7 @@ const ASSOCIATION_SCHEMA_VERSION: u32 = 4;
 const REGISTRATION_STAMP_FILE: &str = "file-association-registration-v4";
 /// 上次写入系统的 URL scheme 清单，用于关闭开关时精确摘除注册。
 const REGISTERED_URL_SCHEMES_FILE: &str = "file-association-schemes-v1";
-/// 反向域名 `app_id` 里不参与 ProgID 的根段：`com.navop.shell` → `NavopShell`。
+/// 反向域名 `app_id` 里不参与 ProgID 的根段：`com.optinel.shell` → `OptinelShell`。
 const REVERSE_DNS_ROOT: &str = "com";
 /// Linux 注册文件名里追加的扩展名。
 #[cfg(any(target_os = "linux", test))]
@@ -25,9 +25,9 @@ const LINUX_DESKTOP_SUFFIX: &str = ".desktop";
 #[cfg(any(target_os = "linux", test))]
 const LINUX_MIME_SUFFIX: &str = ".xml";
 #[cfg(any(target_os = "linux", test))]
-const LINUX_DESKTOP_TEMPLATE: &str = include_str!("../resources/linux/navop.desktop");
+const LINUX_DESKTOP_TEMPLATE: &str = include_str!("../resources/linux/optinel.desktop");
 #[cfg(any(target_os = "linux", test))]
-const LINUX_MIME_TEMPLATE: &str = include_str!("../resources/linux/navop.xml");
+const LINUX_MIME_TEMPLATE: &str = include_str!("../resources/linux/optinel.xml");
 
 /// 产品可以声明的扩展名及其注册信息。
 ///
@@ -149,7 +149,7 @@ pub fn schedule_registration_with_schemes(cx: &mut App, enabled_schemes: Vec<Str
 
 /// 与 [`schedule_registration_with_schemes`] 相同，但注册结束（含跳过与失败）后回调。
 ///
-/// 设置页要展示「系统当前是否已经把 `jms://` 交给 Navop」，而注册是后台完成的；
+/// 设置页要展示「系统当前是否已经把 `jms://` 交给 Optinel」，而注册是后台完成的；
 /// 只有等它真正写完再探测，界面里的状态才不会停在探测前的旧值。
 pub fn schedule_registration_with_schemes_and_then(
     cx: &mut App,
@@ -201,8 +201,8 @@ fn association_kind(declared: &str) -> Option<&'static AssociationKind> {
         .find(|kind| kind.name == name || kind.extension == declared.trim())
 }
 
-/// ProgID 前缀：`navop` → `Navop`，`navop-shell` → `NavopShell`，
-/// `com.navop.data` → `NavopData`。
+/// ProgID 前缀：`optinel` → `Optinel`，`optinel-shell` → `OptinelShell`，
+/// `com.optinel.data` → `OptinelData`。
 fn prog_id_prefix(identity: &AppIdentity) -> String {
     let mut prefix = String::new();
     for segment in identity.app_id.split(['.', '-', '_']) {
@@ -248,7 +248,7 @@ fn ensure_registered(identity: &'static AppIdentity, enabled_schemes: &[String])
 }
 
 /// 之前注册过、现在被用户关掉的 scheme 需要从系统里摘掉，否则关掉开关后
-/// 链接仍然会被系统交给 Navop。只删自己写过的键，不碰第三方应用的注册。
+/// 链接仍然会被系统交给 Optinel。只删自己写过的键，不碰第三方应用的注册。
 fn remove_stale_url_schemes(identity: &AppIdentity, current: &[&str]) -> Result<()> {
     let Some(previous) = read_registered_url_schemes()? else {
         return Ok(());
@@ -584,7 +584,7 @@ fn windows_registry_output_default_value(stdout: &str) -> Option<String> {
     })
 }
 
-/// 把一个之前由 Navop 写过的 scheme 键从用户注册表里删掉（含子键）。
+/// 把一个之前由 Optinel 写过的 scheme 键从用户注册表里删掉（含子键）。
 #[cfg(target_os = "windows")]
 fn remove_windows_url_protocol(scheme: &str) -> Result<()> {
     use std::os::windows::process::CommandExt;
@@ -918,7 +918,7 @@ mod macos_launch_services {
         fn LSSetDefaultHandlerForURLScheme(scheme: CFStringRef, handler: CFStringRef) -> i32;
     }
 
-    /// 当前进程属于哪个 bundle（`com.onetcli.app`）。非 bundle 运行（`cargo run`）返回 `None`。
+    /// 当前进程属于哪个 bundle（`com.optinel.app`）。非 bundle 运行（`cargo run`）返回 `None`。
     pub(super) fn bundle_identifier() -> Option<String> {
         let bundle = CFBundle::main_bundle();
         let info = bundle.info_dictionary();
@@ -974,7 +974,7 @@ fn macos_url_scheme_handlers_are_current(schemes: &[&str]) -> bool {
 
 /// 把启用的 scheme 的默认处理程序显式指回本应用。
 ///
-/// 这是「系统根本不把 `jms://` 交给 Navop」的直接修复：注册（登记 bundle）与
+/// 这是「系统根本不把 `jms://` 交给 Optinel」的直接修复：注册（登记 bundle）与
 /// 认领默认处理器是两件事，过去只做了前者。
 #[cfg(target_os = "macos")]
 fn macos_claim_url_scheme_handlers(schemes: &[&str]) -> Result<()> {
@@ -1191,7 +1191,7 @@ fn current_url_scheme_handler(_scheme: &str) -> Result<Option<String>> {
     Ok(None)
 }
 
-/// 从 `"C:\Program Files\Navop\navop.exe" "%1"` 里取出可执行文件路径。
+/// 从 `"C:\Program Files\Optinel\optinel.exe" "%1"` 里取出可执行文件路径。
 #[cfg(any(target_os = "windows", test))]
 fn command_executable_path(command: &str) -> Option<String> {
     let trimmed = command.trim();
@@ -1219,10 +1219,10 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     const FULL_PROG_IDS: [&str; 4] = [
-        "Navop.SQLiteDatabase",
-        "Navop.DuckDBDatabase",
-        "Navop.MarkdownDocument",
-        "Navop.TerminalRecording",
+        "Optinel.SQLiteDatabase",
+        "Optinel.DuckDBDatabase",
+        "Optinel.MarkdownDocument",
+        "Optinel.TerminalRecording",
     ];
 
     #[test]
@@ -1233,7 +1233,7 @@ mod tests {
             specs.iter().map(|spec| spec.extension).collect::<Vec<_>>()
         );
         for spec in &specs {
-            assert!(spec.prog_id.starts_with("Navop."), "{}", spec.prog_id);
+            assert!(spec.prog_id.starts_with("Optinel."), "{}", spec.prog_id);
         }
         assert_eq!(
             FULL_PROG_IDS
@@ -1260,17 +1260,17 @@ mod tests {
     #[test]
     fn prog_id_prefix_derives_from_the_app_id() {
         let shell = AppIdentity {
-            app_id: "com.navop.shell",
+            app_id: "com.optinel.shell",
             ..AppIdentity::SHELL
         };
-        assert_eq!("NavopShell", prog_id_prefix(&shell));
-        assert_eq!("Navop", prog_id_prefix(&AppIdentity::FULL));
-        assert_eq!("NavopData", prog_id_prefix(&AppIdentity::DATA));
+        assert_eq!("OptinelShell", prog_id_prefix(&shell));
+        assert_eq!("Optinel", prog_id_prefix(&AppIdentity::FULL));
+        assert_eq!("OptinelData", prog_id_prefix(&AppIdentity::DATA));
     }
 
     #[test]
     fn windows_registry_plan_registers_handlers_without_overwriting_user_choice() {
-        let executable = Path::new(r"C:\Program Files\Navop\navop.exe");
+        let executable = Path::new(r"C:\Program Files\Optinel\optinel.exe");
         let commands = windows_registry_plan(executable, &AppIdentity::FULL, &["jms", "ssh"]);
         let rendered = commands
             .iter()
@@ -1279,25 +1279,25 @@ mod tests {
             .join("\n");
 
         for (extension, prog_id) in [
-            (".db", "Navop.SQLiteDatabase"),
-            (".duckdb", "Navop.DuckDBDatabase"),
-            (".md", "Navop.MarkdownDocument"),
-            (".cast", "Navop.TerminalRecording"),
+            (".db", "Optinel.SQLiteDatabase"),
+            (".duckdb", "Optinel.DuckDBDatabase"),
+            (".md", "Optinel.MarkdownDocument"),
+            (".cast", "Optinel.TerminalRecording"),
         ] {
             assert!(rendered.contains(extension));
             assert!(rendered.contains(prog_id));
         }
-        assert!(rendered.contains(r#""C:\Program Files\Navop\navop.exe" "%1""#));
-        assert!(rendered.contains(r"Applications\navop.exe"));
+        assert!(rendered.contains(r#""C:\Program Files\Optinel\optinel.exe" "%1""#));
+        assert!(rendered.contains(r"Applications\optinel.exe"));
         assert!(rendered.contains(r"Software\Classes\jms"));
         assert!(rendered.contains("URL Protocol"));
         assert!(!rendered.contains("UserChoice"));
         assert!(!rendered.contains(".partial"));
         for (extension, prog_id) in [
-            (".db", "Navop.SQLiteDatabase"),
-            (".duckdb", "Navop.DuckDBDatabase"),
-            (".md", "Navop.MarkdownDocument"),
-            (".cast", "Navop.TerminalRecording"),
+            (".db", "Optinel.SQLiteDatabase"),
+            (".duckdb", "Optinel.DuckDBDatabase"),
+            (".md", "Optinel.MarkdownDocument"),
+            (".cast", "Optinel.TerminalRecording"),
         ] {
             assert!(commands.iter().any(|command| {
                 command.key.ends_with(extension)
@@ -1316,7 +1316,7 @@ mod tests {
     fn windows_plan_is_empty_for_products_without_extensions() {
         assert!(
             windows_registry_plan(
-                Path::new(r"C:\Navop Shell\navop-shell.exe"),
+                Path::new(r"C:\Optinel Shell\optinel-shell.exe"),
                 &AppIdentity::SHELL,
                 &[]
             )
@@ -1327,26 +1327,26 @@ mod tests {
     #[test]
     fn linux_registration_uses_user_data_directories_and_absolute_executable() {
         let files = linux_registration_files(
-            Path::new("/opt/Navop 100%/navop"),
+            Path::new("/opt/Optinel 100%/optinel"),
             Path::new("/home/alice/.local/share"),
             &AppIdentity::FULL,
             &["jms", "ssh", "sftp"],
         );
 
         assert_eq!(
-            PathBuf::from("/home/alice/.local/share/applications/navop.desktop"),
+            PathBuf::from("/home/alice/.local/share/applications/optinel.desktop"),
             files.desktop_path
         );
         assert_eq!(
-            PathBuf::from("/home/alice/.local/share/mime/packages/navop.xml"),
+            PathBuf::from("/home/alice/.local/share/mime/packages/optinel.xml"),
             files.mime_path
         );
         assert!(
             files
                 .desktop_contents
-                .contains(r#"Exec="/opt/Navop 100%%/navop" %U"#)
+                .contains(r#"Exec="/opt/Optinel 100%%/optinel" %U"#)
         );
-        assert!(files.desktop_contents.contains("Name=Navop"));
+        assert!(files.desktop_contents.contains("Name=Optinel"));
         assert!(
             files
                 .desktop_contents
@@ -1384,27 +1384,27 @@ mod tests {
     #[test]
     fn linux_registration_file_names_follow_the_binary_name() {
         let custom = AppIdentity {
-            binary_name: "navop-data",
+            binary_name: "optinel-data",
             file_associations: &["cast"],
             ..AppIdentity::DATA
         };
         let files = linux_registration_files(
-            Path::new("/opt/Navop Data/navop-data"),
+            Path::new("/opt/Optinel Data/optinel-data"),
             Path::new("/home/alice/.local/share"),
             &custom,
             &[],
         );
 
         assert_eq!(
-            PathBuf::from("/home/alice/.local/share/applications/navop-data.desktop"),
+            PathBuf::from("/home/alice/.local/share/applications/optinel-data.desktop"),
             files.desktop_path
         );
         assert_eq!(
-            PathBuf::from("/home/alice/.local/share/mime/packages/navop-data.xml"),
+            PathBuf::from("/home/alice/.local/share/mime/packages/optinel-data.xml"),
             files.mime_path
         );
-        assert!(files.desktop_contents.contains("Name=Navop Data"));
-        assert!(files.desktop_contents.contains("Icon=navop-data"));
+        assert!(files.desktop_contents.contains("Name=Optinel Data"));
+        assert!(files.desktop_contents.contains("Icon=optinel-data"));
         assert_eq!(
             vec!["application/x-asciicast"],
             linux_default_mime_types(&custom, &[])
@@ -1421,13 +1421,13 @@ mod tests {
     #[test]
     fn macos_bundle_is_derived_from_the_current_executable() {
         assert_eq!(
-            PathBuf::from("/Applications/Navop.app"),
+            PathBuf::from("/Applications/Optinel.app"),
             macos_app_bundle_from_executable(Path::new(
-                "/Applications/Navop.app/Contents/MacOS/navop"
+                "/Applications/Optinel.app/Contents/MacOS/optinel"
             ))
             .unwrap()
         );
-        assert!(macos_app_bundle_from_executable(Path::new("/tmp/target/debug/navop")).is_err());
+        assert!(macos_app_bundle_from_executable(Path::new("/tmp/target/debug/optinel")).is_err());
     }
 
     #[test]
@@ -1435,24 +1435,24 @@ mod tests {
         let identity = &AppIdentity::FULL;
         assert_eq!(
             registration_stamp(
-                Path::new("/Applications/Navop.app/Contents/MacOS/navop"),
+                Path::new("/Applications/Optinel.app/Contents/MacOS/optinel"),
                 identity,
                 &["jms"]
             ),
             registration_stamp(
-                Path::new("/Applications/Navop.app/Contents/MacOS/navop"),
+                Path::new("/Applications/Optinel.app/Contents/MacOS/optinel"),
                 identity,
                 &["jms"]
             )
         );
         assert_ne!(
             registration_stamp(
-                Path::new("/Applications/Navop.app/Contents/MacOS/navop"),
+                Path::new("/Applications/Optinel.app/Contents/MacOS/optinel"),
                 identity,
                 &["jms"]
             ),
             registration_stamp(
-                Path::new("/Users/alice/Applications/Navop.app/Contents/MacOS/navop"),
+                Path::new("/Users/alice/Applications/Optinel.app/Contents/MacOS/optinel"),
                 identity,
                 &["jms"]
             )
@@ -1460,12 +1460,12 @@ mod tests {
         // 启用集合变化也必须触发一次重新注册。
         assert_ne!(
             registration_stamp(
-                Path::new("/Applications/Navop.app/Contents/MacOS/navop"),
+                Path::new("/Applications/Optinel.app/Contents/MacOS/optinel"),
                 identity,
                 &["jms"]
             ),
             registration_stamp(
-                Path::new("/Applications/Navop.app/Contents/MacOS/navop"),
+                Path::new("/Applications/Optinel.app/Contents/MacOS/optinel"),
                 identity,
                 &["jms", "ssh"]
             )
@@ -1476,7 +1476,7 @@ mod tests {
     fn registration_stamp_skips_repeated_migrations() -> anyhow::Result<()> {
         let temp = tempfile::tempdir()?;
         let stamp_path = temp.path().join("association-stamp");
-        let executable = Path::new("/Applications/Navop.app/Contents/MacOS/navop");
+        let executable = Path::new("/Applications/Optinel.app/Contents/MacOS/optinel");
         let identity = &AppIdentity::FULL;
 
         assert!(!stamp_matches_at(
@@ -1497,7 +1497,7 @@ mod tests {
         )?);
         assert!(!stamp_matches_at(
             &stamp_path,
-            Path::new("/Applications/Navop 2.app/Contents/MacOS/navop"),
+            Path::new("/Applications/Optinel 2.app/Contents/MacOS/optinel"),
             identity,
             &["jms"]
         )?);
@@ -1512,9 +1512,9 @@ mod tests {
 
     #[test]
     fn registry_default_value_parsing_finds_the_installed_command() {
-        let stdout = "\r\nHKEY_CURRENT_USER\\Software\\Classes\\jms\\shell\\open\\command\r\n    (Default)    REG_SZ    \"C:\\Program Files\\Navop\\navop.exe\" \"%1\"\r\n\r\n";
+        let stdout = "\r\nHKEY_CURRENT_USER\\Software\\Classes\\jms\\shell\\open\\command\r\n    (Default)    REG_SZ    \"C:\\Program Files\\Optinel\\optinel.exe\" \"%1\"\r\n\r\n";
         assert_eq!(
-            Some(r#""C:\Program Files\Navop\navop.exe" "%1""#.to_string()),
+            Some(r#""C:\Program Files\Optinel\optinel.exe" "%1""#.to_string()),
             windows_registry_output_default_value(stdout)
         );
         assert_eq!(None, windows_registry_output_default_value(""));
@@ -1523,12 +1523,12 @@ mod tests {
     #[test]
     fn command_executable_path_unwraps_the_registered_command() {
         assert_eq!(
-            Some(r"C:\Program Files\Navop\navop.exe".to_string()),
-            command_executable_path(r#""C:\Program Files\Navop\navop.exe" "%1""#)
+            Some(r"C:\Program Files\Optinel\optinel.exe".to_string()),
+            command_executable_path(r#""C:\Program Files\Optinel\optinel.exe" "%1""#)
         );
         assert_eq!(
-            Some(r"C:\Navop\navop.exe".to_string()),
-            command_executable_path(r"C:\Navop\navop.exe %1")
+            Some(r"C:\Optinel\optinel.exe".to_string()),
+            command_executable_path(r"C:\Optinel\optinel.exe %1")
         );
         assert_eq!(None, command_executable_path("   "));
     }
@@ -1537,8 +1537,8 @@ mod tests {
     fn probe_reports_claimed_only_for_the_same_target() {
         let claimed = UrlSchemeHandlerProbe {
             scheme: "jms".to_string(),
-            handler: Some("com.onetcli.app".to_string()),
-            expected: Some("com.onetcli.app".to_string()),
+            handler: Some("com.optinel.app".to_string()),
+            expected: Some("com.optinel.app".to_string()),
             error: None,
         };
         assert!(claimed.is_claimed_by_self());
@@ -1546,8 +1546,8 @@ mod tests {
         // Windows 的注册表值和 current_exe 可能一个带引号、一个大写、一个用反斜杠。
         let windows_style = UrlSchemeHandlerProbe {
             scheme: "jms".to_string(),
-            handler: Some(r#""C:\Program Files\Navop\Navop.EXE""#.to_string()),
-            expected: Some(r"C:/Program Files/Navop/navop.exe".to_string()),
+            handler: Some(r#""C:\Program Files\Optinel\Optinel.EXE""#.to_string()),
+            expected: Some(r"C:/Program Files/Optinel/optinel.exe".to_string()),
             error: None,
         };
         assert!(windows_style.is_claimed_by_self());
@@ -1555,7 +1555,7 @@ mod tests {
         let other_app = UrlSchemeHandlerProbe {
             scheme: "jms".to_string(),
             handler: Some("com.jumpserver.client".to_string()),
-            expected: Some("com.onetcli.app".to_string()),
+            expected: Some("com.optinel.app".to_string()),
             error: None,
         };
         assert!(!other_app.is_claimed_by_self());
@@ -1564,7 +1564,7 @@ mod tests {
         let unknown = UrlSchemeHandlerProbe {
             scheme: "jms".to_string(),
             handler: None,
-            expected: Some("com.onetcli.app".to_string()),
+            expected: Some("com.optinel.app".to_string()),
             error: Some("permission denied".to_string()),
         };
         assert!(!unknown.is_claimed_by_self());
@@ -1572,7 +1572,7 @@ mod tests {
         // 非安装形态（没有 expected）同样不算接管。
         let portable = UrlSchemeHandlerProbe {
             scheme: "jms".to_string(),
-            handler: Some("com.onetcli.app".to_string()),
+            handler: Some("com.optinel.app".to_string()),
             expected: None,
             error: None,
         };

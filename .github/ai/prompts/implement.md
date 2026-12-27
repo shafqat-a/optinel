@@ -1,6 +1,6 @@
 # Implement a focused fix
 
-You are implementing a **small, focused** change in the navop repository
+You are implementing a **small, focused** change in the optinel repository
 (Rust / GPUI). Scope was already validated during triage: this is a
 `bug_ready` or `feature_quick_win`, not a redesign.
 

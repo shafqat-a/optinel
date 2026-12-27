@@ -30,7 +30,7 @@ pub use nsh_host::{
 pub use nsh_host::set_db_state as set_nsh_db_state;
 #[cfg(feature = "nsh-db")]
 pub use nsh_host::set_tree_refresh_hook as set_nsh_db_tree_refresh;
-/// 把 navop 的能力面（db / terminal / app / ui）注册成 nsh 的 nativeModule。
+/// 把 optinel 的能力面（db / terminal / app / ui）注册成 nsh 的 nativeModule。
 ///
 /// 宿主在创建任何 `AppView` 之前调用一次：它同时装 `nsh/base`，因为
 /// `set_ui_sets` 是替换语义。

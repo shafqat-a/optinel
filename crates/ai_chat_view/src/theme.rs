@@ -4,23 +4,10 @@ use gpui::{App, ElementId, HighlightStyle, Hsla, Pixels, Rems, SharedString, Sty
 use gpui_base::{TextView, TextViewStyle};
 use gpui_component::{ActiveTheme, Theme};
 
-/// navop 默认界面字号（px）：`sp()` 的书写基准。
-///
-/// 与 `navop settings` 的 `default_font_size()` 保持一致。术语：这里的
-/// 「界面尺寸」指边框、间距、圆角、控件高度这些 chrome；**文字**已经由
-/// `text_xs()/text_sm()`（rems）自己缩放，内容面（markdown 正文、代码块、
-/// diff 行）保持 `px` 不参与缩放。
-const UI_BASE_FONT_SIZE: f32 = 14.0;
-
-/// 按 14px 基准书写的界面尺寸 → rem，随「字体大小 × 界面缩放」缩放。
-///
-/// navop 的 rem 基准取自主题字号（gpui-component 的 `Root::render` 会
-/// `window.set_rem_size(cx.theme().font_size)`，而 `apply_font_settings` 把
-/// 缩放倍率乘进了字号）。所以走这里的尺寸会与 gpui-component 组件内部一致地
-/// 缩放；写死的 `px` 则不会。**发丝线（边框、分隔线）保持 `px`** —— 缩放会
-/// 让 1px 线在非整数倍下发糊。
+/// Express design pixels in rem so chrome follows interface zoom. Content
+/// fonts and single-pixel hairlines intentionally keep their own sizes.
 pub(crate) fn sp(value: f32) -> Rems {
-    gpui::rems(value / UI_BASE_FONT_SIZE)
+    gpui::rems(value / one_ui::fonts::DEFAULT_REM_PX)
 }
 
 #[derive(Clone, Debug)]
@@ -58,7 +45,7 @@ pub struct AgentChatTheme {
     pub inset: Hsla,
 
     // ── 语义槽：面板内的层次与状态色。全部取自宿主主题，不另立调色板，
-    // 这样 navop 换肤 / 深浅切换时面板自动跟随。
+    // 这样 optinel 换肤 / 深浅切换时面板自动跟随。
     /// 悬停 / 选中叠加层，半透明，画在内容之下。
     pub overlay: Hsla,
     /// 更强的叠加层（按下 / 选中强调）。

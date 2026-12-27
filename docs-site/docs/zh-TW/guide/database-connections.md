@@ -1,6 +1,6 @@
 # 資料庫連線
 
-Navop 內建 MySQL、PostgreSQL、SQLite、DuckDB、SQL Server、Oracle、ClickHouse；TDengine 改為透過擴充市場安裝的驅動提供（官方 taos WebSocket 驅動，經 taosAdapter :6041 連線，純 Rust 無需本機 C 相依），並可透過擴充加入達夢、金倉、GBase 8s、OceanBase、openGauss、IoTDB 等驅動。歷史內建 TDengine 連線在開啟時會提示安裝對應驅動擴充。欄位與能力依驅動和伺服器版本而異。
+Optinel 內建 MySQL、PostgreSQL、SQLite、DuckDB、SQL Server、Oracle、ClickHouse；TDengine 改為透過擴充市場安裝的驅動提供（官方 taos WebSocket 驅動，經 taosAdapter :6041 連線，純 Rust 無需本機 C 相依），並可透過擴充加入達夢、金倉、GBase 8s、OceanBase、openGauss、IoTDB 等驅動。歷史內建 TDengine 連線在開啟時會提示安裝對應驅動擴充。欄位與能力依驅動和伺服器版本而異。
 
 內建 Oracle 驅動需要 [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html)；若不想安裝 Instant Client，可從擴充市場安裝純 Go Oracle 驅動。連線 Oracle 時可依需求選擇 Native 或 Go 驅動。
 
@@ -14,7 +14,7 @@ Navop 內建 MySQL、PostgreSQL、SQLite、DuckDB、SQL Server、Oracle、ClickH
 
 SQLite 與 DuckDB 可直接選擇本機檔案，也可透過 `.db` 或 `.duckdb` 關聯開啟。確認路徑權限與鎖定狀態；其他程式仍在寫入時，應分析副本而不是同時寫同一檔案。
 
-網路磁碟與雲端同步目錄可能造成鎖定或一致性問題。重要寫入前備份。刪除 Navop 連線通常不會刪除檔案，但 SQL 寫入仍會修改內容。
+網路磁碟與雲端同步目錄可能造成鎖定或一致性問題。重要寫入前備份。刪除 Optinel 連線通常不會刪除檔案，但 SQL 寫入仍會修改內容。
 
 ## 代理與 SSH 通道
 

@@ -30,7 +30,7 @@ use tokio::net::TcpListener;
 
 const USERNAME: &str = "tester";
 const PASSWORD: &str = "saved-password";
-const SCP_MARKER_MODERN: &str = "@@navop-scp=modern";
+const SCP_MARKER_MODERN: &str = "@@optinel-scp=modern";
 
 /// fake sshd 记录下来的远端命令，用于断言命令构造。
 #[derive(Default)]

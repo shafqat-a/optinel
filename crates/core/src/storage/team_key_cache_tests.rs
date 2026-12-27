@@ -197,7 +197,7 @@ fn seed_pre_scope_database(connection: &Connection) {
 
 fn temp_db_path(label: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!(
-        "navop-team-key-cache-{label}-{}-{}.db",
+        "optinel-team-key-cache-{label}-{}-{}.db",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

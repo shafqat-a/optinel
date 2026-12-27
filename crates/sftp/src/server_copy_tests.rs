@@ -67,7 +67,7 @@ fn directory_replace_plan_targets_only_the_staging_tree() {
         },
         file("/src/app/config/app.toml", 42),
     ];
-    let staging_root = "/dst/.app.navop-part-dir-test";
+    let staging_root = "/dst/.app.optinel-part-dir-test";
 
     let plan = build_item_copy_plan(&item, &descendants, staging_root);
 

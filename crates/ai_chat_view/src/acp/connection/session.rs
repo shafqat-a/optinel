@@ -238,7 +238,7 @@ impl AcpDetailLoader {
             let mut registry = self
                 .detail_sessions
                 .lock()
-                .map_err(|_| anyhow::anyhow!("子代理详情会话注册表不可用"))?;
+                .map_err(|_| anyhow::anyhow!("The subagent session registry is unavailable."))?;
             registry.insert(protocol_id.clone(), detail_session_id);
         }
 

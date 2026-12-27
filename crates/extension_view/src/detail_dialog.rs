@@ -196,7 +196,7 @@ impl ExtensionDetailView {
         {
             rows.push(self.render_meta_row(
                 t!("Extension.detail_requires_host").into(),
-                format!("Navop >= {required}"),
+                format!("Optinel >= {required}"),
                 muted,
             ));
         }

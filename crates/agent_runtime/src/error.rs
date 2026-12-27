@@ -12,23 +12,23 @@ use crate::ids::SessionId;
 #[derive(Debug, Clone, thiserror::Error)]
 pub enum ToolError {
     /// 注册表中找不到对应名称的工具。
-    #[error("未找到工具: {0}")]
+    #[error("Tool not found: {0}")]
     NotFound(String),
 
     /// 模型给出的参数无法解析或不满足 schema。
-    #[error("工具参数非法: {0}")]
+    #[error("Invalid tool arguments: {0}")]
     InvalidArguments(String),
 
     /// 工具执行过程中失败。
-    #[error("工具执行失败: {0}")]
+    #[error("Tool execution failed: {0}")]
     Execution(String),
 
     /// 资源上下文缺少该工具所需的资源。
-    #[error("缺少所需资源: {0}")]
+    #[error("Required resource missing: {0}")]
     MissingResource(String),
 
     /// 执行被取消。
-    #[error("工具执行被取消")]
+    #[error("Tool execution canceled")]
     Cancelled,
 }
 
@@ -36,11 +36,11 @@ pub enum ToolError {
 #[derive(Debug, thiserror::Error)]
 pub enum RuntimeError {
     /// 模型调用失败。
-    #[error("模型调用失败: {0}")]
+    #[error("Model request failed: {0}")]
     Model(String),
 
     /// Planner 规划 / 决策失败。
-    #[error("规划失败: {0}")]
+    #[error("Planning failed: {0}")]
     Planner(String),
 
     /// 工具层错误(一般已被转换为观测,此变体用于无法恢复的场景)。
@@ -48,15 +48,15 @@ pub enum RuntimeError {
     Tool(#[from] ToolError),
 
     /// 指定的会话不存在。
-    #[error("会话不存在: {0}")]
+    #[error("Session not found: {0}")]
     SessionNotFound(SessionId),
 
     /// 当前会话已有正在运行的任务。
-    #[error("会话已有正在运行的任务: {0}")]
+    #[error("A task is already running in this session: {0}")]
     SessionBusy(SessionId),
 
     /// 整轮被取消。
-    #[error("任务被取消")]
+    #[error("Task canceled")]
     Cancelled,
 
     /// 其它错误。

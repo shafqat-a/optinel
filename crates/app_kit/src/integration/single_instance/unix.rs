@@ -1,6 +1,6 @@
 //! macOS/Linux 单实例后端：`UnixListener` + `SHOW` 握手。
 //!
-//! 首次启动绑定 `<runtime>/navop-<app_id>.sock` 并起一个常驻监听线程；二次启动先
+//! 首次启动绑定 `<runtime>/optinel-<app_id>.sock` 并起一个常驻监听线程；二次启动先
 //! `connect` 把请求写进去（成功即 `Forwarded`），连不上说明 socket 是上次崩溃留下的
 //! 陈旧文件，删掉重新绑定即可。
 
@@ -23,7 +23,7 @@ const ACKNOWLEDGEMENT_REJECTED: u8 = 0;
 /// 优先 `XDG_RUNTIME_DIR`（Linux 登录会话私有、退出即清理），否则退回系统临时目录
 /// （macOS 上就是 `$TMPDIR` 的每用户私有目录）。
 pub(super) fn socket_path(app_id: &str) -> PathBuf {
-    runtime_dir().join(format!("navop-{}.sock", sanitize(app_id)))
+    runtime_dir().join(format!("optinel-{}.sock", sanitize(app_id)))
 }
 
 /// 纯函数便于单测：把 `app_id` 收敛成安全的文件名片段。
@@ -61,7 +61,7 @@ pub(super) fn claim_or_forward(
         Ok(true) => return Ok(SingleInstanceOutcome::Forwarded),
         Ok(false) => {
             return Err(SingleInstanceError::Forward(std::io::Error::other(
-                "正在运行的 Navop 实例拒绝了启动请求",
+                "The running Optinel instance rejected the launch request",
             )));
         }
         Err(error) => {
@@ -114,7 +114,7 @@ fn spawn_listener(
     on_request: impl Fn(StartupRequest) -> bool + Send + Sync + 'static,
 ) -> std::io::Result<()> {
     std::thread::Builder::new()
-        .name("navop-single-instance".to_owned())
+        .name("optinel-single-instance".to_owned())
         .spawn(move || {
             for stream in listener.incoming() {
                 let stream = match stream {

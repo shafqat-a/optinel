@@ -740,7 +740,7 @@ fn runtime_catalog_rejects_shell_app_with_reserved_backend_alias() {
     let mut app = shell_app("ui/explorer.js");
     app.backends.clear();
     app.backends
-        .insert("navop".to_string(), "provider".to_string());
+        .insert("optinel".to_string(), "provider".to_string());
     manifest.contributes.shell_app = Some(app);
 
     let error = ExtensionRuntimeCatalog::from_manifests(vec![manifest]).unwrap_err();

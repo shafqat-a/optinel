@@ -33,11 +33,11 @@ jobs:
       - name: Resolve R2 public base URL
         id: r2_config
         env:
-          NAVOP_PUBLIC_BASE_URL: ${{ vars.NAVOP_PUBLIC_BASE_URL }}
+          OPTINEL_PUBLIC_BASE_URL: ${{ vars.OPTINEL_PUBLIC_BASE_URL }}
         run: |
-          base_url="${NAVOP_PUBLIC_BASE_URL%/}"
+          base_url="${OPTINEL_PUBLIC_BASE_URL%/}"
           if [ -z "$base_url" ]; then
-            echo "::warning::NAVOP_PUBLIC_BASE_URL repo variable is not set; skipping R2 upload. GitHub Release remains the fallback source."
+            echo "::warning::OPTINEL_PUBLIC_BASE_URL repo variable is not set; skipping R2 upload. GitHub Release remains the fallback source."
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -145,8 +145,8 @@ jobs:
           mkdir -p artifacts
           gh release download "$RELEASE_TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --pattern "navop-*" \
-            --pattern "navop_*" \
+            --pattern "optinel-*" \
+            --pattern "optinel_*" \
             --pattern "sha256sums.txt" \
             --dir artifacts
           ls -la artifacts
@@ -157,9 +157,9 @@ jobs:
           set -euo pipefail
           test -s artifacts/sha256sums.txt
           shopt -s nullglob
-          release_files=(artifacts/navop-* artifacts/navop_*)
+          release_files=(artifacts/optinel-* artifacts/optinel_*)
           if [ "${#release_files[@]}" -eq 0 ]; then
-            echo "::error::No Navop package assets were downloaded"
+            echo "::error::No Optinel package assets were downloaded"
             exit 1
           fi
           for path in "${release_files[@]}"; do
@@ -177,14 +177,14 @@ jobs:
       - name: Generate R2 update manifest
         if: ${{ steps.r2_config.outputs.skip != 'true' && steps.release.outputs.skip != 'true' }}
         env:
-          NAVOP_PUBLIC_BASE_URL: ${{ steps.r2_config.outputs.base_url }}
+          OPTINEL_PUBLIC_BASE_URL: ${{ steps.r2_config.outputs.base_url }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
           RELEASE_VERSION: ${{ steps.release.outputs.version }}
         run: |
           node <<'NODE'
           const fs = require("fs");
 
-          const baseUrl = process.env.NAVOP_PUBLIC_BASE_URL.replace(/\/+$/, "");
+          const baseUrl = process.env.OPTINEL_PUBLIC_BASE_URL.replace(/\/+$/, "");
           const releaseTag = process.env.RELEASE_TAG;
           const version = process.env.RELEASE_VERSION;
           const repository = process.env.GITHUB_REPOSITORY;
@@ -213,43 +213,43 @@ jobs:
           // 与 crates/app_kit/src/update/config.rs 的 feed_url() 推导一致。
           const products = [
             {
-              id: "navop",
-              prefix: "navop-",
+              id: "optinel",
+              prefix: "optinel-",
               updaterAssets: {
-                "aarch64-apple-darwin": "navop-aarch64-apple-darwin.tar.gz",
-                "x86_64-apple-darwin": "navop-x86_64-apple-darwin.tar.gz",
-                "x86_64-unknown-linux-gnu": "navop-x86_64-unknown-linux-gnu.tar.gz",
-                "x86_64-pc-windows-msvc": "navop-x86_64-pc-windows-msvc.zip",
-                "i686-pc-windows-msvc": "navop-i686-pc-windows-msvc.zip",
+                "aarch64-apple-darwin": "optinel-aarch64-apple-darwin.tar.gz",
+                "x86_64-apple-darwin": "optinel-x86_64-apple-darwin.tar.gz",
+                "x86_64-unknown-linux-gnu": "optinel-x86_64-unknown-linux-gnu.tar.gz",
+                "x86_64-pc-windows-msvc": "optinel-x86_64-pc-windows-msvc.zip",
+                "i686-pc-windows-msvc": "optinel-i686-pc-windows-msvc.zip",
               },
               manifestPath: "artifacts/updates/latest.json",
             },
             {
-              id: "navop-shell",
-              prefix: "navop-shell-",
+              id: "optinel-shell",
+              prefix: "optinel-shell-",
               updaterAssets: {
-                "aarch64-apple-darwin": "navop-shell-aarch64-apple-darwin.tar.gz",
-                "x86_64-apple-darwin": "navop-shell-x86_64-apple-darwin.tar.gz",
-                "x86_64-unknown-linux-gnu": "navop-shell-x86_64-unknown-linux-gnu.tar.gz",
-                "x86_64-pc-windows-msvc": "navop-shell-x86_64-pc-windows-msvc.zip",
+                "aarch64-apple-darwin": "optinel-shell-aarch64-apple-darwin.tar.gz",
+                "x86_64-apple-darwin": "optinel-shell-x86_64-apple-darwin.tar.gz",
+                "x86_64-unknown-linux-gnu": "optinel-shell-x86_64-unknown-linux-gnu.tar.gz",
+                "x86_64-pc-windows-msvc": "optinel-shell-x86_64-pc-windows-msvc.zip",
               },
-              manifestPath: "artifacts/updates/navop-shell/shell/latest.json",
+              manifestPath: "artifacts/updates/optinel-shell/shell/latest.json",
             },
             {
-              id: "navop-data",
-              prefix: "navop-data-",
+              id: "optinel-data",
+              prefix: "optinel-data-",
               updaterAssets: {
-                "aarch64-apple-darwin": "navop-data-aarch64-apple-darwin.tar.gz",
-                "x86_64-apple-darwin": "navop-data-x86_64-apple-darwin.tar.gz",
-                "x86_64-unknown-linux-gnu": "navop-data-x86_64-unknown-linux-gnu.tar.gz",
-                "x86_64-pc-windows-msvc": "navop-data-x86_64-pc-windows-msvc.zip",
+                "aarch64-apple-darwin": "optinel-data-aarch64-apple-darwin.tar.gz",
+                "x86_64-apple-darwin": "optinel-data-x86_64-apple-darwin.tar.gz",
+                "x86_64-unknown-linux-gnu": "optinel-data-x86_64-unknown-linux-gnu.tar.gz",
+                "x86_64-pc-windows-msvc": "optinel-data-x86_64-pc-windows-msvc.zip",
               },
-              manifestPath: "artifacts/updates/navop-data/data/latest.json",
+              manifestPath: "artifacts/updates/optinel-data/data/latest.json",
             },
           ];
-          if (fs.existsSync("artifacts/navop-aarch64-unknown-linux-gnu.tar.gz")) {
+          if (fs.existsSync("artifacts/optinel-aarch64-unknown-linux-gnu.tar.gz")) {
             products[0].updaterAssets["aarch64-unknown-linux-gnu"] =
-              "navop-aarch64-unknown-linux-gnu.tar.gz";
+              "optinel-aarch64-unknown-linux-gnu.tar.gz";
           }
 
           function checksumFor(fileName) {
@@ -338,23 +338,23 @@ jobs:
           // （{product}-{version}-{label} 命名）同时存在时，packages 列表只
           // 保留公开命名那份；独立产品没有替代对，全部文件都进列表。
           const publicUpdaterAlternatives = new Map([
-            ["navop-aarch64-apple-darwin.tar.gz", `navop-${version}-macos-arm64.tar.gz`],
-            ["navop-x86_64-apple-darwin.tar.gz", `navop-${version}-macos-x64.tar.gz`],
-            ["navop-x86_64-unknown-linux-gnu.tar.gz", `navop-${version}-linux-x64.tar.gz`],
-            ["navop-aarch64-unknown-linux-gnu.tar.gz", `navop-${version}-linux-arm64.tar.gz`],
-            ["navop-x86_64-pc-windows-msvc.zip", `navop-${version}-windows-x64.zip`],
-            ["navop-i686-pc-windows-msvc.zip", `navop-${version}-win32.zip`],
-            [`navop-shell-aarch64-apple-darwin.tar.gz`, `navop-shell-${version}-macos-arm64.tar.gz`],
-            [`navop-shell-x86_64-apple-darwin.tar.gz`, `navop-shell-${version}-macos-x64.tar.gz`],
-            [`navop-shell-x86_64-unknown-linux-gnu.tar.gz`, `navop-shell-${version}-linux-x64.tar.gz`],
-            [`navop-shell-x86_64-pc-windows-msvc.zip`, `navop-shell-${version}-windows-x64.zip`],
-            [`navop-data-aarch64-apple-darwin.tar.gz`, `navop-data-${version}-macos-arm64.tar.gz`],
-            [`navop-data-x86_64-apple-darwin.tar.gz`, `navop-data-${version}-macos-x64.tar.gz`],
-            [`navop-data-x86_64-unknown-linux-gnu.tar.gz`, `navop-data-${version}-linux-x64.tar.gz`],
-            [`navop-data-x86_64-pc-windows-msvc.zip`, `navop-data-${version}-windows-x64.zip`],
+            ["optinel-aarch64-apple-darwin.tar.gz", `optinel-${version}-macos-arm64.tar.gz`],
+            ["optinel-x86_64-apple-darwin.tar.gz", `optinel-${version}-macos-x64.tar.gz`],
+            ["optinel-x86_64-unknown-linux-gnu.tar.gz", `optinel-${version}-linux-x64.tar.gz`],
+            ["optinel-aarch64-unknown-linux-gnu.tar.gz", `optinel-${version}-linux-arm64.tar.gz`],
+            ["optinel-x86_64-pc-windows-msvc.zip", `optinel-${version}-windows-x64.zip`],
+            ["optinel-i686-pc-windows-msvc.zip", `optinel-${version}-win32.zip`],
+            [`optinel-shell-aarch64-apple-darwin.tar.gz`, `optinel-shell-${version}-macos-arm64.tar.gz`],
+            [`optinel-shell-x86_64-apple-darwin.tar.gz`, `optinel-shell-${version}-macos-x64.tar.gz`],
+            [`optinel-shell-x86_64-unknown-linux-gnu.tar.gz`, `optinel-shell-${version}-linux-x64.tar.gz`],
+            [`optinel-shell-x86_64-pc-windows-msvc.zip`, `optinel-shell-${version}-windows-x64.zip`],
+            [`optinel-data-aarch64-apple-darwin.tar.gz`, `optinel-data-${version}-macos-arm64.tar.gz`],
+            [`optinel-data-x86_64-apple-darwin.tar.gz`, `optinel-data-${version}-macos-x64.tar.gz`],
+            [`optinel-data-x86_64-unknown-linux-gnu.tar.gz`, `optinel-data-${version}-linux-x64.tar.gz`],
+            [`optinel-data-x86_64-pc-windows-msvc.zip`, `optinel-data-${version}-windows-x64.zip`],
           ]);
           const packageFiles = [...availableFiles]
-            .filter((fileName) => /^navop[-_]/.test(fileName))
+            .filter((fileName) => /^optinel[-_]/.test(fileName))
             .filter((fileName) => {
               const alternative = publicUpdaterAlternatives.get(fileName);
               return !alternative || !availableFiles.has(alternative);
@@ -370,13 +370,13 @@ jobs:
           });
 
           // 三个产品的安装包放在同一个 Release 里，清单必须按产品前缀过滤：
-          // 否则全量版下载中心会把 navop-shell-*/navop-data-* 当成 Navop 的行。
+          // 否则全量版下载中心会把 optinel-shell-*/optinel-data-* 当成 Optinel 的行。
           const filesForProduct = (product) =>
             packageFiles.filter((fileName) => {
-              const isShell = /^navop-shell[-_]/.test(fileName);
-              const isData = /^navop-data[-_]/.test(fileName);
-              if (product.id === "navop-shell") return isShell;
-              if (product.id === "navop-data") return isData;
+              const isShell = /^optinel-shell[-_]/.test(fileName);
+              const isData = /^optinel-data[-_]/.test(fileName);
+              if (product.id === "optinel-shell") return isShell;
+              if (product.id === "optinel-data") return isData;
               return !isShell && !isData;
             });
           const packagesByProduct = Object.fromEntries(
@@ -430,13 +430,13 @@ jobs:
           case "${CHANNEL}" in
             stable)
               manifest_key="updates/latest.json"
-              shell_manifest_key="updates/navop-shell/shell/latest.json"
-              data_manifest_key="updates/navop-data/data/latest.json"
+              shell_manifest_key="updates/optinel-shell/shell/latest.json"
+              data_manifest_key="updates/optinel-data/data/latest.json"
               ;;
             beta)
               manifest_key="updates/beta/latest.json"
-              shell_manifest_key="updates/navop-shell/shell/beta/latest.json"
-              data_manifest_key="updates/navop-data/data/beta/latest.json"
+              shell_manifest_key="updates/optinel-shell/shell/beta/latest.json"
+              data_manifest_key="updates/optinel-data/data/beta/latest.json"
               ;;
             *)
               echo "::error::Unsupported release channel: ${CHANNEL:-<empty>}"
@@ -494,7 +494,7 @@ jobs:
           }
 
           shopt -s nullglob
-          release_files=(artifacts/navop-* artifacts/navop_*)
+          release_files=(artifacts/optinel-* artifacts/optinel_*)
           for path in "${release_files[@]}"; do
             file="${path#artifacts/}"
             case "$file" in
@@ -515,16 +515,16 @@ jobs:
           done
 
           upload_object "artifacts/updates/latest.json" "${manifest_key}" "application/json; charset=utf-8" "no-store, max-age=0"
-          upload_object "artifacts/updates/navop-shell/shell/latest.json" "${shell_manifest_key}" "application/json; charset=utf-8" "no-store, max-age=0"
-          upload_object "artifacts/updates/navop-data/data/latest.json" "${data_manifest_key}" "application/json; charset=utf-8" "no-store, max-age=0"
+          upload_object "artifacts/updates/optinel-shell/shell/latest.json" "${shell_manifest_key}" "application/json; charset=utf-8" "no-store, max-age=0"
+          upload_object "artifacts/updates/optinel-data/data/latest.json" "${data_manifest_key}" "application/json; charset=utf-8" "no-store, max-age=0"
 
           # 稳定发布时把同一份稳定清单再写一遍 beta 键位。原因：beta 客户端只
           # 读 beta 清单，不写这里它就永远停在最后一个 beta，收不到新的正式版。
           # stable 自己的两个键位（上面的 ${manifest_key} 等）原有写入不动。
           if [ "${CHANNEL}" = "stable" ]; then
             upload_object "artifacts/updates/latest.json" "updates/beta/latest.json" "application/json; charset=utf-8" "no-store, max-age=0"
-            upload_object "artifacts/updates/navop-shell/shell/latest.json" "updates/navop-shell/shell/beta/latest.json" "application/json; charset=utf-8" "no-store, max-age=0"
-            upload_object "artifacts/updates/navop-data/data/latest.json" "updates/navop-data/data/beta/latest.json" "application/json; charset=utf-8" "no-store, max-age=0"
+            upload_object "artifacts/updates/optinel-shell/shell/latest.json" "updates/optinel-shell/shell/beta/latest.json" "application/json; charset=utf-8" "no-store, max-age=0"
+            upload_object "artifacts/updates/optinel-data/data/latest.json" "updates/optinel-data/data/beta/latest.json" "application/json; charset=utf-8" "no-store, max-age=0"
           fi
 
       # 更新清单同时以扁平资产名（feed-*.json）回写到本次 GitHub Release。
@@ -542,21 +542,21 @@ jobs:
           mkdir -p artifacts/feed
 
           if [ "${CHANNEL}" = "stable" ]; then
-            cp artifacts/updates/latest.json artifacts/feed/feed-navop.json
-            cp artifacts/updates/navop-shell/shell/latest.json artifacts/feed/feed-navop-shell.json
-            cp artifacts/updates/navop-data/data/latest.json artifacts/feed/feed-navop-data.json
+            cp artifacts/updates/latest.json artifacts/feed/feed-optinel.json
+            cp artifacts/updates/optinel-shell/shell/latest.json artifacts/feed/feed-optinel-shell.json
+            cp artifacts/updates/optinel-data/data/latest.json artifacts/feed/feed-optinel-data.json
             # 稳定通道额外发一份 feed-<product>-beta.json，内容与稳定清单完全
             # 相同。原因：beta 客户端只读 beta 清单/资产，不发这份它永远停在
             # 最后一个 beta，收不到新的正式版。
-            cp artifacts/updates/latest.json artifacts/feed/feed-navop-beta.json
-            cp artifacts/updates/navop-shell/shell/latest.json artifacts/feed/feed-navop-shell-beta.json
-            cp artifacts/updates/navop-data/data/latest.json artifacts/feed/feed-navop-data-beta.json
+            cp artifacts/updates/latest.json artifacts/feed/feed-optinel-beta.json
+            cp artifacts/updates/optinel-shell/shell/latest.json artifacts/feed/feed-optinel-shell-beta.json
+            cp artifacts/updates/optinel-data/data/latest.json artifacts/feed/feed-optinel-data-beta.json
           else
             # beta 通道只发 beta 命名的资产：不带 -beta 的稳定资产名属于稳定
             # Release，beta 不该占用它们。
-            cp artifacts/updates/latest.json artifacts/feed/feed-navop-beta.json
-            cp artifacts/updates/navop-shell/shell/latest.json artifacts/feed/feed-navop-shell-beta.json
-            cp artifacts/updates/navop-data/data/latest.json artifacts/feed/feed-navop-data-beta.json
+            cp artifacts/updates/latest.json artifacts/feed/feed-optinel-beta.json
+            cp artifacts/updates/optinel-shell/shell/latest.json artifacts/feed/feed-optinel-shell-beta.json
+            cp artifacts/updates/optinel-data/data/latest.json artifacts/feed/feed-optinel-data-beta.json
           fi
 
           ls -l artifacts/feed

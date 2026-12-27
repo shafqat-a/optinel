@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Optinel Shell
+Comment=Optinel Shell - SSH, SFTP, Terminal, Port Forwarding. Optinel was forked from NavOps.
+Exec=optinel-shell %F
+Icon=optinel-shell
+Type=Application
+X-Optinel-GitHub=https://github.com/shafqat-a/optinel
+X-Optinel-Upstream=https://github.com/feigeCode/navop
+Categories=System;TerminalEmulator;
+Terminal=false
+StartupWMClass=optinel-shell
+Keywords=ssh;sftp;ftp;terminal;port-forwarding;rdp;vnc;

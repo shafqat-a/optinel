@@ -39,8 +39,8 @@ const DATA: [&str; 3] = ["Database", "Redis", "MongoDB"];
 /// 当前产品支持的连接类型名（与 `ConnectionType` 的 `Display` 一致）。
 pub(crate) fn supported_connection_types() -> Vec<String> {
     let kinds: &[&str] = match crate::identity().map(|identity| identity.app_id) {
-        Some("navop-shell") => &SHELL,
-        Some("navop-data") => &DATA,
+        Some("optinel-shell") => &SHELL,
+        Some("optinel-data") => &DATA,
         _ => &ALL,
     };
     kinds.iter().map(|kind| (*kind).to_string()).collect()

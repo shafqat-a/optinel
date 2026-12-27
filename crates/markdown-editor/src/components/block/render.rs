@@ -1026,7 +1026,7 @@ impl Block {
             return render_host_block_loading_placeholder(raw, theme, t.text_size);
         }
 
-        // Navop's host renderer is backed by the extension WASM runtime. While
+        // Optinel's host renderer is backed by the extension WASM runtime. While
         // that background request is pending (or if it fails), never run the
         // local RaTeX renderer from GPUI's synchronous render pass. Doing so
         // repeats parse/layout/SVG generation on every repaint and blocks
@@ -1150,7 +1150,7 @@ impl Block {
             return render_host_block_loading_placeholder(raw, theme, t.code_size);
         }
 
-        // Mermaid rendering belongs exclusively to Navop's host/WASM document
+        // Mermaid rendering belongs exclusively to Optinel's host/WASM document
         // renderer. When no provider is installed, or it returned an error,
         // preserve an editable raw-source fallback rather than running the
         // Velotype native renderer on the UI thread.
@@ -3148,7 +3148,7 @@ impl Render for Block {
                 );
 
                 // Keep the source surface and its language control in one
-                // stable panel. This is the original Navop source-editor
+                // stable panel. This is the original Optinel source-editor
                 // composition: a 28px right-aligned ghost language dropdown
                 // above a permanently mounted source surface.
                 focused_base

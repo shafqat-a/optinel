@@ -8,12 +8,12 @@ use one_core::settings::CloseButtonBehavior;
 use super::{MainWindowCloseAction, TrayCommand};
 
 /// 托盘菜单项 id。
-pub(super) const MENU_ID_SHOW: &str = "navop.tray.show";
-pub(super) const MENU_ID_QUIT: &str = "navop.tray.quit";
-pub(super) const MENU_ID_NEW_CONNECTION: &str = "navop.tray.new-connection";
-pub(super) const MENU_ID_OPEN_SETTINGS: &str = "navop.tray.open-settings";
+pub(super) const MENU_ID_SHOW: &str = "optinel.tray.show";
+pub(super) const MENU_ID_QUIT: &str = "optinel.tray.quit";
+pub(super) const MENU_ID_NEW_CONNECTION: &str = "optinel.tray.new-connection";
+pub(super) const MENU_ID_OPEN_SETTINGS: &str = "optinel.tray.open-settings";
 /// 「会话」菜单项 id 前缀，后面直接拼标签 id。
-pub(super) const MENU_ID_SESSION_PREFIX: &str = "navop.tray.session.";
+pub(super) const MENU_ID_SESSION_PREFIX: &str = "optinel.tray.session.";
 
 /// 菜单里最多列出的会话数：托盘菜单是一级平铺列表，放着不管会高到点不动。
 pub(super) const TRAY_SESSION_LIMIT: usize = 8;

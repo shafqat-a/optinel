@@ -49,7 +49,7 @@ fn confirmed_marketplace_install_revalidates_package_identity() {
     .unwrap_err();
     let _ = fs::remove_dir_all(&staging);
 
-    assert!(error.to_string().contains("包内身份与市场条目不一致"));
+    assert!(error.to_string().contains("does not match the package name"));
     assert!(!root.join("composite/acme.shell").exists());
 }
 
@@ -72,7 +72,7 @@ fn marketplace_install_rejects_blank_entry_identity() {
     .unwrap_err();
     let _ = fs::remove_dir_all(&staging);
 
-    assert!(error.to_string().contains("市场条目身份为空或全为空白"));
+    assert!(error.to_string().contains("marketplace entry has no ID"));
     assert!(!root.join("composite/acme.shell").exists());
 }
 

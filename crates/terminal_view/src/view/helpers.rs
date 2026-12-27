@@ -2,7 +2,7 @@ use super::*;
 use alacritty_terminal::sync::FairMutex;
 
 pub(super) const REMOTE_CLIPBOARD_IMAGE_DIR: &str = "/tmp";
-pub(super) const REMOTE_CLIPBOARD_IMAGE_PREFIX: &str = "navop-paste";
+pub(super) const REMOTE_CLIPBOARD_IMAGE_PREFIX: &str = "optinel-paste";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct WrappedLineSegment {
@@ -181,9 +181,9 @@ pub(super) fn clipboard_image_from_item(item: &ClipboardItem) -> Option<Image> {
 }
 
 /// 本地粘贴图片时的临时目录名（相对系统临时目录）。
-pub(super) const LOCAL_PASTE_IMAGE_DIR: &str = "navop-pasted-images";
+pub(super) const LOCAL_PASTE_IMAGE_DIR: &str = "optinel-pasted-images";
 
-/// 本地粘贴图片的落盘路径：`<temp>/navop-pasted-images/image-<timestamp>.<ext>`。
+/// 本地粘贴图片的落盘路径：`<temp>/optinel-pasted-images/image-<timestamp>.<ext>`。
 pub(super) fn local_clipboard_image_path(
     directory: &std::path::Path,
     format: ImageFormat,

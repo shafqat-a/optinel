@@ -105,12 +105,12 @@ impl TerminalComponent {
             return;
         }
         if !self.allow_process {
-            self.error = Some("这个页面没有 shell:exec 权限，不能启动终端".into());
+            self.error = Some("This page needs shell:exec permission to start a terminal.".into());
             return;
         }
         if let Some(operation) = self.props.operation.as_deref() {
             self.error = Some(format!(
-                "runtime 终端（{operation}）还没有通道：扩展协议暂无流式 pty"
+                "No runtime terminal channel for {operation}. The extension protocol does not yet support streaming PTYs."
             ));
             return;
         }
@@ -154,7 +154,7 @@ impl NativeComponent for TerminalComponent {
         let message = self
             .error
             .clone()
-            .unwrap_or_else(|| "终端启动中…".to_owned());
+            .unwrap_or_else(|| "Starting terminal…".to_owned());
         let text = cx.new(|_| ErrorLine { message });
         Some(text.into_any_element())
     }

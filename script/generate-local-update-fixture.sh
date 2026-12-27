@@ -7,7 +7,7 @@ VERSION="${1:-99.0.0}"
 SIZE_MB="${2:-8}"
 OUTPUT_DIR="${REPO_ROOT}/target/local-update-simulation"
 PAYLOAD_DIR="${OUTPUT_DIR}/payload"
-PACKAGE_PATH="${OUTPUT_DIR}/navop-local-update.tar.gz"
+PACKAGE_PATH="${OUTPUT_DIR}/optinel-local-update.tar.gz"
 MANIFEST_PATH="${OUTPUT_DIR}/latest.json"
 
 if ! [[ "${SIZE_MB}" =~ ^[1-9][0-9]*$ ]]; then
@@ -24,7 +24,7 @@ rm -rf "${OUTPUT_DIR}"
 mkdir -p "${PAYLOAD_DIR}"
 
 cat >"${PAYLOAD_DIR}/README.txt" <<EOF
-Navop local update simulation fixture
+Optinel local update simulation fixture
 Version: ${VERSION}
 
 This archive is intentionally not installable. It only exercises the local
@@ -48,7 +48,7 @@ escaped_package_path="${escaped_package_path//\"/\\\"}"
 escaped_version="${VERSION//\\/\\\\}"
 escaped_version="${escaped_version//\"/\\\"}"
 RELEASE_NOTES="$(cat <<EOF
-## Navop ${VERSION} 本地更新模拟
+## Optinel ${VERSION} 本地更新模拟
 
 ### 新功能
 
@@ -82,9 +82,9 @@ RELEASE_NOTES="$(cat <<EOF
 4. 对复制完成的文件执行 SHA256 完整性校验。
 5. 完成后仅关闭模拟窗口，不启动安装器。
 
-> 安全提示：该模拟不会替换、覆盖或修改当前 Navop 应用。
+> 安全提示：该模拟不会替换、覆盖或修改当前 Optinel 应用。
 
-感谢参与 Navop 更新流程测试。
+感谢参与 Optinel 更新流程测试。
 EOF
 )"
 escaped_release_notes="${RELEASE_NOTES//\\/\\\\}"
@@ -106,7 +106,7 @@ echo "  Manifest: ${MANIFEST_PATH}"
 echo "  Package:  ${PACKAGE_PATH}"
 echo "  SHA256:   ${SHA256}"
 echo
-echo "启动 Navop："
-printf '  NAVOP_UPDATE_URL=%q cargo run -p navop\n' "${MANIFEST_PATH}"
+echo "启动 Optinel："
+printf '  OPTINEL_UPDATE_URL=%q cargo run -p optinel\n' "${MANIFEST_PATH}"
 echo
 echo "然后打开：设置 → 更新 → 检查更新"

@@ -6,7 +6,7 @@
 //! 并回写（方案甲）。
 //!
 //! 两类同步共用同一套记录结构与同一套重加密逻辑：
-//! - Navop Cloud Sync：`sync_data` 表，通过 `CloudApiClient` 读写；
+//! - Optinel Cloud Sync：`sync_data` 表，通过 `CloudApiClient` 读写；
 //! - Personal Sync（Folder/Git/WebDAV）：`.onetcli-sync/records`，通过
 //!   `PersonalSyncStore` 读写。
 //!
@@ -98,7 +98,7 @@ pub fn new_user_config(user_id: &str, new_key: &str, new_key_version: u32) -> Cl
     }
 }
 
-/// Navop Cloud Sync 云端重加密：拉取全量 → 重加密 → 逐条回写 → 上传新版本信息
+/// Optinel Cloud Sync 云端重加密：拉取全量 → 重加密 → 逐条回写 → 上传新版本信息
 ///
 /// 版本号与验证数据一并写入 `user_configs`，其他设备同步时先比对版本，就能区分
 /// "云端主密钥被改过"和"自己输错了密钥"。
@@ -118,7 +118,7 @@ pub async fn reencrypt_onet_cloud(
     let (re_encrypted, mut stats) = {
         let guard = service
             .read()
-            .map_err(|_| SyncError::StorageError("云同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the cloud sync service".to_string()))?;
         re_encrypt_records(&guard, &records, old_key, new_key, new_key_version)
     };
 

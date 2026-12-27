@@ -93,9 +93,9 @@ pub enum ConflictResolution {
 impl std::fmt::Display for ConflictResolution {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ConflictResolution::UseCloud => write!(f, "使用云端版本"),
-            ConflictResolution::UseLocal => write!(f, "使用本地版本"),
-            ConflictResolution::KeepBoth => write!(f, "保留两者"),
+            ConflictResolution::UseCloud => write!(f, "Use cloud version"),
+            ConflictResolution::UseLocal => write!(f, "Use local version"),
+            ConflictResolution::KeepBoth => write!(f, "Keep both"),
         }
     }
 }
@@ -103,9 +103,9 @@ impl std::fmt::Display for ConflictResolution {
 impl std::fmt::Display for ConflictType {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ConflictType::BothModified => write!(f, "本地和云端都有修改"),
-            ConflictType::LocalDeletedCloudModified => write!(f, "本地已删除，但云端有更新"),
-            ConflictType::LocalModifiedCloudDeleted => write!(f, "本地有更新，但云端已删除"),
+            ConflictType::BothModified => write!(f, "Both versions have changed"),
+            ConflictType::LocalDeletedCloudModified => write!(f, "Deleted locally and updated in the cloud"),
+            ConflictType::LocalModifiedCloudDeleted => write!(f, "Updated locally and deleted in the cloud"),
         }
     }
 }
@@ -113,14 +113,14 @@ impl std::fmt::Display for ConflictType {
 impl std::fmt::Display for SyncStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SyncStatus::Synced => write!(f, "已同步"),
-            SyncStatus::LocalModified => write!(f, "本地修改待同步"),
-            SyncStatus::CloudModified => write!(f, "云端修改待下载"),
-            SyncStatus::Conflict => write!(f, "存在冲突"),
-            SyncStatus::PendingUpload => write!(f, "待上传"),
-            SyncStatus::PendingDownload => write!(f, "待下载"),
-            SyncStatus::LocalDeleted => write!(f, "本地已删除"),
-            SyncStatus::CloudDeleted => write!(f, "云端已删除"),
+            SyncStatus::Synced => write!(f, "Synced"),
+            SyncStatus::LocalModified => write!(f, "Local changes pending sync"),
+            SyncStatus::CloudModified => write!(f, "Cloud changes pending download"),
+            SyncStatus::Conflict => write!(f, "Conflict"),
+            SyncStatus::PendingUpload => write!(f, "Pending upload"),
+            SyncStatus::PendingDownload => write!(f, "Pending download"),
+            SyncStatus::LocalDeleted => write!(f, "Deleted locally"),
+            SyncStatus::CloudDeleted => write!(f, "Deleted in the cloud"),
         }
     }
 }

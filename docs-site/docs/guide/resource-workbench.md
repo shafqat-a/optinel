@@ -1,13 +1,13 @@
 # 原生资源工作台
 
-原生资源工作台（Native Resource Workbench）是 Navop 为扩展提供的一类原生界面：扩展在 manifest 中声明资源、集合、表格、详情页和操作，宿主用原生 GPUI 渲染出可浏览、可操作的工作台，而不需要扩展自带 UI。Docker、Elasticsearch 等扩展使用该机制发布。
+原生资源工作台（Native Resource Workbench）是 Optinel 为扩展提供的一类原生界面：扩展在 manifest 中声明资源、集合、表格、详情页和操作，宿主用原生 GPUI 渲染出可浏览、可操作的工作台，而不需要扩展自带 UI。Docker、Elasticsearch 等扩展使用该机制发布。
 
 ![扩展市场](/images/extension.png)
 
 ## 与普通连接扩展的区别
 
 - 普通连接扩展通常只提供连接表单和一个自定义页面。
-- 资源工作台由宿主统一渲染导航、集合表格、详情页和操作按钮，扩展只声明数据路径与操作方法，因此外观、排序、分页和交互跟随 Navop 主题与设计系统。
+- 资源工作台由宿主统一渲染导航、集合表格、详情页和操作按钮，扩展只声明数据路径与操作方法，因此外观、排序、分页和交互跟随 Optinel 主题与设计系统。
 - 各操作按 effect 分为只读（read）、写入（write）和破坏性（destructive）：破坏性操作在执行前会弹出确认。
 
 ## Docker 工作台

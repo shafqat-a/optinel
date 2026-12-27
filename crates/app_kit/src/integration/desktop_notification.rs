@@ -283,7 +283,7 @@ mod platform {
             let identity = crate::identity();
             let aumid = identity
                 .map(|id| id.app_id)
-                .unwrap_or("com.navop.desktop")
+                .unwrap_or(domain_api::AppIdentity::FULL.app_id)
                 .to_string();
             let display_name = crate::display_name();
 
@@ -470,7 +470,7 @@ mod platform {
                 }
             }
             NotificationAuthorization::Denied => {
-                tracing::warn!("macOS 通知权限已被拒绝，请在系统设置 → 通知中允许 Navop");
+                tracing::warn!("macOS 通知权限已被拒绝，请在系统设置 → 通知中允许 Optinel");
                 false
             }
             NotificationAuthorization::Unsupported => {

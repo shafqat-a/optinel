@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Package the standalone Linux GPU and desktop dependency stack for Navop.
+"""Package the standalone Linux GPU and desktop dependency stack for Optinel.
 
 The archive is assembled from unpacked distribution RPMs rather than from the
 running system. That keeps packaging architecture independent: a single
@@ -27,7 +27,7 @@ import sys
 from typing import Iterable, NoReturn
 
 
-# Navop reaches EGL through dlopen, so nothing in navop's own DT_NEEDED closes
+# Optinel reaches EGL through dlopen, so nothing in optinel's own DT_NEEDED closes
 # over the graphics stack. These entry points are collected explicitly; the
 # recursive expansion then pulls in the rest of Mesa (the swrast driver NEEDs
 # libLLVM, for example).
@@ -49,7 +49,7 @@ GPU_STACK_DRI_DRIVERS = (
 GPU_STACK_EGL_VENDOR_CONFIGURATION = "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
 
 
-# Navop runs on the host dynamic loader, so the C runtime must come from the
+# Optinel runs on the host dynamic loader, so the C runtime must come from the
 # host. Bundling these would shadow the system glibc with a foreign copy, which
 # is precisely what this archive must never do.
 HOST_PROVIDED_LIBRARIES = (
@@ -74,7 +74,7 @@ HOST_PROVIDED_PATTERNS = (
 # distribution's copy of that stack onto another distribution's desktop is not
 # supportable, and it would dwarf the renderer this archive exists to deliver.
 # These names are only reached by a binary built with `embedded-webview`, which is
-# off by default on every platform -- see crates/navop_app/Cargo.toml -- so keeping them listed
+# off by default on every platform -- see crates/optinel_app/Cargo.toml -- so keeping them listed
 # is what makes the classification hold for a self-built binary that opts the
 # feature back in.
 HOST_DESKTOP_PATTERNS = (
@@ -160,7 +160,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Collect the Mesa software renderer and the desktop client "
-            "libraries Navop needs on a host without a usable GPU driver, and "
+            "libraries Optinel needs on a host without a usable GPU driver, and "
             "lay them out as an installable dependency archive."
         )
     )
@@ -169,7 +169,7 @@ def parse_args() -> argparse.Namespace:
         required=True,
         type=Path,
         help=(
-            "release Navop binary; its DT_NEEDED closure determines the "
+            "release Optinel binary; its DT_NEEDED closure determines the "
             "desktop client libraries that must be shipped"
         ),
     )
@@ -202,7 +202,7 @@ def parse_args() -> argparse.Namespace:
         default="2.28",
         help=(
             "maximum GLIBC symbol version allowed in any bundled library; the "
-            "archive must stay loadable on the oldest host Navop itself runs on"
+            "archive must stay loadable on the oldest host Optinel itself runs on"
         ),
     )
     parser.add_argument(
@@ -455,7 +455,7 @@ def collect_closure(
 ) -> dict[str, CollectedLibrary]:
     """Expand DT_NEEDED from every root, remembering which group reached it.
 
-    Client roots are processed first so a library needed by both Navop and
+    Client roots are processed first so a library needed by both Optinel and
     Mesa is classified as a client library. That matters because client
     libraries are always reconciled against the host, while the graphics group
     is skipped wholesale when the host already renders.
@@ -682,7 +682,7 @@ def main() -> None:
     ).items():
         libraries.setdefault(soname, entry)
 
-    # The entry points are payload in their own right. Navop reaches EGL through
+    # The entry points are payload in their own right. Optinel reaches EGL through
     # dlopen, so nothing in the binary's own DT_NEEDED closure pulls them in;
     # the walk above therefore only ever visits them as roots and would never
     # ship them.
@@ -750,16 +750,16 @@ def main() -> None:
         "".join(
             f"{key}={shlex.quote(value)}\n"
             for key, value in (
-                ("NAVOP_GPU_STACK_ARCH", target.architecture_label),
-                ("NAVOP_GPU_STACK_TARGET", args.target),
-                ("NAVOP_GPU_STACK_LIBDIR", target.libdir),
-                ("NAVOP_GPU_STACK_DRI_DIR", target.dri_dir),
+                ("OPTINEL_GPU_STACK_ARCH", target.architecture_label),
+                ("OPTINEL_GPU_STACK_TARGET", args.target),
+                ("OPTINEL_GPU_STACK_LIBDIR", target.libdir),
+                ("OPTINEL_GPU_STACK_DRI_DIR", target.dri_dir),
                 (
-                    "NAVOP_GPU_STACK_EGL_VENDOR_DIR",
+                    "OPTINEL_GPU_STACK_EGL_VENDOR_DIR",
                     str(Path(GPU_STACK_EGL_VENDOR_CONFIGURATION).parent),
                 ),
-                ("NAVOP_GPU_STACK_GLIBC_BASELINE", args.glibc_baseline),
-                ("NAVOP_GPU_STACK_SOURCE_DISTRIBUTION", distribution),
+                ("OPTINEL_GPU_STACK_GLIBC_BASELINE", args.glibc_baseline),
+                ("OPTINEL_GPU_STACK_SOURCE_DISTRIBUTION", distribution),
             )
         ),
         encoding="utf-8",
@@ -796,7 +796,7 @@ def main() -> None:
     )
     manifest = {
         "schema_version": 1,
-        "product": "navop",
+        "product": "optinel",
         "component": "linux-gpu-stack",
         "target": args.target,
         "architecture": target.architecture_label,

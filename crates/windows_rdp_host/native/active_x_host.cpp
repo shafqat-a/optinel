@@ -18,7 +18,7 @@
 namespace {
 
 constexpr wchar_t kNativeHostWindowClassName[] =
-    L"Navop.WindowsRdpHost.Container";
+    L"Optinel.WindowsRdpHost.Container";
 
 // 1Remote deliberately hosts the broadly deployed
 // MsRdpClient9NotSafeForScripting control instead of the newest RDP control.
@@ -44,7 +44,7 @@ WindowsRdpAtlModule windows_rdp_atl_module;
 // Distinguishable failure for "the ActiveX drawing window is not inside the
 // host subtree yet". The connection may still complete; callers re-synchronize
 // bounds after the next LoginComplete/Reconnected instead of treating this as a
-// terminal error. 'NA' is the Navop facility tag.
+// terminal error. 'NA' is the Optinel facility tag.
 constexpr HRESULT kPresentationIncompleteHresult =
     MAKE_HRESULT(SEVERITY_ERROR, FACILITY_ITF, 0x4E41);
 
@@ -97,7 +97,7 @@ struct ActiveXCleanup {
     bool atl_initialized = false;
     HWND parent_window = nullptr;
     HWND host_window = nullptr;
-    // Navop-side generation of the owning NativeRdpHost. HWNDs are recycled by
+    // Optinel-side generation of the owning NativeRdpHost. HWNDs are recycled by
     // Win32, so a destroy log without the generation cannot be correlated with
     // one specific RDP session.
     uint64_t host_generation = 0;
@@ -560,17 +560,17 @@ public:
     SensitiveBstr(SensitiveBstr&&) = delete;
     SensitiveBstr& operator=(SensitiveBstr&&) = delete;
 
-    NavopRdpResult assign(NavopRdpBorrowedSecret secret) noexcept {
+    OptinelRdpResult assign(OptinelRdpBorrowedSecret secret) noexcept {
         reset();
         if (secret.len == UINT32_C(0)) {
-            return NAVOP_RDP_RESULT_OK;
+            return OPTINEL_RDP_RESULT_OK;
         }
         value_ = SysAllocStringLen(
             reinterpret_cast<const OLECHAR*>(secret.data),
             secret.len);
         return value_ == nullptr
-            ? NAVOP_RDP_RESULT_ALLOCATION_FAILED
-            : NAVOP_RDP_RESULT_OK;
+            ? OPTINEL_RDP_RESULT_ALLOCATION_FAILED
+            : OPTINEL_RDP_RESULT_OK;
     }
 
     BSTR get() const noexcept {
@@ -593,7 +593,7 @@ private:
     BSTR value_ = nullptr;
 };
 
-NavopRdpResult validate_resources(
+OptinelRdpResult validate_resources(
     NativeRdpActiveXResources* resources) noexcept;
 
 }  // namespace
@@ -604,33 +604,33 @@ struct NativeRdpActiveXResources {
 
 namespace {
 
-NavopRdpResult validate_resources(
+OptinelRdpResult validate_resources(
     NativeRdpActiveXResources* resources) noexcept {
     if (resources == nullptr ||
         resources->state.parent_window == nullptr ||
         resources->state.host_window == nullptr) {
-        return NAVOP_RDP_RESULT_UNAVAILABLE;
+        return OPTINEL_RDP_RESULT_UNAVAILABLE;
     }
     if (!IsWindow(resources->state.parent_window) ||
         !IsWindow(resources->state.host_window)) {
-        return NAVOP_RDP_RESULT_UNAVAILABLE;
+        return OPTINEL_RDP_RESULT_UNAVAILABLE;
     }
     if (resources->state.control == nullptr || resources->state.client == nullptr) {
-        return NAVOP_RDP_RESULT_UNAVAILABLE;
+        return OPTINEL_RDP_RESULT_UNAVAILABLE;
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
 }  // namespace
 
-NavopRdpResult create_active_x_resources(
+OptinelRdpResult create_active_x_resources(
     NativeRdpHost* owner,
     uintptr_t parent_hwnd,
     NativeRdpActiveXResources** out_resources) noexcept {
     trace_native_stage("create.begin");
     if (owner == nullptr || out_resources == nullptr) {
         trace_native_stage("create.invalid_output");
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
     *out_resources = nullptr;
 
@@ -639,7 +639,7 @@ NavopRdpResult create_active_x_resources(
         trace_native_win32(
             "create.invalid_parent",
             static_cast<uint32_t>(GetLastError()));
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
     trace_native_pointer(
         "create.parent_valid",
@@ -650,11 +650,11 @@ NavopRdpResult create_active_x_resources(
         new (std::nothrow) NativeRdpActiveXResources());
     if (!resources) {
         trace_native_stage("create.allocate.failed");
-        return record_last_error(owner, NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
     }
     trace_native_stage("create.allocate.after");
     resources->state.parent_window = parent;
-    // Correlate this ActiveX host with one Navop RDP session in the destroy
+    // Correlate this ActiveX host with one Optinel RDP session in the destroy
     // trace; the HWND alone is ambiguous because Win32 recycles handles.
     resources->state.host_generation = owner->generation;
 
@@ -666,8 +666,8 @@ NavopRdpResult create_active_x_resources(
     if (FAILED(ole_result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_OLE_INITIALIZE,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_OLE_INITIALIZE,
             static_cast<int32_t>(ole_result));
     }
     resources->state.ole_initialized = true;
@@ -681,8 +681,8 @@ NavopRdpResult create_active_x_resources(
             static_cast<uint32_t>(win32_code));
         return record_last_stage_win32(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_ATL_AX_WIN_INIT,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_ATL_AX_WIN_INIT,
             static_cast<uint32_t>(win32_code));
     }
     trace_native_stage("create.atl_ax_win_init.after");
@@ -698,8 +698,8 @@ NavopRdpResult create_active_x_resources(
     if (host_class_error != ERROR_SUCCESS) {
         return record_last_stage_win32(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_WINDOW,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_WINDOW,
             static_cast<uint32_t>(host_class_error));
     }
 
@@ -733,8 +733,8 @@ NavopRdpResult create_active_x_resources(
             static_cast<uint32_t>(win32_code));
         return record_last_stage_win32(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_WINDOW,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_WINDOW,
             static_cast<uint32_t>(win32_code));
     }
 
@@ -751,14 +751,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(control_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL,
                 static_cast<int32_t>(control_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL);
     }
 
     trace_native_stage("create.query_client.before");
@@ -771,14 +771,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(query_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_QUERY_CLIENT,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_QUERY_CLIENT,
                 static_cast<int32_t>(query_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_QUERY_CLIENT);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_QUERY_CLIENT);
     }
 
     trace_native_stage("create.query_non_scriptable.before");
@@ -793,14 +793,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(non_scriptable_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE,
                 static_cast<int32_t>(non_scriptable_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE);
     }
 
     trace_native_stage("create.query_non_scriptable3.before");
@@ -815,14 +815,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(non_scriptable3_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE,
                 static_cast<int32_t>(non_scriptable3_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE);
     }
 
     trace_native_stage("create.query_non_scriptable5.before");
@@ -837,14 +837,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(non_scriptable5_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE,
                 static_cast<int32_t>(non_scriptable5_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_QUERY_NON_SCRIPTABLE);
     }
 
     // AtlAxAttachControl treats the supplied object as already initialized and
@@ -864,14 +864,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(persist_query_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL,
                 static_cast<int32_t>(persist_query_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL);
     }
 
     trace_native_stage("create.initialize_control.before");
@@ -882,8 +882,8 @@ NavopRdpResult create_active_x_resources(
     if (FAILED(initialize_result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL,
             static_cast<int32_t>(initialize_result));
     }
 
@@ -891,18 +891,18 @@ NavopRdpResult create_active_x_resources(
     // AxHost turns those handlers into COM event sinks after initialization.
     // Advise after InitNew but before ATL's in-place activation.
     trace_native_stage("create.event_subscription.before");
-    const NavopRdpResult subscription_result = create_event_subscription(
+    const OptinelRdpResult subscription_result = create_event_subscription(
         owner,
         resources->state.control,
         &resources->state.event_subscription);
     trace_native_result(
         "create.event_subscription.after",
         subscription_result);
-    if (subscription_result != NAVOP_RDP_RESULT_OK) {
+    if (subscription_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_diagnostic(
             owner,
             subscription_result,
-            NAVOP_RDP_CREATE_STAGE_EVENT_SUBSCRIPTION,
+            OPTINEL_RDP_CREATE_STAGE_EVENT_SUBSCRIPTION,
             owner->last_hresult,
             owner->has_last_hresult,
             owner->last_win32_code,
@@ -915,14 +915,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(attach_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL,
                 static_cast<int32_t>(attach_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL);
     }
 
     trace_native_stage("create.query_in_place_object.before");
@@ -937,14 +937,14 @@ NavopRdpResult create_active_x_resources(
         if (FAILED(in_place_result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL,
                 static_cast<int32_t>(in_place_result));
         }
         return record_last_stage_error(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL);
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL);
     }
 
     trace_native_stage("create.synchronize_bounds.before");
@@ -957,8 +957,8 @@ NavopRdpResult create_active_x_resources(
         initial_layout_result != kPresentationIncompleteHresult) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_CREATE_CONTROL,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_CREATE_CONTROL,
             static_cast<int32_t>(initial_layout_result));
     }
     if (initial_layout_result == kPresentationIncompleteHresult) {
@@ -980,14 +980,14 @@ NavopRdpResult create_active_x_resources(
     if (FAILED(ui_parent_result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_CREATE_STAGE_SET_PARENT,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_CREATE_STAGE_SET_PARENT,
             static_cast<int32_t>(ui_parent_result));
     }
 
     *out_resources = resources.release();
     trace_native_stage("create.complete");
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
 void destroy_active_x_resources(
@@ -995,15 +995,15 @@ void destroy_active_x_resources(
     delete resources;
 }
 
-NavopRdpResult set_active_x_bounds(
+OptinelRdpResult set_active_x_bounds(
     NativeRdpActiveXResources* resources,
-    const NavopRdpBounds& bounds) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpBounds& bounds) noexcept {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return resource_result;
     }
     if (bounds.width < 0 || bounds.height < 0) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
 
     if (!SetWindowPos(
@@ -1014,25 +1014,25 @@ NavopRdpResult set_active_x_bounds(
             bounds.width,
             bounds.height,
             SWP_NOZORDER | SWP_NOACTIVATE)) {
-        return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+        return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     }
     const HRESULT layout_result =
         synchronize_control_bounds(resources->state);
     if (FAILED(layout_result)) {
         if (layout_result == kPresentationIncompleteHresult) {
-            return NAVOP_RDP_RESULT_PRESENTATION_INCOMPLETE;
+            return OPTINEL_RDP_RESULT_PRESENTATION_INCOMPLETE;
         }
-        return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+        return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult update_active_x_session_display_settings(
+OptinelRdpResult update_active_x_session_display_settings(
     NativeRdpHost* owner,
     NativeRdpActiveXResources* resources,
-    const NavopRdpSessionDisplaySettings& settings) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpSessionDisplaySettings& settings) noexcept {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_error(owner, resource_result);
     }
 
@@ -1047,11 +1047,11 @@ NavopRdpResult update_active_x_session_display_settings(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (connected != 1) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INVALID_STATE);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INVALID_STATE);
     }
 
     trace_native_win32(
@@ -1093,17 +1093,17 @@ NavopRdpResult update_active_x_session_display_settings(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult set_active_x_visible(
+OptinelRdpResult set_active_x_visible(
     NativeRdpActiveXResources* resources,
     bool visible) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return resource_result;
     }
 
@@ -1120,9 +1120,9 @@ NavopRdpResult set_active_x_visible(
             synchronize_control_bounds(resources->state);
         if (FAILED(layout_result)) {
             if (layout_result == kPresentationIncompleteHresult) {
-                return NAVOP_RDP_RESULT_PRESENTATION_INCOMPLETE;
+                return OPTINEL_RDP_RESULT_PRESENTATION_INCOMPLETE;
             }
-            return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+            return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
         }
     }
 
@@ -1131,37 +1131,37 @@ NavopRdpResult set_active_x_visible(
         GWL_STYLE);
     const bool host_is_visible = (host_style & WS_VISIBLE) != 0;
     if (host_is_visible != visible) {
-        return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+        return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult focus_active_x(
+OptinelRdpResult focus_active_x(
     NativeRdpActiveXResources* resources) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return resource_result;
     }
     if ((GetWindowLongPtrW(
              resources->state.host_window,
              GWL_STYLE) &
          WS_VISIBLE) == 0) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
 
     SetFocus(resources->state.host_window);
     if (!window_or_descendant_has_focus(resources->state.host_window)) {
-        return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+        return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult connect_active_x(
+OptinelRdpResult connect_active_x(
     NativeRdpHost* owner,
     NativeRdpActiveXResources* resources,
-    const NavopRdpConnectionOptions& options) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpConnectionOptions& options) noexcept {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_error(owner, resource_result);
     }
 
@@ -1174,19 +1174,19 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_GET_CONNECTED,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_GET_CONNECTED,
             static_cast<int32_t>(result));
     }
     if (connected != 0) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INVALID_STATE);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INVALID_STATE);
     }
 
     CComBSTR server(
         static_cast<int>(options.host.len),
         reinterpret_cast<LPCOLESTR>(options.host.data));
     if (server.m_str == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
     }
 
     trace_native_stage("connect.server.before");
@@ -1197,8 +1197,8 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_SET_SERVER,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_SET_SERVER,
             static_cast<int32_t>(result));
     }
 
@@ -1213,11 +1213,11 @@ NavopRdpResult connect_active_x(
         if (FAILED(result)) {
             return record_last_stage_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
-                NAVOP_RDP_STAGE_CONNECT_GET_ADVANCED_SETTINGS,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_STAGE_CONNECT_GET_ADVANCED_SETTINGS,
                 static_cast<int32_t>(result));
         }
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     trace_native_stage("connect.rdp_port.before");
@@ -1229,8 +1229,8 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_SET_RDP_PORT,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_SET_RDP_PORT,
             static_cast<int32_t>(result));
     }
 
@@ -1244,9 +1244,9 @@ NavopRdpResult connect_active_x(
         resources->state.non_scriptable3,
         resources->state.non_scriptable5,
     };
-    const NavopRdpResult policy_result =
+    const OptinelRdpResult policy_result =
         configure_active_x_connection_policy(policy_context, options);
-    if (policy_result != NAVOP_RDP_RESULT_OK) {
+    if (policy_result != OPTINEL_RDP_RESULT_OK) {
         return policy_result;
     }
 
@@ -1259,8 +1259,8 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_SET_DESKTOP_WIDTH,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_SET_DESKTOP_WIDTH,
             static_cast<int32_t>(result));
     }
     trace_native_stage("connect.desktop_height.before");
@@ -1272,8 +1272,8 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_SET_DESKTOP_HEIGHT,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_SET_DESKTOP_HEIGHT,
             static_cast<int32_t>(result));
     }
     trace_native_stage("connect.color_depth.before");
@@ -1284,8 +1284,8 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_SET_COLOR_DEPTH,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_SET_COLOR_DEPTH,
             static_cast<int32_t>(result));
     }
     trace_native_stage("connect.invoke.before");
@@ -1296,24 +1296,24 @@ NavopRdpResult connect_active_x(
     if (FAILED(result)) {
         return record_last_stage_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
-            NAVOP_RDP_STAGE_CONNECT_INVOKE,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_STAGE_CONNECT_INVOKE,
             static_cast<int32_t>(result));
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult apply_active_x_credentials(
+OptinelRdpResult apply_active_x_credentials(
     NativeRdpHost* owner,
     NativeRdpActiveXResources* resources,
-    NavopRdpBorrowedUtf16 username,
-    NavopRdpBorrowedUtf16 domain,
-    NavopRdpBorrowedSecret server_password,
-    NavopRdpBorrowedUtf16 gateway_username,
-    NavopRdpBorrowedUtf16 gateway_domain,
-    NavopRdpBorrowedSecret gateway_password) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    OptinelRdpBorrowedUtf16 username,
+    OptinelRdpBorrowedUtf16 domain,
+    OptinelRdpBorrowedSecret server_password,
+    OptinelRdpBorrowedUtf16 gateway_username,
+    OptinelRdpBorrowedUtf16 gateway_domain,
+    OptinelRdpBorrowedSecret gateway_password) noexcept {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_error(owner, resource_result);
     }
 
@@ -1322,11 +1322,11 @@ NavopRdpResult apply_active_x_credentials(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (connected != 0) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INVALID_STATE);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INVALID_STATE);
     }
 
     if (username.len > static_cast<uint32_t>((std::numeric_limits<int>::max)()) ||
@@ -1335,7 +1335,7 @@ NavopRdpResult apply_active_x_credentials(
             static_cast<uint32_t>((std::numeric_limits<int>::max)()) ||
         gateway_domain.len >
             static_cast<uint32_t>((std::numeric_limits<int>::max)())) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INVALID_ARGUMENT);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INVALID_ARGUMENT);
     }
 
     if (username.len != UINT32_C(0)) {
@@ -1345,13 +1345,13 @@ NavopRdpResult apply_active_x_credentials(
         if (username_bstr.m_str == nullptr) {
             return record_last_error(
                 owner,
-                NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+                OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
         }
         result = resources->state.client->put_UserName(username_bstr);
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
     }
@@ -1363,22 +1363,22 @@ NavopRdpResult apply_active_x_credentials(
         if (domain_bstr.m_str == nullptr) {
             return record_last_error(
                 owner,
-                NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+                OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
         }
         result = resources->state.client->put_Domain(domain_bstr);
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
     }
 
     if (server_password.len != UINT32_C(0)) {
         SensitiveBstr password_bstr;
-        const NavopRdpResult password_result =
+        const OptinelRdpResult password_result =
             password_bstr.assign(server_password);
-        if (password_result != NAVOP_RDP_RESULT_OK) {
+        if (password_result != OPTINEL_RDP_RESULT_OK) {
             return record_last_error(owner, password_result);
         }
 
@@ -1391,7 +1391,7 @@ NavopRdpResult apply_active_x_credentials(
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
     }
@@ -1403,7 +1403,7 @@ NavopRdpResult apply_active_x_credentials(
         if (client7 == nullptr) {
             return record_last_error(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR);
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR);
         }
 
         CComPtr<IMsRdpClientTransportSettings2> transport;
@@ -1416,12 +1416,12 @@ NavopRdpResult apply_active_x_credentials(
             if (FAILED(result)) {
                 return record_last_hresult(
                     owner,
-                    NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                    OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                     static_cast<int32_t>(result));
             }
             return record_last_error(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR);
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR);
         }
 
         if (gateway_username.len != UINT32_C(0)) {
@@ -1431,7 +1431,7 @@ NavopRdpResult apply_active_x_credentials(
             if (gateway_username_bstr.m_str == nullptr) {
                 return record_last_error(
                     owner,
-                    NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+                    OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
             }
             trace_native_stage("credentials.gateway.username.before");
             result = transport->put_GatewayUsername(gateway_username_bstr);
@@ -1441,7 +1441,7 @@ NavopRdpResult apply_active_x_credentials(
             if (FAILED(result)) {
                 return record_last_hresult(
                     owner,
-                    NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                    OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                     static_cast<int32_t>(result));
             }
         }
@@ -1453,7 +1453,7 @@ NavopRdpResult apply_active_x_credentials(
             if (gateway_domain_bstr.m_str == nullptr) {
                 return record_last_error(
                     owner,
-                    NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+                    OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
             }
             trace_native_stage("credentials.gateway.domain.before");
             result = transport->put_GatewayDomain(gateway_domain_bstr);
@@ -1463,16 +1463,16 @@ NavopRdpResult apply_active_x_credentials(
             if (FAILED(result)) {
                 return record_last_hresult(
                     owner,
-                    NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                    OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                     static_cast<int32_t>(result));
             }
         }
 
         if (gateway_password.len != UINT32_C(0)) {
             SensitiveBstr gateway_password_bstr;
-            const NavopRdpResult gateway_password_result =
+            const OptinelRdpResult gateway_password_result =
                 gateway_password_bstr.assign(gateway_password);
-            if (gateway_password_result != NAVOP_RDP_RESULT_OK) {
+            if (gateway_password_result != OPTINEL_RDP_RESULT_OK) {
                 return record_last_error(owner, gateway_password_result);
             }
 
@@ -1485,25 +1485,25 @@ NavopRdpResult apply_active_x_credentials(
             if (FAILED(result)) {
                 return record_last_hresult(
                     owner,
-                    NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                    OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                     static_cast<int32_t>(result));
             }
         }
     }
 
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult get_active_x_connection_state(
+OptinelRdpResult get_active_x_connection_state(
     NativeRdpHost* owner,
     NativeRdpActiveXResources* resources,
     uint32_t* out_state) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_error(owner, resource_result);
     }
     if (out_state == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INVALID_ARGUMENT);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INVALID_ARGUMENT);
     }
 
     short connected = 0;
@@ -1511,42 +1511,42 @@ NavopRdpResult get_active_x_connection_state(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (connected < 0 || connected > 2) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
     *out_state = static_cast<uint32_t>(connected);
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult get_active_x_presentation_state(
+OptinelRdpResult get_active_x_presentation_state(
     NativeRdpActiveXResources* resources,
-    NavopRdpPresentationState* out_state) noexcept {
+    OptinelRdpPresentationState* out_state) noexcept {
     if (out_state == nullptr) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
     if (out_state->struct_size <
-        static_cast<uint32_t>(sizeof(NavopRdpPresentationState))) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        static_cast<uint32_t>(sizeof(OptinelRdpPresentationState))) {
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
     const uint32_t caller_size = out_state->struct_size;
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         // A live host always produces a snapshot: unavailable resources simply
         // report every flag as zero so the caller can treat the presentation
         // as not ready without failing the session.
-        *out_state = NavopRdpPresentationState{
+        *out_state = OptinelRdpPresentationState{
             caller_size,
-            NAVOP_RDP_PRESENTATION_STATE_ABI_VERSION,
+            OPTINEL_RDP_PRESENTATION_STATE_ABI_VERSION,
             UINT32_C(0),
             UINT32_C(0),
             UINT32_C(0),
             UINT32_C(0),
             UINT32_C(0),
             UINT32_C(0)};
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     }
 
     HWND control_window = nullptr;
@@ -1570,9 +1570,9 @@ NavopRdpResult get_active_x_presentation_state(
         control_rect.right > control_rect.left &&
         control_rect.bottom > control_rect.top;
 
-    *out_state = NavopRdpPresentationState{
+    *out_state = OptinelRdpPresentationState{
         caller_size,
-        NAVOP_RDP_PRESENTATION_STATE_ABI_VERSION,
+        OPTINEL_RDP_PRESENTATION_STATE_ABI_VERSION,
         control_valid ? UINT32_C(1) : UINT32_C(0),
         host_rect_nonzero ? UINT32_C(1) : UINT32_C(0),
         control_rect_nonzero ? UINT32_C(1) : UINT32_C(0),
@@ -1602,18 +1602,18 @@ NavopRdpResult get_active_x_presentation_state(
     trace_native_win32(
         "presentation.state.host_visible",
         out_state->host_visible);
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult get_active_x_extended_disconnect_reason(
+OptinelRdpResult get_active_x_extended_disconnect_reason(
     NativeRdpActiveXResources* resources,
     int32_t* out_extended_code) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return resource_result;
     }
     if (out_extended_code == nullptr) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
 
     ExtendedDisconnectReasonCode extended_reason{};
@@ -1621,18 +1621,18 @@ NavopRdpResult get_active_x_extended_disconnect_reason(
         resources->state.client->get_ExtendedDisconnectReason(
             &extended_reason);
     if (FAILED(result)) {
-        return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+        return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     }
     *out_extended_code = static_cast<int32_t>(extended_reason);
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
 void trace_active_x_disconnect_description(
     NativeRdpActiveXResources* resources,
     int32_t disconnect_code,
     int32_t extended_code) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         trace_native_result(
             "disconnect.error_description.unavailable",
             resource_result);
@@ -1655,16 +1655,16 @@ void trace_active_x_disconnect_description(
             : UINT32_C(0));
 }
 
-NavopRdpResult request_close_active_x(
+OptinelRdpResult request_close_active_x(
     NativeRdpHost* owner,
     NativeRdpActiveXResources* resources,
     uint32_t* out_status) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_error(owner, resource_result);
     }
     if (out_status == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INVALID_ARGUMENT);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INVALID_ARGUMENT);
     }
 
     short connected = 0;
@@ -1672,15 +1672,15 @@ NavopRdpResult request_close_active_x(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (connected == 0) {
         *out_status = 0;
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     }
     if (connected != 1 && connected != 2) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     ControlCloseStatus status = controlCloseCanProceed;
@@ -1688,22 +1688,22 @@ NavopRdpResult request_close_active_x(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (status != controlCloseCanProceed &&
         status != controlCloseWaitForEvents) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
     *out_status = static_cast<uint32_t>(status);
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult disconnect_active_x(
+OptinelRdpResult disconnect_active_x(
     NativeRdpHost* owner,
     NativeRdpActiveXResources* resources) noexcept {
-    const NavopRdpResult resource_result = validate_resources(resources);
-    if (resource_result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult resource_result = validate_resources(resources);
+    if (resource_result != OPTINEL_RDP_RESULT_OK) {
         return record_last_error(owner, resource_result);
     }
 
@@ -1712,21 +1712,21 @@ NavopRdpResult disconnect_active_x(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (connected == 0) {
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     }
     if (connected != 1 && connected != 2) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     result = resources->state.client->Disconnect();
     return FAILED(result)
         ? record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result))
-        : NAVOP_RDP_RESULT_OK;
+        : OPTINEL_RDP_RESULT_OK;
 }

@@ -12,7 +12,7 @@ static RESOLUTION_GENERATION: AtomicU64 = AtomicU64::new(0);
 static EMBEDDED_DISABLE_REASON: RwLock<Option<String>> = RwLock::new(None);
 static STATUS: OnceLock<RwLock<X11ForwardingStatus>> = OnceLock::new();
 static DATA_DIR: RwLock<Option<PathBuf>> = RwLock::new(None);
-static NAVOP_VERSION: RwLock<Option<Version>> = RwLock::new(None);
+static OPTINEL_VERSION: RwLock<Option<Version>> = RwLock::new(None);
 static ACTIVE_VERSION: RwLock<Option<String>> = RwLock::new(None);
 static RESTART_GENERATION: AtomicU64 = AtomicU64::new(0);
 static RESTART_NOTICE: Mutex<Option<X11RestartNotification>> = Mutex::new(None);
@@ -43,16 +43,16 @@ pub fn resolution_generation() -> u64 {
     RESOLUTION_GENERATION.load(Ordering::Acquire)
 }
 
-/// 注入已限定产品的数据目录，避免再次拼接 navop。
+/// 注入已限定产品的数据目录，避免再次拼接 optinel。
 pub fn set_data_dir(path: PathBuf) {
     *DATA_DIR
         .write()
         .unwrap_or_else(|poison| poison.into_inner()) = Some(path);
 }
 
-/// 应用初始化时注入 apps/navop 自身的 CARGO_PKG_VERSION。
+/// 应用初始化时注入 apps/optinel 自身的 CARGO_PKG_VERSION。
 pub fn set_navop_version(version: Version) {
-    *NAVOP_VERSION
+    *OPTINEL_VERSION
         .write()
         .unwrap_or_else(|poison| poison.into_inner()) = Some(version);
 }
@@ -67,15 +67,15 @@ pub fn configured_data_dir() -> Result<PathBuf, X11ComponentError> {
     }
     dirs::data_dir()
         .map(|path| path.join("navop"))
-        .ok_or_else(|| X11ComponentError::Config("无法确定用户数据目录".into()))
+        .ok_or_else(|| X11ComponentError::Config("Could not locate the user data directory".into()))
 }
 
 pub fn configured_navop_version() -> Result<Version, X11ComponentError> {
-    NAVOP_VERSION
+    OPTINEL_VERSION
         .read()
         .unwrap_or_else(|poison| poison.into_inner())
         .clone()
-        .ok_or_else(|| X11ComponentError::Config("尚未注入 Navop 版本".into()))
+        .ok_or_else(|| X11ComponentError::Config("Optinel version is unavailable".into()))
 }
 
 pub fn current_status() -> X11ForwardingStatus {
@@ -166,7 +166,7 @@ pub fn disable_embedded(reason: String) -> String {
         *current = Some(reason);
         RESOLUTION_GENERATION.fetch_add(1, Ordering::AcqRel);
     }
-    current.clone().unwrap_or_else(|| "内置 X11 已禁用".into())
+    current.clone().unwrap_or_else(|| "Built-in X11 is disabled".into())
 }
 
 #[cfg(test)]
@@ -175,7 +175,7 @@ mod tests;
 fn status_lock() -> &'static RwLock<X11ForwardingStatus> {
     STATUS.get_or_init(|| {
         RwLock::new(X11ForwardingStatus::Disabled {
-            reason: "尚未解析 X11 服务".into(),
+            reason: "X11 server not yet resolved".into(),
         })
     })
 }

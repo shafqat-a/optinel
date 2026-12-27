@@ -1,0 +1,24 @@
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.dev.package.one-core]
+debug-assertions = false
+
+[profile.dev.package.llm-connector]
+debug-assertions = false
+
+[profile.dev.package.app_kit]
+debug-assertions = false
+
+[profile.dev.package.optinel_app]
+debug-assertions = false
+
+[profile.dev.package.optinel]
+debug-assertions = false
+
+[profile.dev.package.workspace_explorer]
+debug-assertions = false
+
+[profile.dev.package.extension-host]
+debug-assertions = false

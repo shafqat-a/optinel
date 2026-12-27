@@ -4,7 +4,7 @@
 # container. scripts/package-linux-gpu-stack-docker.sh is the host side of this;
 # it re-enters here with the repository and the output directory mounted.
 #
-# Why a container at all: the stack has to satisfy the glibc baseline Navop
+# Why a container at all: the stack has to satisfy the glibc baseline Optinel
 # itself is built against (2.28), because the host dynamic loader resolves these
 # libraries directly. Only a RHEL 8 generation distribution ships a Mesa user
 # space at that baseline, and collecting it means driving dnf.
@@ -22,10 +22,10 @@
 
 set -euo pipefail
 
-PROGRAM_NAME="navop-gpu-stack build"
+PROGRAM_NAME="optinel-gpu-stack build"
 DEFAULT_GLIBC_BASELINE="2.28"
 
-# Packages that provide the sonames Navop's own DT_NEEDED closure and the Mesa
+# Packages that provide the sonames Optinel's own DT_NEEDED closure and the Mesa
 # EGL software renderer reach. The packager fails loudly when a needed soname
 # has no provider, so this list is verified rather than guesswork: a missing
 # entry surfaces as "missing required shared library ... download the RPM".
@@ -56,10 +56,10 @@ script/package-linux-gpu-stack-docker.sh and needs no arguments beyond the ones
 that wrapper passes.
 
 Options:
-  --binary PATH                release Navop binary; its DT_NEEDED closure
+  --binary PATH                release Optinel binary; its DT_NEEDED closure
                                decides which desktop client libraries ship
   --target TRIPLE              x86_64-unknown-linux-gnu or aarch64-unknown-linux-gnu
-  --output DIR                 directory to receive navop-gpu-stack-linux-<arch>.tar.gz
+  --output DIR                 directory to receive optinel-gpu-stack-linux-<arch>.tar.gz
   --source-distribution TEXT   recorded in the manifest
   --glibc-baseline VERSION     maximum GLIBC symbol version allowed (default 2.28)
   --help
@@ -265,7 +265,7 @@ main() {
     --glibc-baseline "$glibc_baseline" \
     --source-distribution "$source_distribution"
 
-  local archive="navop-gpu-stack-linux-${asset_label}.tar.gz"
+  local archive="optinel-gpu-stack-linux-${asset_label}.tar.gz"
   say "Archiving $archive"
   tar \
     --sort=name \

@@ -255,8 +255,8 @@ fn quick_command_groups(commands: &[QuickCommand]) -> Vec<QuickCommandGroupChip>
 
 fn quick_command_group_chip_label(filter: &QuickCommandGroupFilter) -> String {
     match filter {
-        QuickCommandGroupFilter::All => "全部".to_string(),
-        QuickCommandGroupFilter::Ungrouped => "未分组".to_string(),
+        QuickCommandGroupFilter::All => "All".to_string(),
+        QuickCommandGroupFilter::Ungrouped => "Ungrouped".to_string(),
         QuickCommandGroupFilter::Group(name) => name.clone(),
     }
 }
@@ -278,16 +278,16 @@ fn quick_command_group_color(color: Option<&str>, fallback: gpui::Hsla) -> gpui:
 
 fn quick_command_group_color_choices() -> Vec<(&'static str, &'static str)> {
     vec![
-        ("", "默认"),
-        ("blue", "蓝"),
-        ("cyan", "青"),
-        ("green", "绿"),
-        ("yellow", "黄"),
-        ("orange", "橙"),
-        ("red", "红"),
-        ("pink", "粉"),
-        ("purple", "紫"),
-        ("gray", "灰"),
+        ("", "Default"),
+        ("blue", "Blue"),
+        ("cyan", "Cyan"),
+        ("green", "Green"),
+        ("yellow", "Yellow"),
+        ("orange", "Orange"),
+        ("red", "Red"),
+        ("pink", "Pink"),
+        ("purple", "Purple"),
+        ("gray", "Gray"),
     ]
 }
 
@@ -328,16 +328,16 @@ impl SelectItem for ColorSelectItem {
 
 fn quick_command_group_color_items() -> Vec<ColorSelectItem> {
     [
-        ("", "默认"),
-        ("blue", "蓝"),
-        ("cyan", "青"),
-        ("green", "绿"),
-        ("yellow", "黄"),
-        ("orange", "橙"),
-        ("red", "红"),
-        ("pink", "粉"),
-        ("purple", "紫"),
-        ("gray", "灰"),
+        ("", "Default"),
+        ("blue", "Blue"),
+        ("cyan", "Cyan"),
+        ("green", "Green"),
+        ("yellow", "Yellow"),
+        ("orange", "Orange"),
+        ("red", "Red"),
+        ("pink", "Pink"),
+        ("purple", "Purple"),
+        ("gray", "Gray"),
     ]
     .into_iter()
     .map(|(value, label)| ColorSelectItem {
@@ -1589,7 +1589,7 @@ impl QuickCommandPanel {
             .as_ref()
             .filter(|group| !group.trim().is_empty())
         {
-            lines.push(format!("分组：{group}"));
+            lines.push(format!("Group: {group}"));
         }
         if let Some(description) = command
             .description
@@ -2148,9 +2148,9 @@ mod tests {
 
         assert_eq!(4, groups.len());
         assert_eq!(QuickCommandGroupFilter::All, groups[0].filter);
-        assert_eq!("全部", quick_command_group_chip_label(&groups[0].filter));
+        assert_eq!("All", quick_command_group_chip_label(&groups[0].filter));
         assert_eq!(QuickCommandGroupFilter::Ungrouped, groups[1].filter);
-        assert_eq!("未分组", quick_command_group_chip_label(&groups[1].filter));
+        assert_eq!("Ungrouped", quick_command_group_chip_label(&groups[1].filter));
         assert_eq!(
             QuickCommandGroupFilter::Group("alpha database".to_string()),
             groups[2].filter

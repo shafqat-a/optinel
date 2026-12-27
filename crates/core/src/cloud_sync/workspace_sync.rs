@@ -121,7 +121,7 @@ impl SyncTypeHandler for WorkspaceSyncType {
     }
 
     fn display_name(&self) -> &'static str {
-        "工作空间"
+        "Workspace"
     }
 
     fn queue_key(&self) -> &'static str {

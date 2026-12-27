@@ -1,6 +1,6 @@
 //! Mermaid fenced-block parsing.
 //!
-//! Rendering is intentionally owned by the Navop host/WASM document-renderer
+//! Rendering is intentionally owned by the Optinel host/WASM document-renderer
 //! service. This module only recognizes and preserves Mermaid Markdown source.
 
 /// Opening fence metadata for a Mermaid fenced code block.

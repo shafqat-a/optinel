@@ -55,7 +55,7 @@ pub fn init(cx: &mut gpui::App) {
     shortcuts::init(cx);
 }
 
-/// 把 Navop 的字体设置同步到内嵌 Markdown 编辑器。
+/// 把 Optinel 的字体设置同步到内嵌 Markdown 编辑器。
 ///
 /// 正文跟通用字体走（与主题字体一致），代码字体单独取「Markdown 代码字体」；
 /// 字体族未安装时由编辑器回退到系统字体，不会影响渲染。

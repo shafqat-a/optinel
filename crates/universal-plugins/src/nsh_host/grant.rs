@@ -40,7 +40,7 @@ pub(crate) fn granted(
         .collect::<Vec<_>>();
     if cfg!(test) {
         // 自检页用一个假宿主函数回报装载结果；只在测试构建里放开，
-        // 生产构建永远不授予 `navop.` 之外的宿主名。
+        // 生产构建永远不授予 `optinel.` 之外的宿主名。
         host.push("spike.mounted".into());
     }
     let mut value = json!({
@@ -153,7 +153,7 @@ fn grants_from_permissions(permissions: &[String], extension_root: &Path) -> Gra
                     tracing::warn!(
                         permission = %permission.raw,
                         path = %path,
-                        "nsh 能力模型不支持 Unix socket，权限丢弃（fail-closed）"
+                        "NSH does not support Unix sockets. Permission denied."
                     );
                     skipped.push(permission.raw.clone());
                     continue;
@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn windows_environment_paths_expand_without_granting_unresolved_paths() {
         let temp = tempfile::TempDir::new().unwrap();
-        let variable = "NAVOP_HOSTS_GRANT_TEST";
+        let variable = "OPTINEL_HOSTS_GRANT_TEST";
         unsafe { std::env::set_var(variable, temp.path()) };
         let permission = format!("fs:read:%{variable}%\\System32\\drivers\\etc\\hosts");
         let (capability, skipped) = granted(&view(&[permission.as_str()], &[]));

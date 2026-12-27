@@ -195,17 +195,17 @@ impl ConnectionType {
     }
 }
 
-/// Navop 自带品牌图标的资源路径。
+/// Optinel 自带品牌图标的资源路径。
 ///
 /// 外部 gpui-component 的 `IconName` 由其资产宏生成,无法在本仓库扩展变体;
 /// TDengine/MQTT 品牌图标以 SVG 形式内嵌于应用(main 的 `AppAssets`),
 /// 通过 `Icon::default().path(...)` 按路径引用。
-pub const NAVOP_TDENGINE_COLOR_ICON: &str = "navop/tdengine-color.svg";
-pub const NAVOP_TDENGINE_LINE_COLOR_ICON: &str = "navop/tdengine-line-color.svg";
-pub const NAVOP_MQTT_COLOR_ICON: &str = "navop/mqtt-color.svg";
-pub const NAVOP_MQTT_LINE_ICON: &str = "navop/mqtt-line.svg";
+pub const OPTINEL_TDENGINE_COLOR_ICON: &str = "optinel/tdengine-color.svg";
+pub const OPTINEL_TDENGINE_LINE_COLOR_ICON: &str = "optinel/tdengine-line-color.svg";
+pub const OPTINEL_MQTT_COLOR_ICON: &str = "optinel/mqtt-color.svg";
+pub const OPTINEL_MQTT_LINE_ICON: &str = "optinel/mqtt-line.svg";
 /// 后台任务入口的任务语义图标（待办清单 + 勾选），内嵌于应用 AssetSource。
-pub const NAVOP_BACKGROUND_TASK_ICON: &str = "navop/background-task.svg";
+pub const OPTINEL_BACKGROUND_TASK_ICON: &str = "optinel/background-task.svg";
 
 /// Database type enumeration
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -324,7 +324,7 @@ impl DatabaseType {
             DatabaseType::Oracle => IconName::OracleColor.color().with_size(Large),
             DatabaseType::ClickHouse => IconName::ClickHouseColor.color().with_size(Large),
             DatabaseType::TDengine => Icon::default()
-                .path(NAVOP_TDENGINE_COLOR_ICON)
+                .path(OPTINEL_TDENGINE_COLOR_ICON)
                 .color()
                 .with_size(Large),
             DatabaseType::External { .. } => IconName::Database.color().with_size(Large),
@@ -340,7 +340,7 @@ impl DatabaseType {
             DatabaseType::Oracle => IconName::OracleLineColor.color().with_size(Large),
             DatabaseType::ClickHouse => IconName::ClickHouseLineColor.color().with_size(Large),
             DatabaseType::TDengine => Icon::default()
-                .path(NAVOP_TDENGINE_LINE_COLOR_ICON)
+                .path(OPTINEL_TDENGINE_LINE_COLOR_ICON)
                 .color()
                 .with_size(Large),
             DatabaseType::External { .. } => IconName::Database.color().with_size(Large),
@@ -506,6 +506,8 @@ pub struct SftpAccount {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SshParams {
+    #[serde(default, skip_serializing_if = "optinel_vpn::Route::is_system")]
+    pub network_route: optinel_vpn::Route,
     pub host: String,
     pub port: u16,
     pub username: String,
@@ -795,6 +797,8 @@ impl RemoteDesktopBackendPreference {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RemoteDesktopParams {
+    #[serde(default, skip_serializing_if = "optinel_vpn::Route::is_system")]
+    pub network_route: optinel_vpn::Route,
     pub protocol: RemoteDesktopProtocol,
     pub host: String,
     pub port: u16,
@@ -1217,6 +1221,11 @@ impl RedisParams {
         }
 
         let ssh_params = ssh_connection.to_ssh_params()?;
+        if !ssh_params.network_route.is_system() {
+            return Err(<serde_json::Error as serde::de::Error>::custom(
+                "A VPN-bound SSH entry cannot be reused as an unbound database tunnel.",
+            ));
+        }
         inherit_tunnel_jump_and_proxy(tunnel, &ssh_params);
         tunnel.host = ssh_params.host;
         tunnel.port = ssh_params.port;
@@ -1318,6 +1327,11 @@ impl MongoDBParams {
         }
 
         let ssh_params = ssh_connection.to_ssh_params()?;
+        if !ssh_params.network_route.is_system() {
+            return Err(<serde_json::Error as serde::de::Error>::custom(
+                "A VPN-bound SSH entry cannot be reused as an unbound database tunnel.",
+            ));
+        }
         inherit_tunnel_jump_and_proxy(tunnel, &ssh_params);
         tunnel.host = ssh_params.host;
         tunnel.port = ssh_params.port;
@@ -1445,6 +1459,11 @@ impl MqttParams {
         }
 
         let ssh_params = ssh_connection.to_ssh_params()?;
+        if !ssh_params.network_route.is_system() {
+            return Err(<serde_json::Error as serde::de::Error>::custom(
+                "A VPN-bound SSH entry cannot be reused as an unbound database tunnel.",
+            ));
+        }
         inherit_tunnel_jump_and_proxy(tunnel, &ssh_params);
         tunnel.host = ssh_params.host;
         tunnel.port = ssh_params.port;
@@ -2228,6 +2247,11 @@ impl DbConnectionConfig {
         }
 
         let ssh_params = ssh_connection.to_ssh_params()?;
+        if !ssh_params.network_route.is_system() {
+            return Err(<serde_json::Error as serde::de::Error>::custom(
+                "A VPN-bound SSH entry cannot be reused as an unbound database tunnel.",
+            ));
+        }
         if self.proxy.is_none() {
             self.proxy = ssh_params.proxy.clone();
         }
@@ -2730,7 +2754,7 @@ impl StoredConnection {
         };
         let Some(extension_params) = extension_params else {
             tracing::warn!(
-                "旧中间件连接 {} 参数解析失败,保留原始数据等待下次迁移",
+                "Could not parse legacy middleware connection {}. Kept the original data for the next migration.",
                 self.name
             );
             return false;
@@ -3132,7 +3156,17 @@ impl StoredConnection {
                     return self.params.clone();
                 };
                 params.sanitize_for_storage();
+                params.network_route = params.network_route.saved();
                 serde_json::to_string(&params).unwrap_or_else(|_| self.params.clone())
+            }
+            ConnectionType::Rdp | ConnectionType::Vnc => {
+                if let Ok(route) = self.network_route()
+                    && route.ticket().is_some()
+                    && let Ok(saved) = self.with_network_route(route.saved())
+                {
+                    return saved.params;
+                }
+                self.params.clone()
             }
             ConnectionType::Ftp => {
                 let Ok(mut params) = serde_json::from_str::<FtpParams>(&self.params) else {
@@ -3279,6 +3313,7 @@ mod tests {
         let mut connection = StoredConnection::new_ssh(
             "prod-bastion".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -3515,6 +3550,7 @@ mod tests {
         );
 
         let ssh = SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -3598,6 +3634,7 @@ mod tests {
         );
 
         let remote = RemoteDesktopParams {
+            network_route: Default::default(),
             protocol: RemoteDesktopProtocol::Rdp,
             host: "winhost".to_string(),
             port: 3389,
@@ -4113,7 +4150,7 @@ fn decrypt_sensitive_string_with_key(value: &mut Value, master_key: &str) -> any
         return Ok(());
     }
     *secret = crypto::decrypt_with_key(secret, master_key)
-        .map_err(|error| anyhow::anyhow!("敏感字段解密失败：{error}"))?;
+        .map_err(|error| anyhow::anyhow!("Decryption failed for a sensitive field: {error}"))?;
     Ok(())
 }
 
@@ -4441,6 +4478,7 @@ mod serial_tests {
     #[test]
     fn stored_connection_remote_desktop_uses_remote_desktop_params_shape() {
         let params = RemoteDesktopParams {
+            network_route: Default::default(),
             protocol: RemoteDesktopProtocol::Rdp,
             host: "10.2.178.12".to_string(),
             port: 3389,
@@ -4572,6 +4610,7 @@ mod serial_tests {
     #[test]
     fn remote_desktop_params_round_trip_preserves_proxy() {
         let params = RemoteDesktopParams {
+            network_route: Default::default(),
             protocol: RemoteDesktopProtocol::Vnc,
             host: "10.0.0.9".to_string(),
             port: 5900,
@@ -4710,6 +4749,7 @@ mod serial_tests {
     #[test]
     fn ssh_params_os_id_round_trips_through_json() {
         let mut params = SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -5043,6 +5083,7 @@ mod serial_tests {
         let mut connection = StoredConnection::new_ssh(
             "example".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -5383,8 +5424,31 @@ mod serial_tests {
         assert!(ConnectionType::all().contains(&ConnectionType::Telnet));
     }
 
+    #[test]
+    fn vpn_policy_is_preserved_but_ephemeral_authority_is_never_saved() {
+        use optinel_vpn::{Route,Uuid};
+        let conn = StoredConnection::new_ssh("test".into(),ssh_params_for_remote_file_tests(),None);
+        assert!(!conn.params.contains("network_route"));
+        assert_eq!(conn.network_route().unwrap(),Route::System);
+        let id = Uuid::new_v4();
+        let ticket = Uuid::new_v4();
+        for required in [None,Some(id)] {
+            let route = Route::Session {required, ticket};
+            let runtime = conn.with_network_route(route).unwrap();
+            assert_eq!(runtime.to_ssh_params().unwrap().network_route, route);
+            let saved = runtime.params_for_storage();
+            assert!(!saved.contains(&ticket.to_string()));
+            assert_eq!(serde_json::from_str::<SshParams>(&saved).unwrap().network_route, route.saved());
+        }
+        let mut params = ssh_params_for_remote_file_tests();
+        params.proxy_command = Some("external command".into());
+        let unsafe_conn = StoredConnection::new_ssh("test".into(),params,None);
+        assert!(unsafe_conn.vpn_target().is_err());
+    }
+
     fn ssh_params_for_remote_file_tests() -> SshParams {
         SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -5655,6 +5719,7 @@ mod serial_tests {
         let ssh = StoredConnection::new_ssh(
             "ssh".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -5871,7 +5936,7 @@ mod serial_tests {
         assert!(!has_encrypted_sensitive_fields(&decrypted));
 
         let error = decrypt_sensitive_params_with_key(&params, "wrong-master").unwrap_err();
-        assert!(error.to_string().contains("解密失败"), "{error}");
+        assert!(error.to_string().contains("Decryption failed"), "{error}");
     }
 
     #[test]

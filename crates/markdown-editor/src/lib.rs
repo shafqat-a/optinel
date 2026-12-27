@@ -1,7 +1,7 @@
-//! Navop's embedded block-based Markdown editor.
+//! Optinel's embedded block-based Markdown editor.
 //!
 //! The editor core is derived from Velotype 0.7.0 at upstream commit
-//! `050943e`, then adapted for Navop's host rendering and WASM language services.
+//! `050943e`, then adapted for Optinel's host rendering and WASM language services.
 
 rust_i18n::i18n!("locales", fallback = "en");
 
@@ -13,8 +13,8 @@ mod fonts;
 mod host_services;
 mod i18n;
 mod icons;
-mod navop_host;
-mod navop_theme;
+mod optinel_host;
+mod optinel_theme;
 mod net;
 mod outline;
 mod text_offsets;
@@ -47,8 +47,8 @@ pub use host_services::{
     CodeHighlightProvider, CodeHighlightRequest, CodeHighlightResult, CodeHighlightService,
     CodeHighlightSpan, CodeHighlightStyle, EditorHostServices, EditorHostTheme,
 };
-pub use navop_host::markdown_editor_host_services;
-pub use navop_theme::MarkdownEditorTheme;
+pub use optinel_host::markdown_editor_host_services;
+pub use optinel_theme::MarkdownEditorTheme;
 pub use outline::{OutlineEntry, outline_entries};
 
 /// The embedded editor type exposed to Notes.
@@ -63,7 +63,7 @@ pub fn init(cx: &mut App) {
     components::init(cx);
 }
 
-/// Synchronises the embedded editor language with Navop's active locale.
+/// Synchronises the embedded editor language with Optinel's active locale.
 pub fn set_locale(locale: &str, _cx: &mut App) -> bool {
     let locale = i18n::normalize_locale(locale);
     let changed = &*rust_i18n::locale() != locale;

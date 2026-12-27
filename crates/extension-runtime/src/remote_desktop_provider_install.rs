@@ -46,7 +46,7 @@ pub async fn install_remote_desktop_provider_from_marketplace_with_registry(
     let entries = manifest.into_entries();
     let entry = find_remote_desktop_provider_entry(&entries, provider_id)
         .cloned()
-        .ok_or_else(|| anyhow::anyhow!("扩展市场未找到远程桌面插件 {provider_id}"))?;
+        .ok_or_else(|| anyhow::anyhow!("Remote desktop plugin {provider_id} was not found in the marketplace"))?;
     install_marketplace_entry_generic(http_client, &entry, registry).await
 }
 
@@ -124,6 +124,7 @@ fn connection_skips_remote_desktop_provider_guard(
             .map(|params| {
                 params.backend_preference == RemoteDesktopBackendPreference::WindowsNative
                     && params.proxy.is_none()
+                    && params.network_route.is_system()
             })
             .unwrap_or(false)
 }
@@ -140,7 +141,7 @@ fn prompt_install_provider_with_completion<T, F>(
     F: FnOnce(&mut T, &mut Window, &mut Context<T>) + 'static,
 {
     if ExtensionRegistry::global().is_none() {
-        notify_error(window, cx, "扩展系统未初始化，无法安装远程桌面插件");
+        notify_error(window, cx, "Cannot install the remote desktop plugin until the extension system is ready");
         return;
     }
     let install_provider_id = provider_id.clone();
@@ -148,13 +149,13 @@ fn prompt_install_provider_with_completion<T, F>(
         window,
         cx,
         (provider_id.clone(), connection_name.clone()),
-        "需要安装远程桌面插件",
+        "Remote desktop plugin required",
         format!(
-            "连接「{}」需要安装「{}」远程桌面插件。",
+            "Connection “{}” requires the “{}” remote desktop plugin.",
             connection_name,
             protocol.label()
         ),
-        &["下载并安装", "取消"],
+        &["Download and install", "Cancel"],
         move |http_client, progress_callback| {
             install_remote_desktop_provider_from_marketplace(
                 http_client,
@@ -163,8 +164,8 @@ fn prompt_install_provider_with_completion<T, F>(
             )
         },
         on_success,
-        format!("已安装 {provider_id} 远程桌面插件"),
-        "安装远程桌面插件失败".to_string(),
+        format!("Installed remote desktop plugin {provider_id}"),
+        "Failed to install the remote desktop plugin".to_string(),
     );
 }
 
@@ -177,7 +178,7 @@ async fn install_remote_desktop_provider_from_marketplace(
     let entries = manifest.into_entries();
     let entry = find_remote_desktop_provider_entry(&entries, &provider_id)
         .cloned()
-        .ok_or_else(|| anyhow::anyhow!("扩展市场未找到远程桌面插件 {provider_id}"))?;
+        .ok_or_else(|| anyhow::anyhow!("Remote desktop plugin {provider_id} was not found in the marketplace"))?;
     let summary = install_marketplace_entry_with_progress(
         http_client,
         &entry,
@@ -329,6 +330,7 @@ mod tests {
         proxy: Option<ProxyConfig>,
     ) -> one_core::storage::RemoteDesktopParams {
         one_core::storage::RemoteDesktopParams {
+            network_route: Default::default(),
             protocol: one_core::storage::RemoteDesktopProtocol::Rdp,
             host: "127.0.0.1".to_string(),
             port: 3389,

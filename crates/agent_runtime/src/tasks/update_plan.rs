@@ -19,22 +19,22 @@ pub const UPDATE_PLAN_TOOL: &str = "update_plan";
 pub fn update_plan_spec() -> ToolSpec {
     ToolSpec::new(
         UPDATE_PLAN_TOOL,
-        "维护一份任务清单(TODO checklist)。仅用于多步任务;简单问题请直接回答,无需调用。\
-         每次传入**完整**的步骤列表及各自状态;最多一个步骤处于 in_progress。每完成一步就再次调用以更新状态。",
+        "Maintain a checklist for multistep tasks only. Answer simple questions directly. \
+         Include every step and its status on each call, with at most one step in_progress. Update the list after each completed step.",
         serde_json::json!({
             "type": "object",
             "properties": {
                 "explanation": {
                     "type": "string",
-                    "description": "(可选)本次更新计划的简短说明"
+                    "description": "Optional summary of this plan update"
                 },
                 "plan": {
                     "type": "array",
-                    "description": "完整、有序的步骤列表",
+                    "description": "Complete, ordered list of steps",
                     "items": {
                         "type": "object",
                         "properties": {
-                            "step": {"type": "string", "description": "步骤内容"},
+                            "step": {"type": "string", "description": "Step description"},
                             "status": {
                                 "type": "string",
                                 "enum": ["pending", "in_progress", "completed"]

@@ -1,6 +1,6 @@
 //! 宿主主题 → nsh 主题（shadcn token）。
 //!
-//! navop 的组件主题就是 gpui-kit 的 `Theme`，token 与 shadcn 一一对应，
+//! optinel 的组件主题就是 gpui-kit 的 `Theme`，token 与 shadcn 一一对应，
 //! 所以这里只做名字映射；页面里写 `bg-card` / `text-muted-foreground` /
 //! `border-border` 就能跟着宿主换肤与明暗切换。
 

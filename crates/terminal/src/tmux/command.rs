@@ -131,7 +131,7 @@ mod tests {
     }
 
     #[test]
-    fn split_window_maps_navop_placements_to_tmux_flags() {
+    fn split_window_maps_optinel_placements_to_tmux_flags() {
         assert_eq!(
             super::split_window_command("%2", super::TmuxSplitPlacement::Left),
             "split-window -h -b -t %2"

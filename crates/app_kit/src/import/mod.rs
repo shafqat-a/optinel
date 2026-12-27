@@ -48,7 +48,7 @@ pub(crate) use self::kinds::supported_connection_types;
 pub fn import_from_full_product(cx: &mut App, source_key: Option<&str>) -> Result<ImportReport> {
     let path = detect_full_product().ok_or_else(|| {
         anyhow!(
-            "未自动找到全量产品的 one-hub.db，请点「选择文件…」手动指定（常规安装位置：~/.config/navop/one-hub.db；便携版在安装目录 data/config/one-hub.db）"
+            "Could not find one-hub.db. Click Choose file… and select ~/.config/optinel/one-hub.db or data/config/one-hub.db in the portable installation folder."
         )
     })?;
     import_from_database(&path, source_key, cx)
@@ -82,7 +82,7 @@ pub fn import_from_source_file(
         return import_from_database(path, source_key, cx);
     }
     let text =
-        std::fs::read_to_string(path).with_context(|| format!("读取「{}」失败", path.display()))?;
+        std::fs::read_to_string(path).with_context(|| format!("Could not read “{}”", path.display()))?;
     import_bundle(&text, password, cx)
 }
 
@@ -136,7 +136,7 @@ fn validate_params(connection: &BundleConnection) -> Result<()> {
     }
     serde_json::from_str::<serde_json::Value>(&connection.params)
         .map(|_| ())
-        .with_context(|| format!("连接「{}」的 params 不是合法 JSON", connection.name))
+        .with_context(|| format!("Connection “{}” has invalid JSON in params", connection.name))
 }
 
 /// 把当前产品的连接与工作区导出成迁移包 JSON。
@@ -147,10 +147,10 @@ fn validate_params(connection: &BundleConnection) -> Result<()> {
 pub fn export_bundle(cx: &App, export_password: &str) -> Result<String> {
     let connections = connection_repository(cx)?
         .list()
-        .map_err(|error| anyhow!("读取连接失败：{error}"))?;
+        .map_err(|error| anyhow!("Could not read connections: {error}"))?;
     let workspaces = workspace_repository(cx)?
         .list()
-        .map_err(|error| anyhow!("读取工作区失败：{error}"))?;
+        .map_err(|error| anyhow!("Could not read workspaces: {error}"))?;
     // 只导出被连接引用到的钥匙串条目：没有引用时连仓库都不碰，避免主密钥
     // 未解锁时无谓地阻断导出；有引用时列表解密失败说明本机凭据不可读，必须
     // 报错而不是静默导出「空密码」。
@@ -164,7 +164,7 @@ pub fn export_bundle(cx: &App, export_password: &str) -> Result<String> {
         let mut seen = HashSet::new();
         for id in &credential_ids {
             let entry = repository.get(*id).map_err(|error| {
-                anyhow!("读取钥匙串凭据失败：{error}，请先在设置中设置并解锁主密钥后再导出")
+                anyhow!("Could not read keychain credentials: {error}. Set and unlock the master key in Settings before exporting.")
             })?;
             let Some(entry) = entry else {
                 continue;
@@ -175,7 +175,7 @@ pub fn export_bundle(cx: &App, export_password: &str) -> Result<String> {
         }
         for cloud_id in &credential_cloud_ids {
             let entry = repository.get_by_cloud_id(cloud_id).map_err(|error| {
-                anyhow!("读取钥匙串凭据失败：{error}，请先在设置中设置并解锁主密钥后再导出")
+                anyhow!("Could not read keychain credentials: {error}. Set and unlock the master key in Settings before exporting.")
             })?;
             let Some(entry) = entry else {
                 continue;
@@ -193,7 +193,7 @@ pub fn export_bundle(cx: &App, export_password: &str) -> Result<String> {
         crate::identity().map(|identity| identity.app_id.to_string()),
         export_password,
     )?;
-    serde_json::to_string_pretty(&bundle).context("序列化迁移包失败")
+    serde_json::to_string_pretty(&bundle).context("Could not serialize the migration package")
 }
 
 /// 生成迁移包（纯函数，便于单测覆盖「不泄漏明文 + 密码可还原」）。
@@ -205,7 +205,7 @@ fn build_bundle(
     export_password: &str,
 ) -> Result<ConnectionBundle> {
     if export_password.is_empty() {
-        bail!("导出密码不能为空");
+        bail!("Enter an export password");
     }
     let workspace_names: HashMap<i64, String> = workspaces
         .iter()
@@ -217,7 +217,7 @@ fn build_bundle(
         // 直接导出会把「空密码」写进迁移包，导入方还以为迁移成功。
         if has_connection_decrypt_failure(connection.connection_type, &connection.params) {
             bail!(
-                "连接「{}」的密码/密钥无法解密，请先在设置中解锁主密钥后再导出",
+                "Could not decrypt the password or key for “{}”. Unlock the master key in Settings before exporting.",
                 connection.name
             );
         }
@@ -227,7 +227,7 @@ fn build_bundle(
             && serde_json::from_str::<serde_json::Value>(&connection.params).is_err()
         {
             bail!(
-                "连接「{}」的配置不是合法 JSON，无法安全脱敏，请修复后再导出",
+                "Cannot safely redact “{}” because its configuration contains invalid JSON. Fix it before exporting.",
                 connection.name
             );
         }
@@ -265,9 +265,9 @@ fn build_bundle(
             .collect(),
         credentials,
     };
-    let payload = serde_json::to_string(&payload).context("序列化连接凭据失败")?;
+    let payload = serde_json::to_string(&payload).context("Could not serialize connection credentials")?;
     let ciphertext = crypto::encrypt_with_passphrase(&payload, export_password)
-        .map_err(|error| anyhow!("加密连接凭据失败：{error}"))?;
+        .map_err(|error| anyhow!("Could not encrypt connection credentials: {error}"))?;
 
     Ok(ConnectionBundle {
         version: BUNDLE_VERSION,
@@ -358,11 +358,11 @@ fn validate_credential_references(
         {
             match cloud_id {
                 Some(cloud_id) => bail!(
-                    "连接「{}」引用了不存在的钥匙串条目（cloud id：{cloud_id}），请先在钥匙串中重新选择凭据后再导出",
+                    "Connection “{}” refers to a missing keychain entry (cloud ID {cloud_id}). Select the credential again before exporting.",
                     connection.name
                 ),
                 None => bail!(
-                    "连接「{}」引用了不存在的钥匙串条目（id：{credential_id}），请先在钥匙串中重新选择凭据后再导出",
+                    "Connection “{}” refers to a missing keychain entry (ID {credential_id}). Select the credential again before exporting.",
                     connection.name
                 ),
             }
@@ -471,7 +471,7 @@ pub fn import_bundle(json: &str, password: Option<&str>, cx: &mut App) -> Result
 /// 夹了多余内容，只说「解析失败」没法让他们判断该看哪里。
 fn parse_bundle(json: &str) -> Result<ConnectionBundle> {
     serde_json::from_str(json)
-        .map_err(|error| anyhow!("迁移包 JSON 解析失败（{error}）：请确认粘贴的是完整的迁移包内容"))
+        .map_err(|error| anyhow!("Could not parse migration JSON ({error}). Make sure you pasted the entire package."))
 }
 
 /// 迁移包是否自带加密凭据（v3 包：没有导出密码就解不开，导入必然被拒）。
@@ -488,7 +488,7 @@ pub fn bundle_requires_password(json: &str) -> bool {
 fn ensure_supported_version(bundle: &ConnectionBundle) -> Result<()> {
     if bundle.version > BUNDLE_VERSION {
         let (found, supported) = (bundle.version, BUNDLE_VERSION);
-        bail!("迁移包版本 {found} 高于当前支持的 {supported}，请升级后再导入");
+        bail!("Package version {found} is newer than the supported version {supported}. Update Optinel before importing.");
     }
     Ok(())
 }
@@ -508,19 +508,20 @@ fn apply_bundle_credentials(
     else {
         return Ok(Vec::new());
     };
-    if format != CREDENTIALS_FORMAT {
-        bail!("不支持的迁移包凭据格式：{format}");
+    // Early Optinel builds wrote a branded v1 tag for the same payload.
+    if !matches!(format.as_str(), CREDENTIALS_FORMAT | "optinel-credentials-v1") {
+        bail!("Unsupported migration credential format: {format}");
     }
     let Some(password) = password.filter(|password| !password.is_empty()) else {
-        bail!("迁移包包含加密的连接凭据，请输入导出时设置的密码后再导入");
+        bail!("This package contains encrypted credentials. Enter the password set during export before importing.");
     };
     let payload = crypto::decrypt_with_passphrase(&ciphertext, password)
-        .map_err(|_| anyhow!("密码错误，或迁移包已损坏，无法解密连接凭据"))?;
+        .map_err(|_| anyhow!("Could not decrypt credentials. The password is incorrect or the migration package is damaged."))?;
     let payload: CredentialsPayload =
-        serde_json::from_str(&payload).context("迁移包的加密凭据内容已损坏")?;
+        serde_json::from_str(&payload).context("The encrypted credentials in this package are damaged")?;
     if payload.version > CREDENTIALS_PAYLOAD_VERSION {
         let (found, supported) = (payload.version, CREDENTIALS_PAYLOAD_VERSION);
-        bail!("迁移包凭据版本 {found} 高于当前支持的 {supported}，请升级后再导入");
+        bail!("Credential version {found} is newer than the supported version {supported}. Update Optinel before importing.");
     }
     // 解密成功后才丢弃密文；失败路径保持原样，方便用户修正密码后重试。
     bundle.encrypted_credentials = None;
@@ -533,12 +534,12 @@ fn apply_bundle_credentials(
     for credential in connections {
         let Some(connection) = bundle.connections.get_mut(credential.index) else {
             bail!(
-                "迁移包的加密凭据引用了不存在的连接（下标 {}）",
+                "Encrypted credentials reference a missing connection at index {}",
                 credential.index
             );
         };
         if std::mem::replace(&mut covered[credential.index], true) {
-            bail!("迁移包的加密凭据重复引用了连接「{}」", connection.name);
+            bail!("Encrypted credentials reference connection “{}” more than once", connection.name);
         }
         connection.params = credential.params;
     }
@@ -546,7 +547,7 @@ fn apply_bundle_credentials(
     // 「密码被清空」的连接，因此直接拒绝。
     if let Some(missing) = covered.iter().position(|covered| !covered) {
         bail!(
-            "迁移包的加密凭据缺少连接「{}」的参数，请重新导出",
+            "Encrypted credentials are missing parameters for “{}”. Export the package again.",
             bundle.connections[missing].name
         );
     }
@@ -585,11 +586,11 @@ fn validate_bundle_credential_references(
         {
             match cloud_id {
                 Some(cloud_id) => bail!(
-                    "连接「{}」引用了迁移包中不存在的钥匙串条目（cloud id：{cloud_id}），请重新导出",
+                    "Connection “{}” refers to a missing keychain entry in the package (cloud ID {cloud_id}). Export the package again.",
                     connection.name
                 ),
                 None => bail!(
-                    "连接「{}」引用了迁移包中不存在的钥匙串条目（id：{credential_id}），请重新导出",
+                    "Connection “{}” refers to a missing keychain entry in the package (ID {credential_id}). Export the package again.",
                     connection.name
                 ),
             }
@@ -622,10 +623,10 @@ fn import_bundle_with_credentials(
     let workspaces_repo = workspace_repository(cx)?;
     let existing_connections = connections_repo
         .list()
-        .map_err(|error| anyhow!("读取已有连接失败：{error}"))?;
+        .map_err(|error| anyhow!("Could not read existing connections: {error}"))?;
     let existing_workspaces = workspaces_repo
         .list()
-        .map_err(|error| anyhow!("读取已有工作区失败：{error}"))?;
+        .map_err(|error| anyhow!("Could not read existing workspaces: {error}"))?;
 
     let existing_names: Vec<String> = existing_connections
         .iter()
@@ -693,7 +694,7 @@ fn create_workspaces(
         let name = workspace.name.clone();
         let id = repo
             .insert(&mut workspace)
-            .map_err(|error| anyhow!("创建工作区「{name}」失败：{error}"))?;
+            .map_err(|error| anyhow!("Could not create workspace “{name}”: {error}"))?;
         workspace_ids.insert(normalize_name(&name), id);
         emit_connection_event_from_app(
             ConnectionDataEvent::WorkspaceCreated { workspace_id: id },
@@ -737,7 +738,7 @@ fn create_connections(
         };
         let name = connection.name.clone();
         repo.insert(&mut connection)
-            .map_err(|error| anyhow!("导入连接「{name}」失败：{error}"))?;
+            .map_err(|error| anyhow!("Could not import connection “{name}”: {error}"))?;
         emit_connection_event_from_app(ConnectionDataEvent::ConnectionCreated { connection }, cx);
     }
     Ok(())
@@ -753,7 +754,7 @@ fn import_credentials(records: &[BundleCredential], cx: &mut App) -> Result<Cred
         return Ok(CredentialMapping::default());
     }
     if records.iter().any(credential_has_secrets) && !crypto::has_master_key() {
-        bail!("导入内容包含钥匙串凭据，请先在设置中设置并解锁主密钥后再导入");
+        bail!("The import includes keychain credentials. Set and unlock your master key in Settings before importing.");
     }
     let repository = credential_repository(cx)?;
     let mut mapping = CredentialMapping::default();
@@ -761,11 +762,11 @@ fn import_credentials(records: &[BundleCredential], cx: &mut App) -> Result<Cred
         if let Some(cloud_id) = record.cloud_id.as_deref() {
             let existing = repository
                 .get_by_cloud_id(cloud_id)
-                .map_err(|error| anyhow!("读取已有钥匙串凭据失败（可能未解锁主密钥）：{error}"))?;
+                .map_err(|error| anyhow!("Could not read existing keychain credentials. The master key may be locked. Details: {error}"))?;
             if let Some(existing) = existing {
                 let target_id = existing
                     .id
-                    .ok_or_else(|| anyhow!("已有钥匙串凭据「{}」缺少本地 id", existing.name))?;
+                    .ok_or_else(|| anyhow!("Existing keychain credential “{}” has no local ID", existing.name))?;
                 mapping.insert(
                     record.id,
                     record.cloud_id.as_deref(),
@@ -795,7 +796,7 @@ fn import_credentials(records: &[BundleCredential], cx: &mut App) -> Result<Cred
         };
         let target_id = repository
             .insert(&mut entry)
-            .with_context(|| format!("导入钥匙串条目「{}」失败", record.name))?;
+            .with_context(|| format!("Could not import keychain entry “{}”", record.name))?;
         emit_connection_event_from_app(
             ConnectionDataEvent::CredentialCreated {
                 credential_id: target_id,
@@ -873,9 +874,9 @@ fn remap_credential_references(params: &str, mapping: &CredentialMapping) -> Res
         return Ok(params.to_string());
     }
     let mut value: serde_json::Value =
-        serde_json::from_str(params).context("连接参数不是合法 JSON，无法重映射钥匙串引用")?;
+        serde_json::from_str(params).context("Cannot remap keychain references because connection parameters contain invalid JSON")?;
     remap_references_in_value(&mut value, mapping);
-    serde_json::to_string(&value).context("序列化连接参数失败")
+    serde_json::to_string(&value).context("Could not serialize connection parameters")
 }
 
 fn remap_references_in_value(value: &mut serde_json::Value, mapping: &CredentialMapping) {
@@ -923,25 +924,25 @@ fn remap_references_in_value(value: &mut serde_json::Value, mapping: &Credential
 fn credential_repository(cx: &App) -> Result<Arc<CredentialRepository>> {
     storage(cx)?
         .get::<CredentialRepository>()
-        .ok_or_else(|| anyhow!("钥匙串仓库未初始化"))
+        .ok_or_else(|| anyhow!("The keychain is not initialized"))
 }
 
 fn connection_repository(cx: &App) -> Result<Arc<ConnectionRepository>> {
     storage(cx)?
         .get::<ConnectionRepository>()
-        .ok_or_else(|| anyhow!("连接仓库未初始化"))
+        .ok_or_else(|| anyhow!("The connection store is not initialized"))
 }
 
 fn workspace_repository(cx: &App) -> Result<Arc<WorkspaceRepository>> {
     storage(cx)?
         .get::<WorkspaceRepository>()
-        .ok_or_else(|| anyhow!("工作区仓库未初始化"))
+        .ok_or_else(|| anyhow!("The workspace store is not initialized"))
 }
 
 fn storage(cx: &App) -> Result<&StorageManager> {
     cx.try_global::<GlobalStorageState>()
         .map(|state| &state.storage)
-        .ok_or_else(|| anyhow!("本地存储尚未初始化"))
+        .ok_or_else(|| anyhow!("Local storage is not initialized"))
 }
 
 #[cfg(test)]

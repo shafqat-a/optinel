@@ -86,14 +86,14 @@ fn register_language_extension_manifests(root: &std::path::Path) {
         Ok(report) => {
             if !report.loaded.is_empty() {
                 tracing::info!(
-                    "已注册 {} 个语言扩展 manifest: {:?}",
+                    "Registered {} language extension manifests: {:?}",
                     report.loaded.len(),
                     report.loaded
                 );
             }
             if !report.failed.is_empty() {
                 tracing::warn!(
-                    "有 {} 个语言扩展 manifest 注册失败: {:?}",
+                    "Failed to register {} language extension manifests: {:?}",
                     report.failed.len(),
                     report.failed
                 );

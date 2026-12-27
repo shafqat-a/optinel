@@ -13,7 +13,7 @@ const LEGACY_SERVER_NAME: &str = "onetcli";
 /// 开发 / 便携运行模式在客户端配置里登记的名字。
 ///
 /// 客户端配置（`~/.claude.json`、`~/.codex/config.toml`、Claude Desktop 配置）
-/// 是全局共享的单份文件：开发版和安装版都写 `navop` 时，后启动的那个会把前者
+/// 是全局共享的单份文件：开发版和安装版都写 `optinel` 时，后启动的那个会把前者
 /// 的登记覆盖成自己的发现文件路径，安装版在用的 MCP 客户端就被劫持到开发实例。
 /// 开发态改用独立名字与独立托管块，两边各自登记、互不覆盖。
 const DEVELOPMENT_SERVER_NAME: &str = "navop-dev";
@@ -21,7 +21,7 @@ const PACKAGE_NAME: &str = "@navop/mcp";
 const NPX_COMMAND: &str = "npx";
 /// npm distribution tag used for the external MCP stdio launcher.
 /// The launcher resolves the current published package at startup.
-pub const NAVOP_MCP_CLIENT_TAG: &str = "latest";
+pub const OPTINEL_MCP_CLIENT_TAG: &str = "latest";
 const CODEX_BEGIN: &str = "# BEGIN NAVOP MCP";
 const CODEX_END: &str = "# END NAVOP MCP";
 const DEV_CODEX_BEGIN: &str = "# BEGIN NAVOP MCP (DEV)";
@@ -105,7 +105,7 @@ impl ClientConfigInstall {
     pub fn from_current_app() -> Self {
         Self::from_npx_command(
             crate::discovery::public_mcp_discovery_path(),
-            NAVOP_MCP_CLIENT_TAG,
+            OPTINEL_MCP_CLIENT_TAG,
         )
     }
 
@@ -274,7 +274,7 @@ fn classify_config_match(matches: bool, text: &str) -> Result<ClientConfigHealth
         return Ok(ClientConfigHealth::UpToDate);
     }
     if text.contains(PACKAGE_NAME)
-        && !text.contains(&format!("{PACKAGE_NAME}@{NAVOP_MCP_CLIENT_TAG}"))
+        && !text.contains(&format!("{PACKAGE_NAME}@{OPTINEL_MCP_CLIENT_TAG}"))
     {
         return Ok(ClientConfigHealth::PackageVersionOutdated);
     }

@@ -78,48 +78,48 @@ impl std::fmt::Display for ApiVersion {
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ApiVersionParseError {
-    #[error("API 版本为空")]
+    #[error("API version is empty")]
     Empty,
-    #[error("API 版本缺少 major")]
+    #[error("Missing major API version")]
     MissingMajor,
-    #[error("API major 不是合法数字: {0}")]
+    #[error("Invalid major API version: {0}")]
     InvalidMajor(String),
-    #[error("API minor 不是合法数字: {0}")]
+    #[error("Invalid minor API version: {0}")]
     InvalidMinor(String),
 }
 
 #[derive(Debug, Error)]
 pub enum CompatibilityError {
-    #[error("manifest schema 版本 {found} 高于宿主支持的最高版本 {max},请升级 Navop")]
+    #[error("Manifest schema version {found} exceeds the supported maximum {max}. Update Optinel.")]
     SchemaVersionTooNew { found: u32, max: u32 },
 
-    #[error("manifest schema 版本 {found} 不合法(必须 >= 1)")]
+    #[error("Invalid manifest schema version {found}. Expected 1 or higher.")]
     SchemaVersionInvalid { found: u32 },
 
-    #[error("engines.onetcli 字段为空,需要声明依赖的 Navop 版本范围")]
+    #[error("Specify the supported Optinel version range in engines.onetcli")]
     EnginesOnetcliMissing,
 
-    #[error("engines.onetcli {required:?} 不是合法 SemVer range: {reason}")]
+    #[error("Invalid engines.onetcli version range {required:?}: {reason}")]
     EnginesOnetcliInvalid { required: String, reason: String },
 
-    #[error("扩展要求 Navop {required:?},当前 Navop 版本 {current},请升级或寻找兼容版本")]
+    #[error("This extension requires Optinel {required:?}. You have {current}. Update Optinel or find a compatible extension.")]
     HostVersionMismatch { required: String, current: String },
 
-    #[error("扩展 api.{api} = {required:?} 不合法: {reason}")]
+    #[error("Invalid extension api.{api} value {required:?}: {reason}")]
     ApiVersionParse {
         api: &'static str,
         required: String,
         reason: String,
     },
 
-    #[error("扩展 api.{api} 需要 {required},宿主提供 {offered},MAJOR 版本不兼容")]
+    #[error("Extension api.{api} requires {required}. The host provides {offered}, which has an incompatible major version.")]
     ApiMajorMismatch {
         api: &'static str,
         required: ApiVersion,
         offered: ApiVersion,
     },
 
-    #[error("扩展 api.{api} 需要 {required},宿主仅提供 {offered}(MINOR 版本低于需求)")]
+    #[error("Extension api.{api} requires {required}. The host provides {offered}, which has an older minor version.")]
     ApiMinorBehind {
         api: &'static str,
         required: ApiVersion,
@@ -318,7 +318,7 @@ mod tests {
     }
 
     #[test]
-    fn compatibility_errors_use_navop_product_name() {
+    fn compatibility_errors_use_optinel_product_name() {
         let schema_error = CompatibilityError::SchemaVersionTooNew { found: 2, max: 1 };
         let mismatch_error = CompatibilityError::HostVersionMismatch {
             required: ">=1.0.0".to_string(),
@@ -326,18 +326,17 @@ mod tests {
         };
 
         for message in [schema_error.to_string(), mismatch_error.to_string()] {
-            assert!(message.contains("Navop"));
-            assert!(!message.contains("升级 onetcli"));
-            assert!(!message.contains("当前 onetcli"));
+            assert!(message.contains("Optinel"));
+            assert!(!message.contains("onetcli"));
         }
     }
 
     #[test]
-    fn missing_engine_error_keeps_field_name_and_uses_navop_brand() {
+    fn missing_engine_error_keeps_field_name_and_uses_optinel_brand() {
         let message = CompatibilityError::EnginesOnetcliMissing.to_string();
 
         assert!(message.contains("engines.onetcli"));
-        assert!(message.contains("Navop"));
+        assert!(message.contains("Optinel"));
     }
 
     #[test]

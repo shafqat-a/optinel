@@ -40,7 +40,7 @@ pub fn atomic_write_private(path: &Path, bytes: &[u8]) -> Result<(), X11Componen
 fn atomic_write_mode(path: &Path, bytes: &[u8], private: bool) -> Result<(), X11ComponentError> {
     let parent = path
         .parent()
-        .ok_or_else(|| X11ComponentError::Install("目标路径缺少父目录".into()))?;
+        .ok_or_else(|| X11ComponentError::Install("The destination path has no parent directory".into()))?;
     std::fs::create_dir_all(parent).map_err(install_error)?;
     let mut random = [0; 8];
     OsRng.fill_bytes(&mut random);
@@ -174,7 +174,7 @@ fn prune_directory(
 pub fn default_config() -> Result<InstallConfig, X11ComponentError> {
     if crate::X11_PUBLIC_KEY_BASE64.is_empty() {
         return Err(X11ComponentError::Config(
-            "X11 组件发布公钥尚未配置，已 fail-closed".into(),
+            "No X11 component release public key is configured. Installation blocked.".into(),
         ));
     }
     Ok(InstallConfig {
@@ -193,7 +193,7 @@ pub fn current_target() -> Result<&'static str, X11ComponentError> {
         ("linux", "x86_64") => Ok("linux-x86_64"),
         ("linux", "aarch64") => Ok("linux-aarch64"),
         ("macos", arch) => Err(X11ComponentError::UnsupportedPlatform(format!(
-            "macOS-{arch}；内置仅支持 Apple Silicon，可改用外置 XQuartz"
+            "macOS-{arch}. The built-in server requires Apple Silicon. Use external XQuartz instead."
         ))),
         (os, arch) => Err(X11ComponentError::UnsupportedPlatform(format!(
             "{os}-{arch}"

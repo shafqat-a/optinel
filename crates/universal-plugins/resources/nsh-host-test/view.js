@@ -77,7 +77,7 @@ function App() {
 		append(__nsh_hv3, __nsh_hv4);
 		const __nsh_hv5 = element("text");
 		prop(__nsh_hv5, "class", "text-sm text-muted-foreground");
-		const __nsh_hv6 = text("navop tab · nsh engine");
+		const __nsh_hv6 = text("optinel tab · nsh engine");
 		append(__nsh_hv5, __nsh_hv6);
 		append(__nsh_hv2, __nsh_hv3);
 		append(__nsh_hv2, __nsh_hv5);
@@ -157,7 +157,7 @@ function App() {
 		append(__nsh_hv15, __nsh_hv25);
 		const __nsh_hv27 = element("text");
 		prop(__nsh_hv27, "class", "text-xs text-muted-foreground");
-		const __nsh_hv28 = text("第一个跑在 navop 窗口里的 nsh 页面：主题、字体、明暗、语言全部来自宿主。");
+		const __nsh_hv28 = text("第一个跑在 optinel 窗口里的 nsh 页面：主题、字体、明暗、语言全部来自宿主。");
 		append(__nsh_hv27, __nsh_hv28);
 		append(__nsh_hv1, __nsh_hv2);
 		append(__nsh_hv1, __nsh_hv7);

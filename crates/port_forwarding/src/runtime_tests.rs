@@ -11,7 +11,8 @@ use crate::{
 fn ssh_connection(id: i64) -> StoredConnection {
     let mut connection = StoredConnection::new_ssh(
         "bastion".to_string(),
-        SshParams { otp: None,
+        SshParams {
+            network_route: Default::default(), otp: None,
             isolate_session: None,
             remote_file: None,
             sftp_default_directory: None,

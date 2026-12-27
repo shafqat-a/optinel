@@ -199,6 +199,14 @@ Connection:
 
 # 连接表单
 ConnectionForm:
+  missing_driver:
+    en: "Install the %{driver} driver in Extensions, then reopen this connection to edit its settings."
+    zh-CN: "请在扩展中安装 %{driver} 驱动，再重新打开此连接以编辑设置。"
+    zh-HK: "請在擴充功能中安裝 %{driver} 驅動，再重新開啟此連線以編輯設定。"
+  offline_driver:
+    en: "You can save these settings now. To test or connect, install the %{driver} driver in Extensions."
+    zh-CN: "现在即可保存设置。要测试或连接，请在扩展中安装 %{driver} 驱动。"
+    zh-HK: "現在即可儲存設定。如需測試或連線，請在擴充功能中安裝 %{driver} 驅動。"
   # 标签组
   environment:
     en: Environment

@@ -1,4 +1,6 @@
-# Navop Agent 工程规则
+# Optinel Agent 工程规则
+
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
 
 本文件只保留自动加载时需要的仓库约定；详细案例按需查阅，不要默认加载整篇参考资料。
 

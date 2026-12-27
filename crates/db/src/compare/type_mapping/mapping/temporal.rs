@@ -27,7 +27,7 @@ pub(super) fn map_date(target_family: DatabaseFamily) -> MappedColumnType {
     match target_family {
         DatabaseFamily::Oracle => MappedColumnType::new("DATE", TypeCompatibility::Widening),
         DatabaseFamily::Sqlite => MappedColumnType::new("TEXT", TypeCompatibility::Lossy)
-            .with_warning("SQLite 使用文本保存日期，目标列不会保留源数据库的日期类型约束"),
+            .with_warning("SQLite stores dates as text. The target column will lose its date constraint."),
         DatabaseFamily::ClickHouse => MappedColumnType::new("Date", TypeCompatibility::Equivalent),
         DatabaseFamily::MySql
         | DatabaseFamily::PostgreSql
@@ -40,18 +40,18 @@ pub(super) fn map_date(target_family: DatabaseFamily) -> MappedColumnType {
 pub(super) fn map_time(spec: TemporalSpec, target: &MappingTarget<'_>) -> MappedColumnType {
     match target.family {
         DatabaseFamily::Oracle => {
-            return target.unsupported("Oracle 没有与独立 TIME 完全对应的通用列类型");
+            return target.unsupported("Oracle has no general equivalent for a standalone TIME column");
         }
         DatabaseFamily::ClickHouse => {
             return MappedColumnType::new("String", TypeCompatibility::Lossy)
-                .with_warning("ClickHouse 使用 String 保存独立时间值，时间类型约束将丢失");
+                .with_warning("ClickHouse stores time as String without a time constraint");
         }
         DatabaseFamily::Sqlite => {
             return MappedColumnType::new("TEXT", TypeCompatibility::Lossy)
-                .with_warning("SQLite 使用文本保存时间，时间类型约束将丢失");
+                .with_warning("SQLite stores time as text without a time constraint");
         }
         DatabaseFamily::SqlServer if spec.with_timezone => {
-            return target.unsupported("SQL Server 没有独立的带时区 TIME 列类型");
+            return target.unsupported("SQL Server has no standalone TIME type with a time zone");
         }
         _ => {}
     }
@@ -59,7 +59,7 @@ pub(super) fn map_time(spec: TemporalSpec, target: &MappingTarget<'_>) -> Mapped
     let precision = mapped_precision(spec.precision, target.family);
     let base = time_base(target.family, spec.with_timezone);
     let semantic_warning = (spec.with_timezone && target.family == DatabaseFamily::MySql)
-        .then_some("MySQL TIME 不保留源字段的时区语义");
+        .then_some("MySQL TIME does not preserve time zone semantics");
     finish_temporal(
         format_temporal_type(base, precision.value),
         precision.warning,
@@ -78,13 +78,13 @@ fn time_base(target_family: DatabaseFamily, with_timezone: bool) -> &'static str
 pub(super) fn map_datetime(spec: TemporalSpec, target: &MappingTarget<'_>) -> MappedColumnType {
     if target.family == DatabaseFamily::Sqlite {
         return MappedColumnType::new("TEXT", TypeCompatibility::Lossy)
-            .with_warning("SQLite 使用文本保存日期时间，日期时间类型约束将丢失");
+            .with_warning("SQLite stores date and time as text without a date and time constraint");
     }
 
     let precision = mapped_precision(spec.precision, target.family);
     let target_type = datetime_type(target.family, spec.with_timezone, precision.value);
     let semantic_warning = (spec.with_timezone && target.family == DatabaseFamily::MySql)
-        .then_some("MySQL DATETIME 不保留源字段的时区语义");
+        .then_some("MySQL DATETIME does not preserve time zone semantics");
     finish_temporal(target_type, precision.warning, semantic_warning)
 }
 
@@ -136,7 +136,7 @@ fn mapped_precision(precision: Option<u32>, target_family: DatabaseFamily) -> Ma
     let target_precision = source_precision.min(maximum);
     let warning = (target_precision != source_precision).then(|| {
         format!(
-            "源字段时间精度 {source_precision} 超过目标数据库上限 {maximum}，已降为 {target_precision}"
+            "Source time precision {source_precision} exceeds the target maximum of {maximum}. Reduced to {target_precision}."
         )
     });
     MappedPrecision {

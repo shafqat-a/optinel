@@ -89,6 +89,14 @@ pub(crate) fn resolve_proxy_options(
     let Some(proxy) = options.proxy.take() else {
         return Ok((options, None, None));
     };
+    if proxy.proxy_type.vpn().is_some() {
+        anyhow::ensure!(
+            options.rdp.gateway.mode == one_core::storage::RdpGatewayMode::Disabled,
+            "A separate RD Gateway cannot be routed through this VPN."
+        );
+        options.rdp.security.authentication_level = 1;
+        options.rdp.security.encryption_enabled = true;
+    }
     let (host, port) = parse_destination(&options.destination)?;
     let tunnel = start_proxy_tunnel(proxy, host, port)?;
     let local_addr = tunnel.local_addr();

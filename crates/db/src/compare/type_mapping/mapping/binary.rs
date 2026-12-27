@@ -43,7 +43,7 @@ pub(super) fn map_binary(
 fn postgres_binary(fixed: bool, length: Option<u32>) -> MappedColumnType {
     if fixed || length.is_some() {
         return MappedColumnType::new("BYTEA", TypeCompatibility::Lossy)
-            .with_warning("PostgreSQL BYTEA 不保留源字段的定长或最大长度约束");
+            .with_warning("PostgreSQL BYTEA does not preserve fixed or maximum length constraints");
     }
     MappedColumnType::new("BYTEA", TypeCompatibility::Equivalent)
 }
@@ -58,9 +58,9 @@ fn mysql_binary(fixed: bool, length: Option<u32>) -> MappedColumnType {
             TypeCompatibility::Equivalent,
         ),
         (true, _) => MappedColumnType::new("LONGBLOB", TypeCompatibility::Lossy)
-            .with_warning("MySQL LONGBLOB 不保留源二进制字段的定长约束"),
+            .with_warning("MySQL LONGBLOB does not preserve fixed binary length"),
         (false, Some(_)) => MappedColumnType::new("LONGBLOB", TypeCompatibility::Widening)
-            .with_warning("源二进制长度超过 VARBINARY 范围，已使用 LONGBLOB"),
+            .with_warning("The source binary length exceeds the VARBINARY limit. Using LONGBLOB."),
         (false, None) => MappedColumnType::new("LONGBLOB", TypeCompatibility::Widening),
     }
 }
@@ -75,7 +75,7 @@ fn sql_server_binary(fixed: bool, length: Option<u32>) -> MappedColumnType {
             TypeCompatibility::Equivalent,
         ),
         (true, _) => MappedColumnType::new("VARBINARY(MAX)", TypeCompatibility::Lossy)
-            .with_warning("SQL Server VARBINARY(MAX) 不保留源二进制字段的定长约束"),
+            .with_warning("SQL Server VARBINARY(MAX) does not preserve fixed binary length"),
         (false, _) => MappedColumnType::new("VARBINARY(MAX)", TypeCompatibility::Widening),
     }
 }
@@ -87,10 +87,10 @@ fn oracle_binary(fixed: bool, length: Option<u32>) -> MappedColumnType {
         }
         (true, Some(length)) if length <= 2_000 => {
             MappedColumnType::new(format!("RAW({length})"), TypeCompatibility::Lossy)
-                .with_warning("Oracle RAW 不保留源二进制字段的定长约束")
+                .with_warning("Oracle RAW does not preserve fixed binary length")
         }
         (true, _) => MappedColumnType::new("BLOB", TypeCompatibility::Lossy)
-            .with_warning("Oracle BLOB 不保留源二进制字段的定长约束"),
+            .with_warning("Oracle BLOB does not preserve fixed binary length"),
         (false, _) => MappedColumnType::new("BLOB", TypeCompatibility::Widening),
     }
 }
@@ -103,7 +103,7 @@ fn affinity_binary(
     if fixed || length.is_some() {
         return MappedColumnType::new(target.target_type, TypeCompatibility::Lossy).with_warning(
             format!(
-                "{} {} 不保留源二进制字段的定长或最大长度约束",
+                "{} {} does not preserve fixed or maximum binary length",
                 target.database_name, target.target_type
             ),
         );
@@ -118,9 +118,9 @@ fn clickhouse_binary(fixed: bool, length: Option<u32>) -> MappedColumnType {
             TypeCompatibility::Equivalent,
         ),
         (true, None) => MappedColumnType::new("String", TypeCompatibility::Lossy)
-            .with_warning("ClickHouse String 不保留源二进制字段的定长约束"),
+            .with_warning("ClickHouse String does not preserve fixed binary length"),
         (false, Some(_)) => MappedColumnType::new("String", TypeCompatibility::Lossy)
-            .with_warning("ClickHouse String 不保留源二进制字段的最大长度约束"),
+            .with_warning("ClickHouse String does not preserve maximum binary length"),
         (false, None) => MappedColumnType::new("String", TypeCompatibility::Equivalent),
     }
 }
@@ -132,10 +132,10 @@ pub(super) fn map_bit_string(
 ) -> MappedColumnType {
     match target.family {
         DatabaseFamily::MySql if varying => {
-            target.unsupported("MySQL BIT 是定长位串，无法无损表示源数据库的变长位串")
+            target.unsupported("MySQL BIT has a fixed length and cannot preserve variable-length bit strings")
         }
         DatabaseFamily::MySql if length.is_some_and(|length| !(1..=64).contains(&length)) => {
-            target.unsupported("MySQL BIT 长度必须在 1 到 64 位之间")
+            target.unsupported("MySQL BIT requires a length of 1 to 64 bits")
         }
         DatabaseFamily::MySql => {
             MappedColumnType::new(format_length("BIT", length), TypeCompatibility::Equivalent)
@@ -143,12 +143,12 @@ pub(super) fn map_bit_string(
         DatabaseFamily::PostgreSql
             if length.is_some_and(|length| !(1..=10_485_760).contains(&length)) =>
         {
-            target.unsupported("PostgreSQL 位串长度必须在 1 到 10485760 位之间")
+            target.unsupported("PostgreSQL bit strings require a length of 1 to 10485760 bits")
         }
         DatabaseFamily::PostgreSql => MappedColumnType::new(
             format_length(if varying { "BIT VARYING" } else { "BIT" }, length),
             TypeCompatibility::Equivalent,
         ),
-        _ => target.unsupported("位串类型在目标数据库中没有明确且无损的通用映射"),
+        _ => target.unsupported("No lossless bit string mapping is available for the target database"),
     }
 }

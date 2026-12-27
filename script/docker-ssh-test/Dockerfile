@@ -1,4 +1,4 @@
-# Navop 端到端测试用 SSH 服务器：密码 + TOTP(PAM google-authenticator) + su/sudo 提权
+# Optinel 端到端测试用 SSH 服务器：密码 + TOTP(PAM google-authenticator) + su/sudo 提权
 FROM ubuntu:24.04
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -29,7 +29,7 @@ RUN printf '%s\n' \
         'PermitRootLogin yes' \
         'AuthenticationMethods keyboard-interactive' \
         'PrintMotd no' \
-        > /etc/ssh/sshd_config.d/99-navop-test.conf \
+        > /etc/ssh/sshd_config.d/99-optinel-test.conf \
     && sed -i 's|^@include common-auth|auth required pam_google_authenticator.so\n@include common-auth|' /etc/pam.d/sshd \
     && grep -n "pam_google_authenticator" /etc/pam.d/sshd
 

@@ -34,4 +34,4 @@ Remote deletion normally bypasses the local trash. Verify the full path, count, 
 
 The built-in code/text editor supports find, replace, soft wrap, reload, and save, with unsaved-close protection. If the remote file changes or disappears while open, compare both versions before reload or intentional overwrite.
 
-External-editor extensions can define a default editor and executable path. A local save may upload automatically, but Navop still checks for remote changes first. Automatic upload is not version control; preserve backups for critical files.
+External-editor extensions can define a default editor and executable path. A local save may upload automatically, but Optinel still checks for remote changes first. Automatic upload is not version control; preserve backups for critical files.

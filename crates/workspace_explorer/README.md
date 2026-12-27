@@ -1,5 +1,7 @@
 # Workspace Explorer
 
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
+
 `workspace_explorer` provides the local workspace experience embedded in a terminal view:
 
 - a lazily expanded file tree;

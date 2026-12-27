@@ -231,7 +231,7 @@ mod tests {
                 call_id: call_id.to_string(),
                 tool_name: "fs.write".into(),
                 items: Vec::new(),
-                input_summary: "navop/.env · 1 行变更".into(),
+                input_summary: "optinel/.env · 1 行变更".into(),
                 input_json: r#"{"path":".env"}"#.into(),
                 question: "需要确认：写入文件".into(),
                 status: status.into(),

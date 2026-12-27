@@ -47,7 +47,7 @@ fn mssql_text_is_true(text: &str) -> bool {
 const MSSQL_OFFSET_FETCH_MIN_COMPATIBILITY_LEVEL: i64 = 110;
 
 /// 回退分页在结果集里追加的行号列，展示前由 [`PaginatedQuery`] 去掉。
-const MSSQL_PAGINATION_ROW_NUMBER_COLUMN: &str = "__navop_pagination_rownum__";
+const MSSQL_PAGINATION_ROW_NUMBER_COLUMN: &str = "__optinel_pagination_rownum__";
 
 fn mssql_offset_fetch_supported(compatibility_level: i64) -> bool {
     compatibility_level >= MSSQL_OFFSET_FETCH_MIN_COMPATIBILITY_LEVEL
@@ -108,7 +108,7 @@ pub(crate) fn mssql_legacy_paginated_query(
     let first_row = offset.saturating_add(1);
     let last_row = offset.saturating_add(limit);
     PaginatedQuery::new(format!(
-        "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY {order_by}) AS [{rownum}] FROM ({base_sql}) AS [navop_pagination_source]) AS [navop_pagination_page] WHERE [{rownum}] BETWEEN {first_row} AND {last_row} ORDER BY [{rownum}]"
+        "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY {order_by}) AS [{rownum}] FROM ({base_sql}) AS [optinel_pagination_source]) AS [optinel_pagination_page] WHERE [{rownum}] BETWEEN {first_row} AND {last_row} ORDER BY [{rownum}]"
     ))
     .with_hidden_result_column(rownum)
 }
@@ -2920,12 +2920,12 @@ impl DatabasePlugin for MsSqlPlugin {
         vec![
             CharsetInfo {
                 name: "Chinese_PRC".into(),
-                description: "简体中文 (GBK)".into(),
+                description: "Simplified Chinese (GBK)".into(),
                 default_collation: "Chinese_PRC_CI_AS".into(),
             },
             CharsetInfo {
                 name: "Chinese_Taiwan".into(),
-                description: "繁体中文 (Big5)".into(),
+                description: "Traditional Chinese (Big5)".into(),
                 default_collation: "Chinese_Taiwan_Stroke_CI_AS".into(),
             },
             CharsetInfo {
@@ -2945,7 +2945,7 @@ impl DatabasePlugin for MsSqlPlugin {
             },
             CharsetInfo {
                 name: "Japanese".into(),
-                description: "日本語 (CP932)".into(),
+                description: "Japanese (CP932)".into(),
                 default_collation: "Japanese_CI_AS".into(),
             },
             CharsetInfo {
@@ -4273,10 +4273,10 @@ mod tests {
 
         let expected = concat!(
             "SELECT * FROM (SELECT *, ROW_NUMBER() OVER (ORDER BY [id] DESC) AS ",
-            "[__navop_pagination_rownum__] FROM (SELECT * FROM [sales].[dbo].[orders] ",
-            "WHERE [status] = 'open') AS [navop_pagination_source]) AS ",
-            "[navop_pagination_page] WHERE [__navop_pagination_rownum__] BETWEEN 51 AND 75 ",
-            "ORDER BY [__navop_pagination_rownum__]",
+            "[__optinel_pagination_rownum__] FROM (SELECT * FROM [sales].[dbo].[orders] ",
+            "WHERE [status] = 'open') AS [optinel_pagination_source]) AS ",
+            "[optinel_pagination_page] WHERE [__optinel_pagination_rownum__] BETWEEN 51 AND 75 ",
+            "ORDER BY [__optinel_pagination_rownum__]",
         );
         assert_eq!(expected, query.sql);
         assert_eq!(false, query.sql.contains("OFFSET"));
@@ -4297,7 +4297,7 @@ mod tests {
             true,
             query
                 .sql
-                .contains("WHERE [__navop_pagination_rownum__] BETWEEN 1 AND 10")
+                .contains("WHERE [__optinel_pagination_rownum__] BETWEEN 1 AND 10")
         );
     }
 

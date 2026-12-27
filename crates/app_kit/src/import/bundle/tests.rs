@@ -25,7 +25,7 @@ fn full_bundle() -> ConnectionBundle {
     ConnectionBundle {
         version: BUNDLE_VERSION,
         exported_at: 1_760_000_000,
-        app_id: Some("navop".to_string()),
+        app_id: Some("optinel".to_string()),
         workspaces: vec![BundleWorkspace {
             id: Some("w1".to_string()),
             parent: None,
@@ -191,18 +191,18 @@ fn summary_lists_every_non_zero_counter() {
     };
     let summary = report.summary();
     for expected in [
-        "新增 2 个连接",
-        "新建 1 个工作区",
-        "1 个重名连接已追加后缀",
-        "跳过 1 个重复连接",
-        "1 个连接类型当前产品不支持",
-        "1 个端口转发暂未导入（连接引用未重映射）",
-        "1 个连接已放入未分组",
-        "1 个连接需要重新输入密码",
+        "Connections added: 2",
+        "Workspaces created: 1",
+        "Duplicate connection names given a suffix: 1",
+        "Duplicate connections skipped: 1",
+        "Unsupported connection types: 1",
+        "Port forwards skipped because connection references were not remapped: 1",
+        "Connections moved to Ungrouped: 1",
+        "Connections requiring a new password: 1",
     ] {
         assert!(summary.contains(expected), "缺少「{expected}」：{summary}");
     }
-    assert_eq!(ImportReport::default().summary(), "新增 0 个连接");
+    assert_eq!(ImportReport::default().summary(), "Connections added: 0");
 }
 
 #[test]
@@ -226,7 +226,7 @@ fn workspace_bundle(workspaces: Vec<BundleWorkspace>) -> ConnectionBundle {
     ConnectionBundle {
         version: BUNDLE_VERSION,
         exported_at: 0,
-        app_id: Some("navop".to_string()),
+        app_id: Some("optinel".to_string()),
         workspaces,
         connections: vec![],
         encrypted_credentials: None,

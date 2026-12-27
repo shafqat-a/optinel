@@ -11,9 +11,9 @@ use crate::event::{EventBridge, WindowsRdpRawEvent, native_event_callback};
 use crate::ffi::{
     CONNECTION_STATE_CONNECTED, CONNECTION_STATE_CONNECTING, CONNECTION_STATE_DISCONNECTED,
     CREATE_STAGE_NONE, NATIVE_BINDINGS, NativeBindings, NativeRdpHost, NativeResult,
-    NavopRdpBounds, NavopRdpCreateOptions, NavopRdpCreateWithParentOptions,
-    NavopRdpEventCallbackOptions, NavopRdpLastError, NavopRdpPresentationState,
-    NavopRdpProbeOptions, NavopRdpProbeResult, NavopRdpSessionDisplaySettings,
+    OptinelRdpBounds, OptinelRdpCreateOptions, OptinelRdpCreateWithParentOptions,
+    OptinelRdpEventCallbackOptions, OptinelRdpLastError, OptinelRdpPresentationState,
+    OptinelRdpProbeOptions, OptinelRdpProbeResult, OptinelRdpSessionDisplaySettings,
     REQUEST_CLOSE_CAN_PROCEED, REQUEST_CLOSE_WAIT_FOR_EVENTS, RESULT_OK,
 };
 use crate::lifecycle::WindowsRdpHostLifecycle;
@@ -224,7 +224,7 @@ impl WindowsRdpHost {
             return Err(WindowsRdpHostError::InvalidArgument);
         }
 
-        let bounds = NavopRdpBounds::new(x, y, width, height);
+        let bounds = OptinelRdpBounds::new(x, y, width, height);
         // SAFETY:
         // - WindowsRdpHost is !Send + !Sync and owner-thread serialized.
         // - bounds is a current-layout stack value live for the synchronous call.
@@ -248,7 +248,7 @@ impl WindowsRdpHost {
             return Err(WindowsRdpHostError::InvalidArgument);
         }
 
-        let native_settings = NavopRdpSessionDisplaySettings::current(
+        let native_settings = OptinelRdpSessionDisplaySettings::current(
             settings.desktop_width(),
             settings.desktop_height(),
             settings.physical_width(),
@@ -297,7 +297,7 @@ impl WindowsRdpHost {
             return Err(WindowsRdpHostError::InvalidArgument);
         }
 
-        let mut native_state = NavopRdpPresentationState::current();
+        let mut native_state = OptinelRdpPresentationState::current();
         // SAFETY:
         // - WindowsRdpHost is !Send + !Sync and owner-thread serialized.
         // - native_state is live for the synchronous call and initialized before.
@@ -390,8 +390,8 @@ impl WindowsRdpHost {
     fn probe_with(
         bindings: NativeBindings,
     ) -> Result<WindowsRdpHostCapabilities, WindowsRdpHostError> {
-        let options = NavopRdpProbeOptions::current();
-        let mut result = NavopRdpProbeResult::current();
+        let options = OptinelRdpProbeOptions::current();
+        let mut result = OptinelRdpProbeResult::current();
         // SAFETY: options and result are current-layout stack values that stay
         // live for the entire synchronous call. The probe contract only reads
         // options, writes within result's caller-provided size, and retains
@@ -409,7 +409,7 @@ impl WindowsRdpHost {
         options: WindowsRdpHostOptions,
         bindings: NativeBindings,
     ) -> Result<Self, WindowsRdpHostError> {
-        let native_options = NavopRdpCreateOptions::current(options.generation());
+        let native_options = OptinelRdpCreateOptions::current(options.generation());
         let mut raw = ptr::null_mut();
         // SAFETY: native_options and raw's out-pointer remain valid for the
         // synchronous call and this owner-thread facade is the only caller that
@@ -429,9 +429,9 @@ impl WindowsRdpHost {
             return Err(WindowsRdpHostError::InvalidArgument);
         }
         let native_options =
-            NavopRdpCreateWithParentOptions::current(options.generation(), parent.as_raw());
+            OptinelRdpCreateWithParentOptions::current(options.generation(), parent.as_raw());
         let mut raw = ptr::null_mut();
-        let mut diagnostic = NavopRdpLastError::current();
+        let mut diagnostic = OptinelRdpLastError::current();
         // SAFETY: native_options and raw's out-pointer remain valid for the
         // synchronous call. diagnostic is a current-layout writable out value.
         // The caller's safety contract keeps the borrowed parent window alive
@@ -452,7 +452,7 @@ impl WindowsRdpHost {
         }
 
         let event_bridge = Box::new(EventBridge::new(options.generation()));
-        let callback_options = NavopRdpEventCallbackOptions::current(options.generation());
+        let callback_options = OptinelRdpEventCallbackOptions::current(options.generation());
         let callback_context = event_bridge.as_ref() as *const EventBridge as *mut c_void;
         // SAFETY: EventBridge has a stable Box allocation and remains alive
         // while native retains callback_context. Registration is owner-thread
@@ -506,7 +506,7 @@ impl WindowsRdpHost {
 
 fn check_native_diagnostic(
     result: NativeResult,
-    diagnostic: &NavopRdpLastError,
+    diagnostic: &OptinelRdpLastError,
 ) -> Result<(), WindowsRdpHostError> {
     if result == RESULT_OK {
         return Ok(());
@@ -551,7 +551,7 @@ fn check_host_result(
         return check_native_result(result);
     }
 
-    let mut diagnostic = NavopRdpLastError::current();
+    let mut diagnostic = OptinelRdpLastError::current();
     // SAFETY: raw is the caller-owned live native handle on failure paths that
     // retain ownership. diagnostic is a current-layout writable out value.
     let read_result = unsafe { (bindings.get_last_error)(raw, &mut diagnostic) };
@@ -634,8 +634,8 @@ mod tests {
 
     use super::*;
     use crate::ffi::{
-        NativeEventCallback, NavopRdpConnectionOptions, NavopRdpCredentialBundle, NavopRdpEvent,
-        NavopRdpPresentationState, ProbeFn, RESULT_ALLOCATION_FAILED, RESULT_CALLBACK_IN_FLIGHT,
+        NativeEventCallback, OptinelRdpConnectionOptions, OptinelRdpCredentialBundle, OptinelRdpEvent,
+        OptinelRdpPresentationState, ProbeFn, RESULT_ALLOCATION_FAILED, RESULT_CALLBACK_IN_FLIGHT,
         RESULT_INTERNAL_ERROR, RESULT_INVALID_ARGUMENT, RESULT_INVALID_STATE,
     };
     use crate::options::WindowsRdpColorDepth;
@@ -659,7 +659,7 @@ mod tests {
         unregister_failures_remaining: usize,
         destroy_failures_remaining: usize,
         nonclearing_destroy_calls_remaining: usize,
-        last_diagnostic: Option<NavopRdpLastError>,
+        last_diagnostic: Option<OptinelRdpLastError>,
         last_error_read_result: NativeResult,
         unregister_calls: usize,
         destroy_calls: usize,
@@ -681,10 +681,10 @@ mod tests {
         captured_bounds: Vec<(i32, i32, i32, i32)>,
         bounds_results: std::collections::VecDeque<NativeResult>,
         display_settings_calls: usize,
-        captured_display_settings: Vec<NavopRdpSessionDisplaySettings>,
+        captured_display_settings: Vec<OptinelRdpSessionDisplaySettings>,
         display_settings_results: std::collections::VecDeque<NativeResult>,
         presentation_state_calls: usize,
-        presentation_states: std::collections::VecDeque<NavopRdpPresentationState>,
+        presentation_states: std::collections::VecDeque<OptinelRdpPresentationState>,
         presentation_state_results: std::collections::VecDeque<NativeResult>,
         visible_calls: usize,
         captured_visibility: Vec<bool>,
@@ -762,7 +762,7 @@ mod tests {
         });
     }
 
-    fn set_fake_diagnostic(diagnostic: NavopRdpLastError) {
+    fn set_fake_diagnostic(diagnostic: OptinelRdpLastError) {
         FAKE_NATIVE_STATE.with(|state| {
             state.borrow_mut().last_diagnostic = Some(diagnostic);
         });
@@ -784,7 +784,7 @@ mod tests {
     }
 
     fn emit_callback(callback: NativeEventCallback, context: *mut c_void, mut event: FakeEvent) {
-        let native_event = NavopRdpEvent::current(
+        let native_event = OptinelRdpEvent::current(
             event.generation,
             event.kind,
             event.code,
@@ -885,7 +885,7 @@ mod tests {
         FAKE_NATIVE_STATE.with(|state| state.borrow().display_settings_calls)
     }
 
-    fn captured_display_settings() -> Vec<NavopRdpSessionDisplaySettings> {
+    fn captured_display_settings() -> Vec<OptinelRdpSessionDisplaySettings> {
         FAKE_NATIVE_STATE.with(|state| state.borrow().captured_display_settings.clone())
     }
 
@@ -924,21 +924,21 @@ mod tests {
     }
 
     unsafe fn fake_probe(
-        _options: *const NavopRdpProbeOptions,
-        out_result: *mut NavopRdpProbeResult,
+        _options: *const OptinelRdpProbeOptions,
+        out_result: *mut OptinelRdpProbeResult,
     ) -> NativeResult {
         if out_result.is_null() {
             return RESULT_INVALID_ARGUMENT;
         }
         unsafe {
-            *out_result = NavopRdpProbeResult::current();
+            *out_result = OptinelRdpProbeResult::current();
             (*out_result).available = 1;
         }
         RESULT_OK
     }
 
     unsafe fn fake_create(
-        _options: *const NavopRdpCreateOptions,
+        _options: *const OptinelRdpCreateOptions,
         out_host: *mut *mut NativeRdpHost,
     ) -> NativeResult {
         if out_host.is_null() {
@@ -951,15 +951,15 @@ mod tests {
     }
 
     unsafe fn fake_create_with_parent(
-        options: *const NavopRdpCreateWithParentOptions,
+        options: *const OptinelRdpCreateWithParentOptions,
         out_host: *mut *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult {
         if options.is_null() || out_host.is_null() || out_error.is_null() {
             return RESULT_INVALID_ARGUMENT;
         }
         unsafe {
-            *out_error = NavopRdpLastError::current();
+            *out_error = OptinelRdpLastError::current();
         }
         let options = unsafe { &*options };
         let generation =
@@ -976,24 +976,24 @@ mod tests {
     }
 
     unsafe fn fake_null_create_with_parent(
-        _options: *const NavopRdpCreateWithParentOptions,
+        _options: *const OptinelRdpCreateWithParentOptions,
         out_host: *mut *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult {
         if out_host.is_null() || out_error.is_null() {
             return RESULT_INVALID_ARGUMENT;
         }
         unsafe {
             *out_host = ptr::null_mut();
-            *out_error = NavopRdpLastError::current();
+            *out_error = OptinelRdpLastError::current();
         }
         RESULT_OK
     }
 
     unsafe fn fake_failed_create_with_parent(
-        _options: *const NavopRdpCreateWithParentOptions,
+        _options: *const OptinelRdpCreateWithParentOptions,
         out_host: *mut *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult {
         if !out_host.is_null() {
             unsafe {
@@ -1002,9 +1002,9 @@ mod tests {
         }
         if !out_error.is_null() {
             unsafe {
-                *out_error = NavopRdpLastError {
+                *out_error = OptinelRdpLastError {
                     result: RESULT_ALLOCATION_FAILED,
-                    ..NavopRdpLastError::current()
+                    ..OptinelRdpLastError::current()
                 };
             }
         }
@@ -1012,9 +1012,9 @@ mod tests {
     }
 
     unsafe fn fake_hresult_failed_create_with_parent(
-        _options: *const NavopRdpCreateWithParentOptions,
+        _options: *const OptinelRdpCreateWithParentOptions,
         out_host: *mut *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult {
         if !out_host.is_null() {
             unsafe {
@@ -1023,11 +1023,11 @@ mod tests {
         }
         if !out_error.is_null() {
             unsafe {
-                *out_error = NavopRdpLastError {
+                *out_error = OptinelRdpLastError {
                     result: RESULT_ALLOCATION_FAILED,
                     hresult: i32::MIN,
                     has_hresult: 1,
-                    ..NavopRdpLastError::current()
+                    ..OptinelRdpLastError::current()
                 };
             }
         }
@@ -1036,7 +1036,7 @@ mod tests {
 
     unsafe fn fake_get_last_error(
         host: *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult {
         if host.is_null() || out_error.is_null() {
             return RESULT_INVALID_ARGUMENT;
@@ -1056,21 +1056,21 @@ mod tests {
     }
 
     unsafe fn fake_wrong_abi_probe(
-        _options: *const NavopRdpProbeOptions,
-        out_result: *mut NavopRdpProbeResult,
+        _options: *const OptinelRdpProbeOptions,
+        out_result: *mut OptinelRdpProbeResult,
     ) -> NativeResult {
         if out_result.is_null() {
             return RESULT_INVALID_ARGUMENT;
         }
         unsafe {
-            *out_result = NavopRdpProbeResult::current();
+            *out_result = OptinelRdpProbeResult::current();
             (*out_result).abi_version += 1;
         }
         RESULT_OK
     }
 
     unsafe fn fake_null_create(
-        _options: *const NavopRdpCreateOptions,
+        _options: *const OptinelRdpCreateOptions,
         out_host: *mut *mut NativeRdpHost,
     ) -> NativeResult {
         if out_host.is_null() {
@@ -1083,7 +1083,7 @@ mod tests {
     }
 
     unsafe fn fake_failed_create(
-        _options: *const NavopRdpCreateOptions,
+        _options: *const OptinelRdpCreateOptions,
         out_host: *mut *mut NativeRdpHost,
     ) -> NativeResult {
         if !out_host.is_null() {
@@ -1096,7 +1096,7 @@ mod tests {
 
     unsafe fn fake_register_event_callback(
         host: *mut NativeRdpHost,
-        options: *const NavopRdpEventCallbackOptions,
+        options: *const OptinelRdpEventCallbackOptions,
         callback: Option<NativeEventCallback>,
         callback_context: *mut c_void,
     ) -> NativeResult {
@@ -1126,7 +1126,7 @@ mod tests {
 
     unsafe fn fake_failed_register_event_callback(
         _host: *mut NativeRdpHost,
-        _options: *const NavopRdpEventCallbackOptions,
+        _options: *const OptinelRdpEventCallbackOptions,
         _callback: Option<NativeEventCallback>,
         _callback_context: *mut c_void,
     ) -> NativeResult {
@@ -1136,7 +1136,7 @@ mod tests {
 
     unsafe fn fake_invalid_register_event_callback(
         _host: *mut NativeRdpHost,
-        _options: *const NavopRdpEventCallbackOptions,
+        _options: *const OptinelRdpEventCallbackOptions,
         _callback: Option<NativeEventCallback>,
         _callback_context: *mut c_void,
     ) -> NativeResult {
@@ -1231,7 +1231,7 @@ mod tests {
 
     unsafe fn fake_apply_credentials(
         host: *mut NativeRdpHost,
-        credentials: *const NavopRdpCredentialBundle,
+        credentials: *const OptinelRdpCredentialBundle,
     ) -> NativeResult {
         if host.is_null() || credentials.is_null() {
             return RESULT_INVALID_ARGUMENT;
@@ -1310,7 +1310,7 @@ mod tests {
 
     unsafe fn fake_connect(
         host: *mut NativeRdpHost,
-        options: *const NavopRdpConnectionOptions,
+        options: *const OptinelRdpConnectionOptions,
     ) -> NativeResult {
         if host.is_null() || options.is_null() {
             return RESULT_INVALID_ARGUMENT;
@@ -1409,7 +1409,7 @@ mod tests {
 
     unsafe fn fake_set_bounds(
         host: *mut NativeRdpHost,
-        bounds: *const crate::ffi::NavopRdpBounds,
+        bounds: *const crate::ffi::OptinelRdpBounds,
     ) -> NativeResult {
         if host.is_null() || bounds.is_null() {
             return RESULT_INVALID_ARGUMENT;
@@ -1428,7 +1428,7 @@ mod tests {
 
     unsafe fn fake_update_session_display_settings(
         host: *mut NativeRdpHost,
-        settings: *const NavopRdpSessionDisplaySettings,
+        settings: *const OptinelRdpSessionDisplaySettings,
     ) -> NativeResult {
         if host.is_null() || settings.is_null() {
             return RESULT_INVALID_ARGUMENT;
@@ -1459,7 +1459,7 @@ mod tests {
 
     unsafe fn fake_get_presentation_state(
         host: *mut NativeRdpHost,
-        out_state: *mut NavopRdpPresentationState,
+        out_state: *mut OptinelRdpPresentationState,
     ) -> NativeResult {
         if host.is_null() || out_state.is_null() {
             return RESULT_INVALID_ARGUMENT;
@@ -1628,11 +1628,11 @@ mod tests {
     fn host_operation_hresult_is_preserved_without_changing_lifecycle() {
         reset_fake_state();
         set_fake_last_error_read_result(RESULT_OK);
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             result: RESULT_INVALID_STATE,
             hresult: i32::MIN,
             has_hresult: 1,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         FAKE_NATIVE_STATE.with(|state| {
             state
@@ -1658,14 +1658,14 @@ mod tests {
     fn host_operation_native_diagnostic_is_preserved_without_changing_lifecycle() {
         reset_fake_state();
         set_fake_last_error_read_result(RESULT_OK);
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             result: RESULT_INVALID_STATE,
             hresult: i32::MIN,
             has_hresult: 1,
             stage: crate::ffi::CREATE_STAGE_CREATE_WINDOW,
             win32_code: 1407,
             has_win32_code: 1,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         FAKE_NATIVE_STATE.with(|state| {
             state
@@ -1693,12 +1693,12 @@ mod tests {
     fn host_operation_connect_stage_is_preserved_without_changing_lifecycle() {
         reset_fake_state();
         set_fake_last_error_read_result(RESULT_OK);
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             result: RESULT_INTERNAL_ERROR,
             hresult: 0x8000_4005_u32 as i32,
             has_hresult: 1,
             stage: crate::ffi::STAGE_CONNECT_DISPLAY_DESKTOP_SCALE_FACTOR,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         FAKE_NATIVE_STATE.with(|state| {
             state
@@ -1738,45 +1738,45 @@ mod tests {
             WindowsRdpHost::create_with(WindowsRdpHostOptions::default(), bindings(fake_create))
                 .expect("fake create should succeed");
 
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             struct_size: 23,
             result: RESULT_INVALID_STATE,
             hresult: 7,
             has_hresult: 1,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         assert_eq!(
             host.connect(&connection_options()),
             Err(WindowsRdpHostError::InvalidState)
         );
 
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             result: RESULT_INTERNAL_ERROR,
             hresult: 8,
             has_hresult: 1,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         assert_eq!(
             host.connect(&connection_options()),
             Err(WindowsRdpHostError::InvalidState)
         );
 
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             result: RESULT_INVALID_STATE,
             hresult: 9,
             has_hresult: 0,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         assert_eq!(
             host.connect(&connection_options()),
             Err(WindowsRdpHostError::InvalidState)
         );
 
-        set_fake_diagnostic(NavopRdpLastError {
+        set_fake_diagnostic(OptinelRdpLastError {
             result: RESULT_INVALID_STATE,
             stage: crate::ffi::CREATE_STAGE_CREATE_WINDOW,
             has_win32_code: 2,
-            ..NavopRdpLastError::current()
+            ..OptinelRdpLastError::current()
         });
         assert_eq!(
             host.connect(&connection_options()),
@@ -2257,7 +2257,7 @@ mod tests {
         assert_eq!(captured.len(), 1);
         assert_eq!(
             captured[0],
-            NavopRdpSessionDisplaySettings::current(1600, 900, 1600, 900, 0, 150, 100)
+            OptinelRdpSessionDisplaySettings::current(1600, 900, 1600, 900, 0, 150, 100)
         );
         assert_eq!(host.lifecycle(), WindowsRdpHostLifecycle::Open);
     }
@@ -2288,7 +2288,7 @@ mod tests {
     #[test]
     fn presentation_state_queries_the_native_child_without_changing_lifecycle() {
         reset_fake_state();
-        let mut expected = NavopRdpPresentationState::current();
+        let mut expected = OptinelRdpPresentationState::current();
         expected.control_hwnd_valid = 1;
         expected.control_is_host_descendant = 1;
         expected.control_rect_nonzero = 1;
@@ -2734,7 +2734,7 @@ mod tests {
                 state.last_context,
             )
         });
-        let event = NavopRdpEvent::current(42, 5, 50, 1);
+        let event = OptinelRdpEvent::current(42, 5, 50, 1);
 
         unsafe {
             callback(context, &event, ptr::null());

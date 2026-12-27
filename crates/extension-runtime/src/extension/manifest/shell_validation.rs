@@ -7,8 +7,8 @@ use super::parser::validate_extension_path_containment;
 use super::{Manifest, ShellAppContrib, ShellHostModule};
 
 const SHELL_EXEC_PERMISSION: &str = "shell:exec";
-const RESERVED_BACKEND_ALIASES: &[&str] = &["host", "navop", "default"];
-/// navop 内置的 nsh 运行时版本（`nsh-platform-gpui` 的 minor）。
+const RESERVED_BACKEND_ALIASES: &[&str] = &["host", "optinel", "navop", "default"];
+/// optinel 内置的 nsh 运行时版本（`nsh-platform-gpui` 的 minor）。
 const NSH_VERSION: &str = "0.3.0";
 
 pub(crate) fn validate_shell_app(manifest: &Manifest) -> Result<(), ShellAppValidationError> {
@@ -186,7 +186,7 @@ fn validate_modules(
             return Err(error(
                 app_field("modules"),
                 format!(
-                    "模块 `dev` 只对宿主内置扩展开放（当前白名单：{}）；第三方扩展请从 modules 里去掉它",
+                    "The dev module is restricted to built-in extensions (allowlist: {}). Remove it from third-party modules.",
                     BUILTIN_DEV_EXTENSION_IDS.join("、")
                 ),
             ));
@@ -226,15 +226,15 @@ const BUILTIN_DEV_EXTENSION_IDS: &[&str] = &["com.navop.devtools"];
 fn removed_module_reason(module: ShellHostModule) -> Option<String> {
     match module {
         ShellHostModule::Context => Some(
-            "模块 `context` 在 ABI v2 已删除：页面上下文改从 host.params 读；请从 modules 里去掉它"
+            "ABI v2 removed the context module. Read page context from host.params and remove context from modules."
                 .to_string(),
         ),
         ShellHostModule::I18n => Some(
-            "模块 `i18n` 在 ABI v2 已删除：界面语言由 nsh 原生提供；请从 modules 里去掉它"
+            "ABI v2 removed the i18n module. NSH now provides localization. Remove i18n from modules."
                 .to_string(),
         ),
         ShellHostModule::Theme => Some(
-            "模块 `theme` 在 ABI v2 已删除：组件主题由 nsh 原生提供；请从 modules 里去掉它"
+            "ABI v2 removed the theme module. NSH now provides themes. Remove theme from modules."
                 .to_string(),
         ),
         _ => None,
@@ -344,6 +344,14 @@ mod tests {
     }
 
     #[test]
+    fn previous_and_current_host_aliases_are_reserved() {
+        for alias in ["navop", "optinel"] {
+            let app = manifest("com.example.app", json!(["resource"]), json!({(alias): "provider"}));
+            assert!(validate_error(&app).reason.contains("reserved backend alias"));
+        }
+    }
+
+    #[test]
     fn v2_modules_pass_install_validation() {
         let manifest = manifest(
             "com.example.tools",
@@ -359,16 +367,21 @@ mod tests {
     fn legacy_modules_are_rejected_with_a_fix_hint() {
         for (module, hint) in [
             ("context", "host.params"),
-            ("i18n", "nsh 原生"),
-            ("theme", "nsh 原生"),
+            ("i18n", "NSH now provides localization"),
+            ("theme", "NSH now provides themes"),
         ] {
             let manifest = manifest("com.example.tools", json!([module]), json!({}));
             let error = validate_error(&manifest);
             assert_eq!("/contributes/shellApp/modules", error.field);
             assert!(error.reason.contains(module), "{}", error.reason);
-            assert!(error.reason.contains("ABI v2 已删除"), "{}", error.reason);
+            assert!(error.reason.contains("ABI v2 removed"), "{}", error.reason);
             assert!(error.reason.contains(hint), "{}", error.reason);
-            assert!(error.reason.contains("去掉"), "{}", error.reason);
+            let instruction = format!("remove {module} from modules.");
+            assert!(
+                error.reason.to_ascii_lowercase().contains(&instruction),
+                "{}",
+                error.reason
+            );
         }
     }
 
@@ -381,13 +394,13 @@ mod tests {
         let third_party = manifest("com.example.tools", json!(["dev"]), json!({}));
         let error = validate_error(&third_party);
         assert_eq!("/contributes/shellApp/modules", error.field);
-        assert!(error.reason.contains("内置扩展"), "{}", error.reason);
+        assert!(error.reason.contains("built-in extensions"), "{}", error.reason);
         assert!(
             error.reason.contains("com.navop.devtools"),
             "{}",
             error.reason
         );
-        assert!(error.reason.contains("去掉"), "{}", error.reason);
+        assert!(error.reason.contains("Remove"), "{}", error.reason);
     }
 
     #[test]

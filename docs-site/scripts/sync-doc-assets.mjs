@@ -32,4 +32,9 @@ for (const screenshot of screenshots) {
   copyFileSync(join(repositoryRoot, screenshot), join(outputDir, screenshot));
 }
 
-console.log(`Synced ${screenshots.length} documentation screenshots.`);
+const optinelScreenshots = ["optinel-home.png", "optinel-multi.png", "optinel-drop.png", "optinel-about.png"];
+for (const screenshot of optinelScreenshots) {
+  copyFileSync(join(repositoryRoot, "docs", "apple-ui", screenshot), join(outputDir, screenshot));
+}
+
+console.log('Synced', screenshots.length + optinelScreenshots.length, 'documentation screenshots.');

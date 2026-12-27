@@ -203,7 +203,7 @@ fn distribution_argument_accepts_both_flags_and_ignores_other_arguments() {
         Some("Debian"),
         wsl_distribution_for_config(&wsl_config(&[
             "--cd",
-            "/home/navop",
+            "/home/optinel",
             "--distribution",
             "Debian"
         ]))
@@ -262,8 +262,8 @@ fn wsl_unc_path_maps_absolute_linux_paths_into_the_share() {
         wsl_unc_path("Ubuntu-24.04", "/")
     );
     assert_eq!(
-        Some(PathBuf::from(r"\\wsl$\Ubuntu-24.04\home\navop")),
-        wsl_unc_path("Ubuntu-24.04", "/home/navop")
+        Some(PathBuf::from(r"\\wsl$\Ubuntu-24.04\home\optinel")),
+        wsl_unc_path("Ubuntu-24.04", "/home/optinel")
     );
     // 重复与结尾分隔符不影响结果
     assert_eq!(
@@ -279,11 +279,11 @@ fn wsl_unc_path_maps_absolute_linux_paths_into_the_share() {
     for invalid in [
         "",
         "etc",
-        "home/navop",
+        "home/optinel",
         "/home/../etc",
         "/home/..",
         "/..",
-        "/home/navop/../../etc",
+        "/home/optinel/../../etc",
     ] {
         assert_eq!(
             None,
@@ -298,7 +298,7 @@ fn wsl_unc_path_maps_absolute_linux_paths_into_the_share() {
 fn wsl_distribution_from_root_recognizes_windows_shares() {
     for root in [
         r"\\wsl$\Ubuntu-24.04",
-        r"\\wsl$\Ubuntu-24.04\home\navop",
+        r"\\wsl$\Ubuntu-24.04\home\optinel",
         r"\\wsl.localhost\Ubuntu-24.04",
         // canonicalize() 的 verbatim 形式
         r"\\?\UNC\wsl$\Ubuntu-24.04\etc",
@@ -315,7 +315,7 @@ fn wsl_distribution_from_root_recognizes_windows_shares() {
 #[test]
 fn wsl_distribution_from_root_ignores_other_roots() {
     for root in [
-        r"C:\Users\navop",
+        r"C:\Users\optinel",
         r"D:\work",
         r"\\server\share",
         r"\\wsl$",

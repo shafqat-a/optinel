@@ -7,13 +7,13 @@ use super::extract::extract_archive;
 use super::util::UpdateInstallAction;
 
 #[cfg(target_os = "macos")]
-const CURRENT_APP_BUNDLE_NAME: &str = "Navop.app";
+const CURRENT_APP_BUNDLE_NAME: &str = "Optinel.app";
 #[cfg(target_os = "macos")]
 const LEGACY_APP_BUNDLE_NAME: &str = "OnetCli.app";
 
-/// 当前产品期望的 macOS bundle 目录名，例如 "Navop Shell.app"。
+/// 当前产品期望的 macOS bundle 目录名，例如 "Optinel Shell.app"。
 ///
-/// 独立产品（navop-shell / navop-data）与全量产品共用这一套自更新安装器，
+/// 独立产品（optinel-shell / optinel-data）与全量产品共用这一套自更新安装器，
 /// 它们的 bundle 名从 `AppIdentity::display_name` 推导；未 bootstrap 身份的
 /// 场景（单元测试）回退到全量包名。legacy `OnetCli.app` 只在全量更新包里出现，
 /// 独立产品从没以 OnetCli 的名字发过包，所以 legacy 兼容判断不按产品区分。
@@ -27,11 +27,11 @@ fn expected_app_bundle_name() -> String {
 
 /// 当前产品的可执行文件名（Linux 更新包布局）。
 ///
-/// Linux 更新包布局是 `usr/bin/{binary_name}`，三产品各自叫 navop /
-/// navop-shell / navop-data；`onetcli` 是全量产品的历史名字，仅作兼容候选。
+/// Linux 更新包布局是 `usr/bin/{binary_name}`，三产品各自叫 optinel /
+/// optinel-shell / optinel-data；`onetcli` 是全量产品的历史名字，仅作兼容候选。
 #[cfg(target_os = "linux")]
 fn expected_binary_name() -> &'static str {
-    crate::identity().map_or("navop", |identity| identity.binary_name)
+    crate::identity().map_or("optinel", |identity| identity.binary_name)
 }
 
 /// 等旧版本进程释放可执行文件的上限。
@@ -84,13 +84,13 @@ enum PreviousInstanceExit {
 
 pub(crate) fn start_install_update(download_path: PathBuf) -> Result<UpdateInstallAction, String> {
     if one_core::app_paths::is_portable() {
-        return Err("便携模式不支持应用内安装更新，请下载新的便携版并保留 data 目录".to_string());
+        return Err("Portable installations cannot update in place. Download the new portable version and keep your data folder.".to_string());
     }
     if !one_core::app_paths::is_installed() {
-        return Err("开发构建不支持应用内安装更新，请使用正式发布版本".to_string());
+        return Err("In-app updates are unavailable in development builds. Use an official release.".to_string());
     }
     if !download_path.is_file() {
-        return Err(format!("更新归档不存在: {}", download_path.display()));
+        return Err(format!("Update archive not found: {}", download_path.display()));
     }
 
     #[cfg(target_os = "linux")]
@@ -165,17 +165,17 @@ pub(super) fn cleanup_stale_update_backups() {
 }
 
 fn create_staging_dir() -> Result<PathBuf, String> {
-    let root = std::env::temp_dir().join("navop-update");
-    fs::create_dir_all(&root).map_err(|err| format!("创建更新临时目录失败: {err}"))?;
+    let root = std::env::temp_dir().join("optinel-update");
+    fs::create_dir_all(&root).map_err(|err| format!("Could not create temporary update folder: {err}"))?;
 
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_err(|err| format!("读取系统时间失败: {err}"))?
+        .map_err(|err| format!("Could not read system time: {err}"))?
         .as_millis();
     let staging_dir = root.join(format!("staged-{}-{now}", std::process::id()));
     remove_dir_all_if_exists(&staging_dir)
-        .map_err(|err| format!("清理旧 staging 目录失败: {err}"))?;
-    fs::create_dir_all(&staging_dir).map_err(|err| format!("创建 staging 目录失败: {err}"))?;
+        .map_err(|err| format!("Could not clean up the old staging folder: {err}"))?;
+    fs::create_dir_all(&staging_dir).map_err(|err| format!("Could not create staging folder: {err}"))?;
     Ok(staging_dir)
 }
 
@@ -183,25 +183,25 @@ fn create_staging_dir() -> Result<PathBuf, String> {
 fn spawn_windows_helper(staging_dir: &Path) -> Result<(), String> {
     let source_path = find_windows_executable(staging_dir)?;
     let target_path =
-        std::env::current_exe().map_err(|err| format!("获取当前路径失败: {}", err))?;
+        std::env::current_exe().map_err(|err| format!("Could not get the current path: {}", err))?;
 
     Command::new(&source_path)
         .arg(super::APPLY_UPDATE_FLAG)
         .arg(&source_path)
         .arg(&target_path)
         .spawn()
-        .map_err(|err| format!("启动更新进程失败: {}", err))?;
+        .map_err(|err| format!("Could not start the updater: {}", err))?;
 
     Ok(())
 }
 
 #[cfg(target_os = "windows")]
 fn find_windows_executable(staging_dir: &Path) -> Result<PathBuf, String> {
-    // 独立产品的更新包里是 navop-shell.exe / navop-data.exe；navop.exe 是全量
+    // 独立产品的更新包里是 optinel-shell.exe / optinel-data.exe；optinel.exe 是全量
     // 产品，onetcli.exe 是其历史名。顺序即优先级：先当前产品，再全量，最后 legacy。
-    let binary_name = crate::identity().map_or("navop", |identity| identity.binary_name);
-    let mut names = vec![format!("{binary_name}.exe"), "navop.exe".to_string()];
-    if format!("{binary_name}.exe") != "navop.exe" {
+    let binary_name = crate::identity().map_or("optinel", |identity| identity.binary_name);
+    let mut names = vec![format!("{binary_name}.exe"), "optinel.exe".to_string()];
+    if format!("{binary_name}.exe") != "optinel.exe" {
         // 独立产品：只需自身与全量候选，legacy onetcli.exe 与它无关，但保留
         // 它不会误装——更新包里不存在该文件时查找自然落空。
     }
@@ -218,7 +218,7 @@ fn find_windows_executable(staging_dir: &Path) -> Result<PathBuf, String> {
     }
 
     Err(format!(
-        "未找到 {binary_name}.exe 或兼容的 navop.exe / onetcli.exe"
+        "Could not find {binary_name}.exe or a compatible optinel.exe or onetcli.exe"
     ))
 }
 
@@ -242,15 +242,15 @@ fn apply_update_windows(source_path: &Path, target_path: &Path) -> Result<(), St
                 last_error = Some(err);
                 std::thread::sleep(std::time::Duration::from_millis(500));
             }
-            Err(err) => return Err(format!("替换更新文件失败: {}", err)),
+            Err(err) => return Err(format!("Could not replace the update file: {}", err)),
         }
     }
 
     Err(format!(
-        "更新失败: {}",
+        "Update failed: {}",
         last_error
             .map(|err| err.to_string())
-            .unwrap_or_else(|| "未知原因".to_string())
+            .unwrap_or_else(|| "Unknown reason".to_string())
     ))
 }
 
@@ -266,7 +266,7 @@ fn restart_after_replacement(backup_path: &Path, target_path: &Path) -> Result<(
     {
         report_previous_instance_still_running();
         return Err(format!(
-            "旧版本实例没有在 {} 秒内退出，新版本文件已就位，请结束 Navop 进程后手动启动",
+            "The old version did not exit within {} seconds. The new files are in place. End the Optinel process and start it manually.",
             PREVIOUS_INSTANCE_EXIT_TIMEOUT.as_secs()
         ));
     }
@@ -287,7 +287,7 @@ fn report_previous_instance_still_running() {
     use windows::core::HSTRING;
 
     let text = HSTRING::from(
-        "更新已经完成，但旧版本的 Navop 进程还没有退出。\n\n请在任务管理器中结束 Navop 进程，然后重新启动，即可使用新版本。",
+        "Update complete, but the previous Optinel process is still running.\n\nEnd Optinel in Task Manager, then restart it to use the new version.",
     );
     let caption = HSTRING::from(super::host::display_name());
     // SAFETY: 两个字符串在调用期间保持存活；更新 helper 没有属主窗口，句柄传 None。
@@ -328,12 +328,12 @@ fn wait_for_previous_instance_exit(
             // 备份转为可删除 = 旧进程已退出，管道名已经空闲。
             Ok(()) => return PreviousInstanceExit::Released,
             Err(err) if !file_is_still_in_use(&err) => {
-                eprintln!("清理更新备份失败，无法确认旧实例已退出: {err}");
+                eprintln!("Could not clean up update backups or confirm that the old instance has exited: {err}");
                 return PreviousInstanceExit::Unconfirmed;
             }
             Err(_) if std::time::Instant::now() >= deadline => {
                 eprintln!(
-                    "旧版本进程在 {:?} 内未释放 {}",
+                    "The old process did not release the file within {:?}: {}",
                     timeout,
                     backup_path.display()
                 );
@@ -350,7 +350,7 @@ fn apply_update_unix_with_target(source_path: &Path, target_path: &Path) -> Resu
     replace_target_with_backup(target_path, &backup_path, || {
         try_replace_unix(source_path, target_path)
     })
-    .map_err(|err| format!("替换更新文件失败: {}", err))?;
+    .map_err(|err| format!("Could not replace the update file: {}", err))?;
 
     #[cfg(unix)]
     set_executable_permission(target_path)?;
@@ -376,8 +376,8 @@ fn install_macos(staging_dir: &Path) -> Result<(), String> {
     let current_app = current_app_bundle_path()?;
     let backup_app = current_app.with_extension("app.old");
 
-    remove_dir_all_if_exists(&backup_app).map_err(|err| format!("清理旧备份失败: {err}"))?;
-    move_dir(&current_app, &backup_app).map_err(|err| format!("备份当前应用失败: {}", err))?;
+    remove_dir_all_if_exists(&backup_app).map_err(|err| format!("Could not remove the old backup: {err}"))?;
+    move_dir(&current_app, &backup_app).map_err(|err| format!("Could not back up the current application: {}", err))?;
 
     match move_dir(&new_app, &current_app) {
         Ok(()) => {
@@ -388,7 +388,7 @@ fn install_macos(staging_dir: &Path) -> Result<(), String> {
         }
         Err(err) => {
             let _ = move_dir(&backup_app, &current_app);
-            Err(format!("安装 macOS 更新失败: {}", err))
+            Err(format!("Could not install the macOS update: {}", err))
         }
     }
 }
@@ -399,13 +399,13 @@ fn restart_macos_application(app_path: &Path) -> Result<(), String> {
         .arg("-n")
         .arg(app_path)
         .spawn()
-        .map_err(|err| format!("重启应用失败: {}", err))?;
+        .map_err(|err| format!("Could not restart the application: {}", err))?;
     Ok(())
 }
 
 #[cfg(target_os = "macos")]
 fn current_app_bundle_path() -> Result<PathBuf, String> {
-    let exe_path = std::env::current_exe().map_err(|err| format!("获取当前路径失败: {err}"))?;
+    let exe_path = std::env::current_exe().map_err(|err| format!("Could not get the current path: {err}"))?;
     current_app_bundle_path_from_exe(&exe_path)
 }
 
@@ -413,23 +413,23 @@ fn current_app_bundle_path() -> Result<PathBuf, String> {
 fn current_app_bundle_path_from_exe(exe_path: &Path) -> Result<PathBuf, String> {
     let macos_dir = exe_path
         .parent()
-        .ok_or_else(|| "当前可执行文件缺少父目录".to_string())?;
+        .ok_or_else(|| "The current executable has no parent folder".to_string())?;
     if macos_dir.file_name().and_then(|name| name.to_str()) != Some("MacOS") {
-        return Err("当前可执行文件不在 .app/Contents/MacOS 中".to_string());
+        return Err("The current executable is outside .app/Contents/MacOS".to_string());
     }
 
     let contents_dir = macos_dir
         .parent()
-        .ok_or_else(|| "当前可执行文件缺少 Contents 目录".to_string())?;
+        .ok_or_else(|| "The current executable has no Contents folder".to_string())?;
     if contents_dir.file_name().and_then(|name| name.to_str()) != Some("Contents") {
-        return Err("当前可执行文件不在 .app/Contents/MacOS 中".to_string());
+        return Err("The current executable is outside .app/Contents/MacOS".to_string());
     }
 
     let app_dir = contents_dir
         .parent()
-        .ok_or_else(|| "当前可执行文件缺少 .app 目录".to_string())?;
+        .ok_or_else(|| "The current executable has no .app folder".to_string())?;
     if app_dir.extension().and_then(|ext| ext.to_str()) != Some("app") {
-        return Err("当前可执行文件不在 .app bundle 中".to_string());
+        return Err("The current executable is outside an .app bundle".to_string());
     }
 
     Ok(app_dir.to_path_buf())
@@ -441,10 +441,10 @@ fn find_first_app_bundle(staging_dir: &Path) -> Result<PathBuf, String> {
     let mut stack = vec![staging_dir.to_path_buf()];
     while let Some(dir) = stack.pop() {
         let entries = fs::read_dir(&dir)
-            .map_err(|err| format!("读取 staging 目录失败 {}: {}", dir.display(), err))?;
+            .map_err(|err| format!("Could not read staging folder {}: {}", dir.display(), err))?;
 
         for entry in entries {
-            let entry = entry.map_err(|err| format!("读取 staging 条目失败: {}", err))?;
+            let entry = entry.map_err(|err| format!("Could not read staging entry: {}", err))?;
             let path = entry.path();
             if path.is_dir() {
                 if is_supported_app_bundle(&path, &expected) {
@@ -455,7 +455,7 @@ fn find_first_app_bundle(staging_dir: &Path) -> Result<PathBuf, String> {
         }
     }
 
-    Err(format!("未找到 {expected} 或 {LEGACY_APP_BUNDLE_NAME}"))
+    Err(format!("Could not find {expected} or {LEGACY_APP_BUNDLE_NAME}"))
 }
 
 #[cfg(target_os = "macos")]
@@ -503,7 +503,7 @@ fn copy_dir_recursive(source: &Path, destination: &Path) -> std::io::Result<()> 
             fs::copy(&source_path, &destination_path)?;
         } else {
             return Err(std::io::Error::other(format!(
-                "不支持复制的 bundle 条目: {}",
+                "Unsupported bundle entry: {}",
                 source_path.display()
             )));
         }
@@ -515,14 +515,14 @@ fn copy_dir_recursive(source: &Path, destination: &Path) -> std::io::Result<()> 
 #[cfg(target_os = "linux")]
 fn install_linux(staging_dir: &Path) -> Result<(), String> {
     let new_binary = locate_linux_binary(staging_dir)?;
-    let target_path = std::env::current_exe().map_err(|err| format!("获取当前路径失败: {err}"))?;
+    let target_path = std::env::current_exe().map_err(|err| format!("Could not get the current path: {err}"))?;
     let backup_path = target_path.with_extension("old");
 
     ensure_target_dir_writable(&target_path)?;
     replace_target_with_backup(&target_path, &backup_path, || {
         replace_via_staging_copy(&new_binary, &target_path)
     })
-    .map_err(|err| format!("替换更新文件失败: {}", err))?;
+    .map_err(|err| format!("Could not replace the update file: {}", err))?;
     set_executable_permission(&target_path)?;
     restart_application(&target_path)?;
     Ok(())
@@ -547,7 +547,7 @@ fn apply_appimage_update(source_path: &Path, target_path: &Path) -> Result<(), S
     replace_target_with_backup(target_path, &backup_path, || {
         replace_via_staging_copy(source_path, target_path)
     })
-    .map_err(|err| format!("替换 AppImage 失败: {}", err))?;
+    .map_err(|err| format!("Could not replace AppImage: {}", err))?;
     set_executable_permission(target_path)
 }
 
@@ -558,12 +558,12 @@ fn validate_appimage_file(path: &Path) -> Result<(), String> {
     let mut header = [0_u8; 11];
     fs::File::open(path)
         .and_then(|mut file| file.read_exact(&mut header))
-        .map_err(|err| format!("读取 AppImage 更新包失败: {}", err))?;
+        .map_err(|err| format!("Could not read the AppImage update: {}", err))?;
 
     let is_elf = header.starts_with(b"\x7fELF");
     let is_appimage_type_1_or_2 = &header[8..11] == b"AI\x01" || &header[8..11] == b"AI\x02";
     if !is_elf || !is_appimage_type_1_or_2 {
-        return Err("下载的更新包不是有效的 AppImage".to_string());
+        return Err("The downloaded update is not a valid AppImage".to_string());
     }
 
     Ok(())
@@ -577,12 +577,12 @@ fn appimage_backup_path(target_path: &Path) -> PathBuf {
 #[cfg(target_os = "linux")]
 fn locate_linux_binary(staging_dir: &Path) -> Result<PathBuf, String> {
     let binary_name = expected_binary_name();
-    // 候选顺序：当前产品 → 全量 navop → legacy onetcli（各自都先 usr/bin 后根目录）。
+    // 候选顺序：当前产品 → 全量 optinel → legacy onetcli（各自都先 usr/bin 后根目录）。
     let candidates = [
         format!("usr/bin/{binary_name}"),
         binary_name.to_string(),
-        "usr/bin/navop".to_string(),
-        "navop".to_string(),
+        "usr/bin/optinel".to_string(),
+        "optinel".to_string(),
         "usr/bin/onetcli".to_string(),
         "onetcli".to_string(),
     ];
@@ -594,14 +594,14 @@ fn locate_linux_binary(staging_dir: &Path) -> Result<PathBuf, String> {
     }
 
     Err(format!(
-        "未找到 Linux 更新二进制 {binary_name} 或兼容的 navop / onetcli"
+        "Could not find Linux update binary {binary_name} or a compatible optinel or onetcli"
     ))
 }
 
 /// 校验更新目标**所在目录**可写。
 ///
 /// 不能对目标文件本身试写：Linux 内核对正在执行的映像 `open(O_WRONLY)` 必定返回
-/// `ETXTBSY`（`Text file busy`，os error 26），而更新时 Navop 自己就是那个正在运行的
+/// `ETXTBSY`（`Text file busy`，os error 26），而更新时 Optinel 自己就是那个正在运行的
 /// 二进制 —— 这样的前置检查会让 Linux 应用内更新必然失败，并把用户引向「权限」这个
 /// 错误方向（issue #353：便携目录已给足写权限仍报 os error 26）。
 ///
@@ -616,9 +616,9 @@ fn ensure_target_dir_writable(target_path: &Path) -> Result<(), String> {
         .parent()
         .filter(|dir| !dir.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
-    let probe = dir.join(format!(".navop-update-probe-{}", std::process::id()));
+    let probe = dir.join(format!(".optinel-update-probe-{}", std::process::id()));
 
-    fs::write(&probe, b"").map_err(|err| format!("当前安装位置不可写: {}", err))?;
+    fs::write(&probe, b"").map_err(|err| format!("The current installation path is not writable: {}", err))?;
     let _ = remove_file_if_exists(&probe);
     Ok(())
 }
@@ -645,7 +645,7 @@ fn replace_target_with_backup(
         Err(err) => {
             rollback_target_from_backup(target_path, backup_path, had_target).map_err(
                 |rollback_err| {
-                    std::io::Error::other(format!("{}; 回滚失败: {}", err, rollback_err))
+                    std::io::Error::other(format!("{}. Rollback failed: {}", err, rollback_err))
                 },
             )?;
             Err(err)
@@ -666,7 +666,7 @@ fn rollback_target_from_backup(
     if !backup_path.exists() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::NotFound,
-            "缺少可回滚的备份文件",
+            "No backup file is available for rollback",
         ));
     }
 
@@ -728,7 +728,7 @@ fn remove_dir_all_if_exists(path: &Path) -> std::io::Result<()> {
 fn restart_application(target_path: &Path) -> Result<(), String> {
     Command::new(target_path)
         .spawn()
-        .map_err(|err| format!("重启应用失败: {}", err))?;
+        .map_err(|err| format!("Could not restart the application: {}", err))?;
     Ok(())
 }
 
@@ -742,10 +742,10 @@ pub(super) fn set_executable_permission(path: &Path) -> Result<(), String> {
     use std::os::unix::fs::PermissionsExt;
 
     let mut permissions = fs::metadata(path)
-        .map_err(|err| format!("读取文件权限失败: {}", err))?
+        .map_err(|err| format!("Could not read file permissions: {}", err))?
         .permissions();
     permissions.set_mode(0o755);
-    fs::set_permissions(path, permissions).map_err(|err| format!("设置可执行权限失败: {}", err))?;
+    fs::set_permissions(path, permissions).map_err(|err| format!("Could not set executable permissions: {}", err))?;
 
     Ok(())
 }
@@ -760,7 +760,7 @@ mod tests {
     #[test]
     fn start_install_update_rejects_missing_archive_before_staging() {
         let temp_dir = TestDir::new("missing-update-archive");
-        let missing_archive = temp_dir.path.join("navop-update.tar.gz");
+        let missing_archive = temp_dir.path.join("optinel-update.tar.gz");
 
         let err = match start_install_update(missing_archive) {
             Err(err) => err,
@@ -768,7 +768,7 @@ mod tests {
         };
 
         assert!(
-            err.contains("更新归档不存在"),
+            err.contains("Update archive not found"),
             "错误应明确说明文件缺失: {err}"
         );
     }
@@ -776,8 +776,8 @@ mod tests {
     #[test]
     fn replace_target_with_backup_rolls_back_on_replace_error() {
         let temp_dir = TestDir::new("replace-target-with-backup");
-        let target_path = temp_dir.path.join("navop");
-        let backup_path = temp_dir.path.join("navop.old");
+        let target_path = temp_dir.path.join("optinel");
+        let backup_path = temp_dir.path.join("optinel.old");
         std::fs::write(&target_path, b"old-binary").expect("写入旧版本失败");
 
         let result = replace_target_with_backup(&target_path, &backup_path, || {
@@ -803,7 +803,7 @@ mod tests {
         const FILE_SHARE_WRITE: u32 = 0x0000_0002;
 
         let temp_dir = TestDir::new("wait-previous-instance");
-        let backup_path = temp_dir.path.join("navop.old");
+        let backup_path = temp_dir.path.join("optinel.old");
         fs::write(&backup_path, b"old-binary").expect("写入备份失败");
 
         // 模拟"旧 exe 仍在运行"：被映射为映像的 exe 会拒绝删除（实测 `DeleteFileW`
@@ -847,7 +847,7 @@ mod tests {
         use std::time::{Duration, Instant};
 
         let temp_dir = TestDir::new("no-previous-instance");
-        let backup_path = temp_dir.path.join("navop.old");
+        let backup_path = temp_dir.path.join("optinel.old");
 
         let started = Instant::now();
         assert_eq!(
@@ -897,7 +897,7 @@ mod tests {
         use super::apply_update_unix_with_target;
 
         let temp_dir = TestDir::new("apply-update-unix");
-        let target_path = temp_dir.path.join("navop");
+        let target_path = temp_dir.path.join("optinel");
         let missing_download_path = temp_dir.path.join("missing-download");
         std::fs::write(&target_path, b"old-binary").expect("写入旧版本失败");
 
@@ -910,16 +910,16 @@ mod tests {
 
     #[cfg(target_os = "linux")]
     #[test]
-    fn locate_linux_binary_prefers_usr_bin_navop() {
+    fn locate_linux_binary_prefers_usr_bin_optinel() {
         use super::locate_linux_binary;
 
         let temp_dir = TestDir::new("locate-linux-binary-priority");
         let usr_bin = temp_dir.path.join("usr/bin");
         std::fs::create_dir_all(&usr_bin).expect("创建 usr/bin 失败");
-        let preferred = usr_bin.join("navop");
-        let fallback = temp_dir.path.join("navop");
-        std::fs::write(&preferred, b"preferred").expect("写入 usr/bin/navop 失败");
-        std::fs::write(&fallback, b"fallback").expect("写入根目录 navop 失败");
+        let preferred = usr_bin.join("optinel");
+        let fallback = temp_dir.path.join("optinel");
+        std::fs::write(&preferred, b"preferred").expect("写入 usr/bin/optinel 失败");
+        std::fs::write(&fallback, b"fallback").expect("写入根目录 optinel 失败");
 
         let located = locate_linux_binary(&temp_dir.path).expect("应定位到 Linux 二进制");
 
@@ -969,7 +969,7 @@ mod tests {
         use super::ensure_target_dir_writable;
 
         let temp_dir = TestDir::new("read-only-target-file");
-        let target_path = temp_dir.path.join("navop");
+        let target_path = temp_dir.path.join("optinel");
         std::fs::write(&target_path, b"binary").expect("写入目标失败");
         let mut permissions = std::fs::metadata(&target_path)
             .expect("读取目标权限失败")
@@ -991,7 +991,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let temp_dir = TestDir::new("read-only-target-dir");
-        let target_path = temp_dir.path.join("navop");
+        let target_path = temp_dir.path.join("optinel");
         std::fs::write(&target_path, b"binary").expect("写入目标失败");
         std::fs::set_permissions(&temp_dir.path, std::fs::Permissions::from_mode(0o555))
             .expect("设置只读权限失败");
@@ -1007,7 +1007,7 @@ mod tests {
         }
 
         let err = result.expect_err("只读目录必须被拒绝");
-        assert!(err.contains("不可写"), "错误信息应说明目录不可写: {err}");
+        assert!(err.contains("not writable"), "错误信息应说明目录不可写: {err}");
     }
 
     #[cfg(target_os = "linux")]
@@ -1018,7 +1018,7 @@ mod tests {
         use super::apply_appimage_update;
 
         let temp_dir = TestDir::new("appimage-update");
-        let target_path = temp_dir.path.join("Navop.AppImage");
+        let target_path = temp_dir.path.join("Optinel.AppImage");
         let source_path = temp_dir.path.join("downloaded.AppImage");
         std::fs::write(&target_path, b"\x7fELFold-appimage").expect("写入旧 AppImage 失败");
         std::fs::write(&source_path, b"\x7fELF\x02\x01\x01\x00AI\x02new-appimage")
@@ -1052,7 +1052,7 @@ mod tests {
         use super::apply_appimage_update;
 
         let temp_dir = TestDir::new("appimage-rejects-archive");
-        let target_path = temp_dir.path.join("Navop.AppImage");
+        let target_path = temp_dir.path.join("Optinel.AppImage");
         let source_path = temp_dir.path.join("download.tar.gz");
         std::fs::write(&target_path, b"\x7fELF\x02\x01\x01\x00AI\x02old-image")
             .expect("写入旧 AppImage 失败");
@@ -1062,7 +1062,7 @@ mod tests {
             .expect_err("tar.gz 不能替换 AppImage");
 
         assert!(
-            err.contains("不是有效的 AppImage"),
+            err.contains("not a valid AppImage"),
             "错误应说明文件类型无效: {err}"
         );
         assert_eq!(
@@ -1077,11 +1077,11 @@ mod tests {
     fn current_app_bundle_path_from_exe_returns_app_bundle() {
         use super::current_app_bundle_path_from_exe;
 
-        let exe = PathBuf::from("/Applications/Navop.app/Contents/MacOS/navop");
+        let exe = PathBuf::from("/Applications/Optinel.app/Contents/MacOS/optinel");
 
         let app = current_app_bundle_path_from_exe(&exe).expect("应能定位 .app bundle");
 
-        assert_eq!(app, PathBuf::from("/Applications/Navop.app"));
+        assert_eq!(app, PathBuf::from("/Applications/Optinel.app"));
     }
 
     #[cfg(target_os = "macos")]
@@ -1104,7 +1104,7 @@ mod tests {
     fn find_app_bundle_accepts_current_and_legacy_names() {
         use super::find_first_app_bundle;
 
-        for name in ["Navop.app", "OnetCli.app"] {
+        for name in ["Optinel.app", "OnetCli.app"] {
             let temp = TestDir::new("find-app-bundle");
             let app = temp.path.join(name);
             std::fs::create_dir_all(&app).expect("创建 app bundle 失败");
@@ -1126,30 +1126,30 @@ mod tests {
 
         let err = find_first_app_bundle(&temp.path).expect_err("应拒绝未知 app bundle");
 
-        assert!(err.contains("Navop.app"), "错误应包含当前 bundle 名: {err}");
+        assert!(err.contains("Optinel.app"), "错误应包含当前 bundle 名: {err}");
         assert!(
             err.contains("OnetCli.app"),
             "错误应包含旧版 bundle 名: {err}"
         );
     }
 
-    /// 独立产品（navop-shell / navop-data）的更新包里是 "Navop Shell.app" 这类
+    /// 独立产品（optinel-shell / optinel-data）的更新包里是 "Optinel Shell.app" 这类
     /// bundle 目录：bundle 名来自身份常量的 display_name，finder 必须认。
-    /// 单测进程没有 bootstrap 产品身份，回退路径应仍认全量 "Navop.app"。
+    /// 单测进程没有 bootstrap 产品身份，回退路径应仍认全量 "Optinel.app"。
     #[cfg(target_os = "macos")]
     #[test]
     fn find_app_bundle_accepts_product_bundle_name() {
         use super::expected_app_bundle_name;
 
         // 回退（无身份）时期望全量 bundle 名。
-        assert_eq!(expected_app_bundle_name(), "Navop.app");
+        assert_eq!(expected_app_bundle_name(), "Optinel.app");
 
-        for name in ["Navop Shell.app", "Navop Data.app"] {
+        for name in ["Optinel Shell.app", "Optinel Data.app"] {
             let temp = TestDir::new("find-app-bundle-product");
             let app = temp.path.join(name);
             std::fs::create_dir_all(&app).expect("创建产品 app bundle 失败");
 
-            // 无 bootstrap 身份时 finder 仍认 Navop.app/OnetCli.app；产品 bundle
+            // 无 bootstrap 身份时 finder 仍认 Optinel.app/OnetCli.app；产品 bundle
             // 目录必须能被识别——通过直接调 is_supported_app_bundle 验证参数化分支。
             // （身份 OnceLock 无法在单测里安全改写，这里覆盖参数化函数的判等逻辑。）
             let expected = name;

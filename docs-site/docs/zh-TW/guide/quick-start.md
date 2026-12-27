@@ -1,18 +1,18 @@
 # 快速開始
 
-Navop 是一個以 Rust 與 GPUI 原生建構的桌面工作台，不需要瀏覽器執行環境。第一次使用不必一次設定所有能力：先完成一個真實連線和一筆唯讀任務，再照本手冊繼續擴充。
+Optinel 是一個以 Rust 與 GPUI 原生建構的桌面工作台，不需要瀏覽器執行環境。第一次使用不必一次設定所有能力：先完成一個真實連線和一筆唯讀任務，再照本手冊繼續擴充。
 
-![Navop 工作區總覽](/images/app.png)
+![Optinel 工作區總覽](/images/optinel-home.png)
 
 圖中的首頁是連線與工作區的入口。資料庫、SSH/SFTP、Redis、MongoDB、終端機與遠端桌面連線都從這裡建立，開啟連線後才會出現對應的編輯器、瀏覽器或終端機分頁。
 
 ## 五分鐘完成第一個任務
 
-從[官網下載中心](https://navop.dev/zh-TW/extensions)下載 Navop，安裝方式見[安裝與更新](./install-update)。
+開啟本機建置的 Optinel。安裝路徑見[安裝與更新](./install-update)。
 
-1. 啟動 Navop，在首頁選擇「新增連線」，建立資料庫或 SSH 連線，填寫位址、連接埠與認證資訊，先執行「測試連線」。
+1. 啟動 Optinel，在首頁選擇「新增連線」，建立資料庫或 SSH 連線，填寫位址、連接埠與認證資訊，先執行「測試連線」。
 2. 測試通過後開啟連線：資料庫連線會進入資料庫工作區，展開 Schema 與資料表，在 SQL 編輯器執行一筆唯讀查詢；SSH 連線會進入終端機工作區，執行 `pwd`、`whoami` 等低風險指令，再進入 SFTP 查看遠端目錄。
-3. 需要本機工作時，直接開啟終端機或 Notes；Navop 還會接管 `.db`、`.duckdb`、`.md` 與 `.cast` 檔案關聯。
+3. 需要本機工作時，直接開啟終端機或 Notes；Optinel 還會接管 `.db`、`.duckdb`、`.md` 與 `.cast` 檔案關聯。
 
 ## 認識工作區
 
@@ -24,7 +24,7 @@ Navop 是一個以 Rust 與 GPUI 原生建構的桌面工作台，不需要瀏�
 - **Notes 與 AI**：本機 Markdown 預覽與編輯，AI 可在 SQL、查詢結果與終端機上下文裡產生、解釋和排查。
 - **擴充與協作**：擴充商店安裝資料庫驅動、ACP Agent、遠端桌面 Provider 與語言套件；團隊空間管理成員與共享連線。
 
-Public MCP 讓外部 Codex、Claude 等用戶端呼叫目前執行中的 Navop。它使用動態 loopback 連接埠和僅目前使用者可讀的 discovery token，實際暴露的工具受 Tool Exposure、權限等級與核准策略控制。
+Public MCP 讓外部 Codex、Claude 等用戶端呼叫目前執行中的 Optinel。它使用動態 loopback 連接埠和僅目前使用者可讀的 discovery token，實際暴露的工具受 Tool Exposure、權限等級與核准策略控制。
 
 ## 建議的上手順序
 
@@ -58,7 +58,7 @@ ORDER BY order_count DESC;
 4. 回到資料表資料頁，分頁瀏覽一張資料表，並開啟一筆記錄的大文字或 JSON 編輯器。
 5. 關閉查詢與資料頁，保留連線卡片，繼續閱讀資料庫連線或 SQL 編輯器章節。
 
-如果首頁沒有示範資料庫，先確認應用程式完成過首次啟動初始化；也可以直接從[官網下載中心](https://navop.dev/zh-TW/extensions)下載目前穩定版後重新啟動。不要把示範資料庫當作正式資料備份或同步來源。
+如果未顯示示範資料庫，請先完成首次啟動初始化，或新增本機 SQLite 資料庫。請將示範資料與正式備份及同步內容分開。
 
 ## 完成檢查
 

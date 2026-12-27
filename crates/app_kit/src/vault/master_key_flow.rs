@@ -1,7 +1,7 @@
 //! 主密钥修改、KDF 迁移与流程编排（三产品共享）。
 //!
 //! 这里只放"做什么、按什么顺序做"，界面在 [`super::dialogs`] / [`super::reset`] /
-//! [`super::unlock`]。关键顺序约束（原 `crates/navop_app/src/master_key_flow.rs` 文档）：
+//! [`super::unlock`]。关键顺序约束（原 `crates/optinel_app/src/master_key_flow.rs` 文档）：
 //!
 //! 1. 本地先行：先在一个 SQLite 事务里把连接、钥匙串、团队密钥缓存和冲突快照
 //!    全部换成新密钥，成功后才切换验证数据；中途失败本地整体回滚。
@@ -67,7 +67,7 @@ pub fn apply_change_master_key(
         // 密钥切换失败：把数据库密文退回旧密钥，避免本地出现两套密文
         return match one_core::storage::re_encrypt_secrets(&connection, new_key, old_key) {
             Ok(_) => Err(error.to_string()),
-            Err(rollback) => Err(format!("{error}; 数据库密钥回滚也失败: {rollback}")),
+            Err(rollback) => Err(format!("{error}. Database key rollback also failed: {rollback}")),
         };
     }
 
@@ -101,13 +101,13 @@ fn promote_local_kdf(master_key: &str) -> Result<(), String> {
         return Ok(());
     }
     let upgraded = crypto::create_upgraded_verification(master_key)
-        .ok_or_else(|| "生成 Argon2id 验证数据失败".to_string())?;
+        .ok_or_else(|| "Could not generate Argon2id verification data".to_string())?;
     let previous = crypto::get_current_verification_data();
 
     // 先记标记再落盘：留下「信封已切换、密文未轮换」的可恢复状态
     master_key_meta::set_pending_kdf_upgrade(true);
     if !crypto::save_verification(&upgraded) {
-        return Err("写入 Argon2id 验证数据失败".to_string());
+        return Err("Could not write Argon2id verification data".to_string());
     }
     crypto::activate_kdf_from_verification(&upgraded);
     if crypto::republish_master_key() {
@@ -120,7 +120,7 @@ fn promote_local_kdf(master_key: &str) -> Result<(), String> {
         let _ = crypto::save_verification(&previous);
     }
     master_key_meta::set_pending_kdf_upgrade(false);
-    Err("刷新主密钥派生状态失败".to_string())
+    Err("Could not refresh master key derivation state".to_string())
 }
 
 /// 解锁后检查并完成 KDF 迁移：SHA-256 + 固定盐 → Argon2id + 随机盐。
@@ -136,7 +136,7 @@ pub fn ensure_kdf_upgraded(
         return Ok(false);
     }
     let master_key =
-        crypto::get_raw_master_key().ok_or_else(|| "主密钥未解锁，无法升级 KDF".to_string())?;
+        crypto::get_raw_master_key().ok_or_else(|| "Unlock the master key before upgrading the KDF".to_string())?;
 
     promote_local_kdf(&master_key)?;
 

@@ -26,7 +26,7 @@ impl RuntimeMcpProviders for DataRuntimeMcp {
         let mut registries = Vec::new();
         if selection.database {
             if let Some(repo) = connection_repository(cx) {
-                registries.push(navop_runtime::database_tools::database_tool_registry(repo));
+                registries.push(optinel_runtime::database_tools::database_tool_registry(repo));
             } else {
                 tracing::warn!("Public MCP database tools enabled without ConnectionRepository");
             }

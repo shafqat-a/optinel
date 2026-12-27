@@ -23,13 +23,13 @@ constexpr LONG kGatewayProfileUsageExplicit = 1;
 // connection instead of sharing them with the session.
 constexpr LONG kGatewayCredSharingDisabled = 0;
 
-NavopRdpResult get_transport_settings2(
+OptinelRdpResult get_transport_settings2(
     NativeRdpHost* owner,
     IUnknown* client,
     IMsRdpClientTransportSettings2** out_transport) noexcept {
     CComQIPtr<IMsRdpClient7> client7(client);
     if (client7 == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     CComPtr<IMsRdpClientTransportSettings2> transport;
@@ -42,16 +42,16 @@ NavopRdpResult get_transport_settings2(
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
     *out_transport = transport.Detach();
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
-NavopRdpResult require_gateway_supported(
+OptinelRdpResult require_gateway_supported(
     NativeRdpHost* owner,
     IUnknown* transport) noexcept {
     bool supported = false;
@@ -65,36 +65,36 @@ NavopRdpResult require_gateway_supported(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
     if (!supported) {
         trace_native_stage("connect.gateway.unsupported");
-        return record_last_error(owner, NAVOP_RDP_RESULT_UNAVAILABLE);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_UNAVAILABLE);
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }
 
 }  // namespace
 
-NavopRdpResult configure_gateway_policy(
+OptinelRdpResult configure_gateway_policy(
     const NativeRdpConnectionPolicyContext& context,
-    const NavopRdpConnectionOptions& options) noexcept {
-    if (options.gateway_mode == NAVOP_RDP_GATEWAY_MODE_NONE) {
+    const OptinelRdpConnectionOptions& options) noexcept {
+    if (options.gateway_mode == OPTINEL_RDP_GATEWAY_MODE_NONE) {
         trace_native_stage("connect.gateway.disabled");
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     }
 
     CComPtr<IMsRdpClientTransportSettings2> transport;
-    NavopRdpResult result = get_transport_settings2(
+    OptinelRdpResult result = get_transport_settings2(
         context.owner,
         context.client,
         &transport);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
     result = require_gateway_supported(context.owner, transport);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
@@ -107,12 +107,12 @@ NavopRdpResult configure_gateway_policy(
         context.owner,
         profile_usage,
         kGatewayProfileUsageExplicit);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
     const LONG usage_method =
-        options.gateway_mode == NAVOP_RDP_GATEWAY_MODE_EXPLICIT
+        options.gateway_mode == OPTINEL_RDP_GATEWAY_MODE_EXPLICIT
         ? kGatewayUsageAlways
         : kGatewayUsageAutoDetect;
     const NativeRdpDispatchTarget usage{
@@ -121,7 +121,7 @@ NavopRdpResult configure_gateway_policy(
         "connect.gateway.usage_method",
     };
     result = set_required_dispatch_long(context.owner, usage, usage_method);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
@@ -136,7 +136,7 @@ NavopRdpResult configure_gateway_policy(
         context.owner,
         hostname,
         options.gateway_hostname);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
@@ -149,7 +149,7 @@ NavopRdpResult configure_gateway_policy(
         context.owner,
         credentials,
         static_cast<LONG>(options.gateway_credential_source));
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
@@ -162,18 +162,18 @@ NavopRdpResult configure_gateway_policy(
         context.owner,
         cred_sharing,
         kGatewayCredSharingDisabled);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    if (result != OPTINEL_RDP_RESULT_OK) {
         return result;
     }
 
     // BYPASS_LOCAL has no reliable standalone ActiveX property. Do not
     // silently approximate it with GatewayUsageMethod: callers must either
     // disable the flag or receive an explicit unavailable result.
-    if ((options.gateway_flags & NAVOP_RDP_GATEWAY_FLAG_BYPASS_LOCAL) != 0) {
+    if ((options.gateway_flags & OPTINEL_RDP_GATEWAY_FLAG_BYPASS_LOCAL) != 0) {
         trace_native_stage("connect.gateway.bypass_local.unavailable");
         return record_last_error(
             context.owner,
-            NAVOP_RDP_RESULT_UNAVAILABLE);
+            OPTINEL_RDP_RESULT_UNAVAILABLE);
     }
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }

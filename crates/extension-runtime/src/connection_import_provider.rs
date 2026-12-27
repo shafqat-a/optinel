@@ -69,7 +69,7 @@ pub fn list_manifest_connection_importers(
 
     let mut importers = Vec::new();
     for entry in std::fs::read_dir(composite_root)
-        .with_context(|| format!("读取 composite 扩展目录 {}", composite_root.display()))?
+        .with_context(|| format!("Read composite extension directory {}", composite_root.display()))?
     {
         let Ok(entry) = entry else {
             continue;
@@ -148,7 +148,7 @@ pub async fn scan_manifest_connection_importers(
                 importer.descriptor.id.clone(),
                 &module,
             )
-            .with_context(|| format!("加载连接导入 Wasm 失败: {}", module.display()))?;
+            .with_context(|| format!("Failed to load the connection import Wasm module: {}", module.display()))?;
             let host = ManifestConnectionImportHost::new(
                 importer.candidates.clone(),
                 importer.permissions.clone(),
@@ -216,7 +216,7 @@ pub async fn preview_manifest_connection_importers_with_files(
                 importer.descriptor.id.clone(),
                 &module,
             )
-            .with_context(|| format!("加载连接导入 Wasm 失败: {}", module.display()))?;
+            .with_context(|| format!("Failed to load the connection import Wasm module: {}", module.display()))?;
             let (candidates, permissions) =
                 connection_import_inputs(&importer, &descriptor_id, manual_files);
             let host = ManifestConnectionImportHost::new(candidates, permissions.clone());

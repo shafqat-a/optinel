@@ -13,11 +13,11 @@ fn claude_code_config_install_writes_user_config_shape() {
     let json = read_json(&config_path);
     assert_eq!(
         "/opt/one-hub/extensions/mcp_helpers/onetcli-public-mcp/onetcli-public-mcp",
-        json["mcpServers"]["navop"]["command"]
+        json["mcpServers"]["optinel"]["command"]
     );
     assert_eq!(
         serde_json::json!(["--discovery", "/tmp/onetcli/public-mcp.json"]),
-        json["mcpServers"]["navop"]["args"]
+        json["mcpServers"]["optinel"]["args"]
     );
 }
 
@@ -62,7 +62,7 @@ fn agent_mcp_config_json_returns_portable_mcp_servers_block() {
             "command": "/opt/one-hub/extensions/mcp_helpers/onetcli-public-mcp/onetcli-public-mcp",
             "args": ["--discovery", "/tmp/onetcli/public-mcp.json"]
         }),
-        json["mcpServers"]["navop"]
+        json["mcpServers"]["optinel"]
     );
 }
 

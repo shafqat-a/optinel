@@ -1,5 +1,5 @@
 name: 使用问题 / Question
-description: 询问 Navop 的配置、用法或能力 / Ask about configuration, usage, or capabilities
+description: 询问 Optinel 的配置、用法或能力 / Ask about configuration, usage, or capabilities
 title: "[Question]: "
 labels:
   - question
@@ -23,4 +23,4 @@ body:
     id: context
     attributes:
       label: 补充信息 / Additional context
-      description: 可选：已尝试的方法、Navop 版本、截图或脱敏日志。Optional attempts, Navop version, screenshots, or sanitized logs.
+      description: 可选：已尝试的方法、Optinel 版本、截图或脱敏日志。Optional attempts, Optinel version, screenshots, or sanitized logs.

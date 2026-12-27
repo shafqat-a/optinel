@@ -54,17 +54,17 @@ impl SyncError {
 impl std::fmt::Display for SyncError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SyncError::NotUnlocked => write!(f, "请先输入主密钥解锁"),
-            SyncError::InvalidMasterKey => write!(f, "主密钥错误"),
-            SyncError::KeyVersionMismatch => write!(f, "密钥版本不匹配，请重新同步"),
+            SyncError::NotUnlocked => write!(f, "Enter your master key to unlock."),
+            SyncError::InvalidMasterKey => write!(f, "Incorrect master key"),
+            SyncError::KeyVersionMismatch => write!(f, "Key version mismatch. Sync again."),
             SyncError::MasterKeyChangedOnCloud => {
-                write!(f, "云端主密钥已在其他设备上被修改，请输入新的主密钥")
+                write!(f, "The master key changed on another device. Enter the new master key.")
             }
-            SyncError::NetworkError(e) => write!(f, "网络错误: {}", e),
-            SyncError::CryptoError(e) => write!(f, "加解密错误: {}", e),
-            SyncError::DataFormatError(e) => write!(f, "数据格式错误: {}", e),
-            SyncError::StorageError(e) => write!(f, "存储错误: {}", e),
-            SyncError::NotLoggedIn => write!(f, "请先登录云端账户"),
+            SyncError::NetworkError(e) => write!(f, "Network error: {}", e),
+            SyncError::CryptoError(e) => write!(f, "Encryption or decryption error: {}", e),
+            SyncError::DataFormatError(e) => write!(f, "Invalid data format: {}", e),
+            SyncError::StorageError(e) => write!(f, "Storage error: {}", e),
+            SyncError::NotLoggedIn => write!(f, "Sign in to your cloud account first."),
             SyncError::TeamAdmin(message) => f.write_str(message),
         }
     }

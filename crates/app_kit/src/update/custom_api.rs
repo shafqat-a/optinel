@@ -54,10 +54,10 @@ pub(crate) async fn fetch_update_info(
     if let Some(path) = local_file_path(update_url) {
         let bytes = tokio::fs::read(&path)
             .await
-            .map_err(|err| format!("读取本地更新文件失败 {}: {}", path.display(), err))?;
+            .map_err(|err| format!("Could not read local update file {}: {}", path.display(), err))?;
         return serde_json::from_slice::<UpdateResponse>(&bytes)
             .map(Some)
-            .map_err(|err| format!("解析本地更新文件失败 {}: {}", path.display(), err));
+            .map_err(|err| format!("Could not parse local update file {}: {}", path.display(), err));
     }
 
     let request = Request::builder()
@@ -65,31 +65,31 @@ pub(crate) async fn fetch_update_info(
         .uri(update_url)
         .header("Accept", "application/json")
         .body(AsyncBody::empty())
-        .map_err(|err| format!("构建更新请求失败: {}", err))?;
+        .map_err(|err| format!("Could not build update request: {}", err))?;
 
     let response = http_client
         .send(request)
         .await
-        .map_err(|err| format!("发送更新请求失败: {}", err))?;
+        .map_err(|err| format!("Could not send update request: {}", err))?;
 
     let status = response.status();
     let mut body = response.into_body();
     let mut bytes = Vec::new();
     body.read_to_end(&mut bytes)
         .await
-        .map_err(|err| format!("读取更新响应失败: {}", err))?;
+        .map_err(|err| format!("Could not read update response: {}", err))?;
 
     // 404 表示清单还不存在（例如测试通道在首个 beta 发布前），不是服务故障。
     if status.as_u16() == 404 {
         return Ok(None);
     }
     if !status.is_success() {
-        return Err(format!("更新接口返回异常状态码: {}", status));
+        return Err(format!("Unexpected update HTTP status: {}", status));
     }
 
     serde_json::from_slice::<UpdateResponse>(&bytes)
         .map(Some)
-        .map_err(|err| format!("解析更新响应失败: {}", err))
+        .map_err(|err| format!("Could not parse update response: {}", err))
 }
 
 pub(crate) fn select_download_url(
@@ -239,7 +239,7 @@ mod tests {
             .await
             .expect_err("5xx 仍是错误");
         assert!(
-            error.contains("异常状态码"),
+            error.contains("Unexpected update HTTP status"),
             "错误信息应带上状态码: {error}"
         );
     }
@@ -255,7 +255,7 @@ mod tests {
             .await
             .expect_err("损坏 manifest 应返回错误");
 
-        assert!(error.contains("解析本地更新文件失败"));
+        assert!(error.contains("Could not parse local update file"));
         assert!(error.contains(&manifest_path.display().to_string()));
     }
 
@@ -377,7 +377,7 @@ mod tests {
             Some("https://example.test/i686.zip".to_string()),
             select_download_url_for_keys(
                 &response,
-                Some("https://default.example.test/navop.zip".to_string()),
+                Some("https://default.example.test/optinel.zip".to_string()),
                 keys
             )
         );
@@ -399,16 +399,16 @@ mod tests {
                 "packages": [
                     {
                         "target": "x86_64-unknown-linux-gnu",
-                        "file": "navop-0.23.1-linux-x64.tar.gz",
-                        "url": "https://cdn.example.test/navop-0.23.1-linux-x64.tar.gz",
-                        "github_url": "https://github.example.test/navop-0.23.1-linux-x64.tar.gz",
+                        "file": "optinel-0.23.1-linux-x64.tar.gz",
+                        "url": "https://cdn.example.test/optinel-0.23.1-linux-x64.tar.gz",
+                        "github_url": "https://github.example.test/optinel-0.23.1-linux-x64.tar.gz",
                         "sha256": "tar-sha"
                     },
                     {
                         "target": "x86_64-unknown-linux-gnu",
-                        "file": "navop_0.23.1_amd64.AppImage",
-                        "url": "https://cdn.example.test/navop_0.23.1_amd64.AppImage",
-                        "github_url": "https://github.example.test/navop_0.23.1_amd64.AppImage",
+                        "file": "optinel_0.23.1_amd64.AppImage",
+                        "url": "https://cdn.example.test/optinel_0.23.1_amd64.AppImage",
+                        "github_url": "https://github.example.test/optinel_0.23.1_amd64.AppImage",
                         "sha256": "appimage-sha"
                     }
                 ]
@@ -418,9 +418,9 @@ mod tests {
 
         assert_eq!(
             Some(AppImagePackage {
-                url: "https://cdn.example.test/navop_0.23.1_amd64.AppImage".to_string(),
+                url: "https://cdn.example.test/optinel_0.23.1_amd64.AppImage".to_string(),
                 fallback_url: Some(
-                    "https://github.example.test/navop_0.23.1_amd64.AppImage".to_string()
+                    "https://github.example.test/optinel_0.23.1_amd64.AppImage".to_string()
                 ),
                 sha256: Some("appimage-sha".to_string()),
             }),

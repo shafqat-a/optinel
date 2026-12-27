@@ -723,7 +723,7 @@ mod tests {
     fn json_input_grammar_produces_colored_spans() {
         use gpui_component::highlighter::{HighlightTheme, SyntaxHighlighter};
 
-        let source = r#"{"name": "navop", "count": 42, "ok": true, "nested": {"a": [1, 2]}}"#;
+        let source = r#"{"name": "optinel", "count": 42, "ok": true, "nested": {"a": [1, 2]}}"#;
         let mut highlighter = SyntaxHighlighter::new("json");
         assert_eq!(
             "json",

@@ -151,9 +151,9 @@ RemoteFileEditor:
       zh-CN: 确认外部编辑器
       zh-HK: 確認外部編輯器
     launch_message:
-      en: "Navop will launch: %{program}"
-      zh-CN: "Navop 将启动：%{program}"
-      zh-HK: "Navop 將啟動：%{program}"
+      en: "Optinel will launch: %{program}"
+      zh-CN: "Optinel 将启动：%{program}"
+      zh-HK: "Optinel 將啟動：%{program}"
   notification:
     saved_with_parse_error:
       en: "Saved, but the document has a syntax error: %{message}"

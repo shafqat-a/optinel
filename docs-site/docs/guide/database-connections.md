@@ -1,6 +1,6 @@
 # 数据库连接
 
-Navop 内置支持 MySQL、PostgreSQL、SQLite、DuckDB、SQL Server、Oracle、ClickHouse；TDengine 改为通过扩展市场安装的驱动提供（官方 taos WebSocket 驱动，经 taosAdapter :6041 连接，纯 Rust 无需本地 C 依赖），并可通过扩展增加达梦、金仓、GBase 8s、OceanBase、openGauss、IoTDB 等数据库。历史内置 TDengine 连接在打开时会提示安装对应驱动扩展。具体字段和能力取决于驱动与服务器版本。
+Optinel 内置支持 MySQL、PostgreSQL、SQLite、DuckDB、SQL Server、Oracle、ClickHouse；TDengine 改为通过扩展市场安装的驱动提供（官方 taos WebSocket 驱动，经 taosAdapter :6041 连接，纯 Rust 无需本地 C 依赖），并可通过扩展增加达梦、金仓、GBase 8s、OceanBase、openGauss、IoTDB 等数据库。历史内置 TDengine 连接在打开时会提示安装对应驱动扩展。具体字段和能力取决于驱动与服务器版本。
 
 内置 Oracle 驱动依赖 [Oracle Instant Client](https://www.oracle.com/database/technologies/instant-client/downloads.html)；若不希望安装 Instant Client，可从扩展市场安装纯 Go Oracle 驱动。连接 Oracle 时可按需选择 Native 或 Go 驱动。
 
@@ -18,7 +18,7 @@ Navop 内置支持 MySQL、PostgreSQL、SQLite、DuckDB、SQL Server、Oracle、
 
 SQLite 和 DuckDB 可以直接选择本地文件，也可以通过系统文件关联打开 `.db` 或 `.duckdb`。打开前确认文件路径、读写权限和锁状态；若文件来自生产系统或其他程序仍在写入，先复制到安全位置进行分析。
 
-相对路径、网络磁盘和云盘同步目录可能导致锁或一致性问题。重要修改前制作文件级备份，并避免让多个工具同时写同一个数据库文件。删除 Navop 连接不会等同于删除数据库文件，但任何 SQL 写入仍会修改文件内容。
+相对路径、网络磁盘和云盘同步目录可能导致锁或一致性问题。重要修改前制作文件级备份，并避免让多个工具同时写同一个数据库文件。删除 Optinel 连接不会等同于删除数据库文件，但任何 SQL 写入仍会修改文件内容。
 
 ## 代理与 SSH 隧道
 
@@ -68,7 +68,7 @@ Schema 过滤可自动隐藏系统对象、仅包含指定 Schema、排除指定
 1. 选择本地文件，或通过系统打开 `.db`、`.duckdb`。
 2. 如果文件仍被其他程序写入，先复制到测试目录。
 3. 打开后先浏览表结构，再执行只读查询。
-4. 修改前保存文件副本；删除 Navop 连接不会删除文件，但 SQL 写入会改变文件内容。
+4. 修改前保存文件副本；删除 Optinel 连接不会删除文件，但 SQL 写入会改变文件内容。
 
 ### SSH 隧道后的数据库
 

@@ -12319,19 +12319,19 @@ mod tests {
         let source = ComposerContextSource {
             snapshot: Arc::new(move |_: &mut gpui::App| ComposerContextSnapshot {
                 workspace: ComposerWorkspaceInfo {
-                    label: SharedString::from("navop-wt-ai-workbench"),
-                    path: Some(SharedString::from("/tmp/navop-wt-ai-workbench")),
+                    label: SharedString::from("optinel-wt-ai-workbench"),
+                    path: Some(SharedString::from("/tmp/optinel-wt-ai-workbench")),
                     is_git_repo: true,
                 },
                 workspace_options: vec![ComposerWorkspaceOption::new(
-                    "navop-wt-ai-workbench",
-                    "/tmp/navop-wt-ai-workbench",
+                    "optinel-wt-ai-workbench",
+                    "/tmp/optinel-wt-ai-workbench",
                     true,
                 )],
                 branches: vec![ComposerBranchOption::new("impl/ai-workbench", true, false)],
                 worktree: ComposerWorktreeState {
                     enabled: false,
-                    label: Some(SharedString::from("navop-wt-ai-workbench")),
+                    label: Some(SharedString::from("optinel-wt-ai-workbench")),
                     pending: false,
                 },
             }),
@@ -12418,7 +12418,7 @@ mod tests {
                 branches: vec![ComposerBranchOption::new("main", true, false)],
                 worktree: ComposerWorktreeState {
                     enabled: *enabled_for_snapshot.lock().unwrap(),
-                    label: Some(SharedString::from("navop-wt-chip")),
+                    label: Some(SharedString::from("optinel-wt-chip")),
                     pending: false,
                 },
                 ..Default::default()
@@ -13329,7 +13329,7 @@ mod tests {
 
     /// 切到 ACP 后端前，必须把本地那段对话落进会话缓存。
     ///
-    /// 本地转录归 navop 所有，ACP 会话历史归 agent（靠 load/resume 取回），
+    /// 本地转录归 optinel 所有，ACP 会话历史归 agent（靠 load/resume 取回），
     /// 两者不能共用同一个 `clear`：否则「本地 → ACP → 切回本地」之后本地内容凭空消失。
     #[gpui::test]
     fn leaving_local_backend_stashes_the_local_transcript(cx: &mut TestAppContext) {
@@ -13814,7 +13814,7 @@ mod tests {
         init_test_ui(cx);
         let config =
             AgentChatViewConfig::new(test_runtime("m"), ResourceContext::new(), Vec::new())
-                .with_workspace_root(std::path::PathBuf::from("/tmp/navop-test-ws-a"));
+                .with_workspace_root(std::path::PathBuf::from("/tmp/optinel-test-ws-a"));
         let (view, cx) =
             cx.add_window_view(move |window, cx| AgentChatView::new(config, window, cx));
 
@@ -13833,7 +13833,7 @@ mod tests {
             assert_eq!(Some(blank.clone()), view.draft_session, "前置：白纸被记下");
 
             // 壳层切到工作区 B（直接改字段：绕开 set_workspace_root 的设置落盘）。
-            view.workspace_root = std::path::PathBuf::from("/tmp/navop-test-ws-b");
+            view.workspace_root = std::path::PathBuf::from("/tmp/optinel-test-ws-b");
 
             // B 里点「新建」：不能切回 A 的白纸，要给 B 造一张新纸。
             view.new_session(cx);
@@ -13849,12 +13849,12 @@ mod tests {
             assert!(
                 view.session_roots
                     .get(&view.current_session)
-                    .is_some_and(|root| root == "/tmp/navop-test-ws-b"),
+                    .is_some_and(|root| root == "/tmp/optinel-test-ws-b"),
                 "新纸必须归属当前工作区"
             );
 
             // 切回工作区 A：那张白纸又能被复用了。
-            view.workspace_root = std::path::PathBuf::from("/tmp/navop-test-ws-a");
+            view.workspace_root = std::path::PathBuf::from("/tmp/optinel-test-ws-a");
             view.new_session(cx);
             assert_eq!(
                 blank, view.current_session,
@@ -17561,7 +17561,7 @@ mod tests {
     fn the_initial_session_knows_its_workspace(cx: &mut TestAppContext) {
         init_test_ui(cx);
         let config = AgentChatViewConfig::new(test_runtime("m"), ResourceContext::new(), vec![])
-            .with_workspace_root(std::path::PathBuf::from("/tmp/navop-test-ws-a"));
+            .with_workspace_root(std::path::PathBuf::from("/tmp/optinel-test-ws-a"));
         let (view, cx) =
             cx.add_window_view(move |window, cx| AgentChatView::new(config, window, cx));
 
@@ -17570,7 +17570,7 @@ mod tests {
                 view.session_roots
                     .get(&view.current_session)
                     .map(String::as_str),
-                Some("/tmp/navop-test-ws-a"),
+                Some("/tmp/optinel-test-ws-a"),
                 "初始会话必须记住它的工作区，否则它在侧栏里会先显示成「未分组」"
             );
         });
@@ -17687,7 +17687,7 @@ mod tests {
             .expect("time")
             .as_nanos();
         let db_path = std::env::temp_dir().join(format!(
-            "navop-ai-chat-view-sessions-{}-{unique}.db",
+            "optinel-ai-chat-view-sessions-{}-{unique}.db",
             std::process::id(),
         ));
         let _ = std::fs::remove_file(&db_path);
@@ -17939,7 +17939,7 @@ mod tests {
         });
 
         let config = AgentChatViewConfig::new(test_runtime("m"), ResourceContext::new(), vec![])
-            .with_workspace_root(std::path::PathBuf::from("/tmp/navop-test-drafts"));
+            .with_workspace_root(std::path::PathBuf::from("/tmp/optinel-test-drafts"));
         let (view, cx) =
             cx.add_window_view(move |window, cx| AgentChatView::new(config, window, cx));
         cx.run_until_parked();
@@ -18072,7 +18072,7 @@ mod tests {
             )],
         };
         let config = AgentChatViewConfig::new(test_runtime("m"), resources, vec![])
-            .with_workspace_root(std::path::PathBuf::from("/tmp/navop-test-ws-a"));
+            .with_workspace_root(std::path::PathBuf::from("/tmp/optinel-test-ws-a"));
         let (view, cx) =
             cx.add_window_view(move |window, cx| AgentChatView::new(config, window, cx));
 
@@ -19267,7 +19267,7 @@ mod tests {
         static ONCE: std::sync::Once = std::sync::Once::new();
         ONCE.call_once(|| {
             let data_dir =
-                std::env::temp_dir().join(format!("navop-test-paths-{}", std::process::id()));
+                std::env::temp_dir().join(format!("optinel-test-paths-{}", std::process::id()));
             let context = one_core::app_paths::AppPathResolutionContext {
                 executable_path: std::env::current_exe().unwrap_or_default(),
                 current_dir: std::env::current_dir().unwrap_or_default(),
@@ -19303,7 +19303,7 @@ mod tests {
         let before = cx.update(|cx| AppSettings::current(cx).log_file_path.clone());
         cx.update(|cx| {
             AppSettings::update_and_save(cx, |settings| {
-                settings.log_file_path = "/navop-test/sentinel.log".to_string();
+                settings.log_file_path = "/optinel-test/sentinel.log".to_string();
             });
         });
 
@@ -20124,7 +20124,7 @@ mod tests {
         });
 
         view.update(cx, |view, cx| {
-            view.apply_workspace_root(std::path::PathBuf::from("/tmp/navop-wt-under-test"), cx)
+            view.apply_workspace_root(std::path::PathBuf::from("/tmp/optinel-wt-under-test"), cx)
         });
         cx.run_until_parked();
 

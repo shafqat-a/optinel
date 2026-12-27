@@ -3,34 +3,34 @@ pub type X11Result<T> = Result<T, X11Error>;
 
 #[derive(Debug, thiserror::Error, Eq, PartialEq)]
 pub enum X11Error {
-    #[error("找不到本机 DISPLAY（未安装或未启动 X server）")]
+    #[error("Local DISPLAY not found. Check that an X server is installed and running.")]
     DisplayNotFound,
-    #[error("DISPLAY 格式无法解析：{0}")]
+    #[error("Could not parse DISPLAY: {0}")]
     DisplayMalformed(String),
-    #[error("display 编号 {0} 无法映射到合法 TCP 端口")]
+    #[error("Display number {0} does not map to a valid TCP port")]
     DisplayPortOverflow(u16),
-    #[error("读取 Xauthority 文件失败：{0}")]
+    #[error("Could not read Xauthority file: {0}")]
     AuthorityUnreadable(String),
-    #[error("Xauthority 记录被截断")]
+    #[error("Truncated Xauthority record")]
     AuthorityTruncated,
-    #[error("Xauthority 中没有适用于本 DISPLAY 的 MIT-MAGIC-COOKIE-1 记录")]
+    #[error("Xauthority has no MIT-MAGIC-COOKIE-1 record for this DISPLAY")]
     AuthorityNoMatch,
-    #[error("cookie 数据非法：{0}")]
+    #[error("Invalid cookie data: {0}")]
     CookieMalformed(String),
-    #[error("未知的 X11 认证协议名：{0}")]
+    #[error("Unknown X11 authentication protocol: {0}")]
     UnknownAuthName(String),
-    #[error("setup 报文字节序标记非法：{0:#04x}")]
+    #[error("Invalid byte order marker in setup packet: {0:#04x}")]
     BadByteOrderMark(u8),
-    #[error("setup 报文长度不足")]
+    #[error("Truncated setup packet")]
     SetupTruncated,
-    #[error("setup 报文认证区超过 {0} 字节上限")]
+    #[error("Setup authentication data exceeds the {0}-byte limit")]
     SetupOversized(usize),
-    #[error("远端出示的 cookie 未通过校验")]
+    #[error("The remote cookie failed verification")]
     CookieRejected,
-    #[error("X11 setup 健康检查超时")]
+    #[error("X11 setup health check timed out")]
     ProbeTimeout,
-    #[error("X11 setup 健康检查 I/O 失败：{0}")]
+    #[error("X11 setup health check I/O failed: {0}")]
     ProbeIo(String),
-    #[error("X11 setup 健康检查被拒绝：{0}")]
+    #[error("X11 setup health check rejected: {0}")]
     ProbeRejected(String),
 }

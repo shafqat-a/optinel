@@ -66,12 +66,12 @@ mod tests {
             Some(PathBuf::from("fixtures/latest.json"))
         );
         assert_eq!(
-            local_file_path("/tmp/navop/latest.json"),
-            Some(PathBuf::from("/tmp/navop/latest.json"))
+            local_file_path("/tmp/optinel/latest.json"),
+            Some(PathBuf::from("/tmp/optinel/latest.json"))
         );
         assert_eq!(
-            local_file_path(r"C:\navop\latest.json"),
-            Some(PathBuf::from(r"C:\navop\latest.json"))
+            local_file_path(r"C:\optinel\latest.json"),
+            Some(PathBuf::from(r"C:\optinel\latest.json"))
         );
     }
 
@@ -96,22 +96,22 @@ mod tests {
     #[test]
     fn resolves_relative_package_path_from_local_manifest_directory() {
         assert_eq!(
-            resolve_local_reference("/tmp/navop/latest.json", "packages/navop.tar.gz"),
-            PathBuf::from("/tmp/navop")
-                .join("packages/navop.tar.gz")
+            resolve_local_reference("/tmp/optinel/latest.json", "packages/optinel.tar.gz"),
+            PathBuf::from("/tmp/optinel")
+                .join("packages/optinel.tar.gz")
                 .to_string_lossy()
                 .into_owned()
         );
         assert_eq!(
             resolve_local_reference(
-                "/tmp/navop/latest.json",
-                "https://example.test/navop.tar.gz"
+                "/tmp/optinel/latest.json",
+                "https://example.test/optinel.tar.gz"
             ),
-            "https://example.test/navop.tar.gz"
+            "https://example.test/optinel.tar.gz"
         );
         assert_eq!(
-            resolve_local_reference("/tmp/navop/latest.json", "/fixtures/navop.tar.gz"),
-            "/fixtures/navop.tar.gz"
+            resolve_local_reference("/tmp/optinel/latest.json", "/fixtures/optinel.tar.gz"),
+            "/fixtures/optinel.tar.gz"
         );
     }
 }

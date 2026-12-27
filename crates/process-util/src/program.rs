@@ -296,13 +296,13 @@ mod tests {
     fn resolution_prefers_path_over_fallback_dirs() {
         let on_path = temp_dir("path-first");
         let fallback = temp_dir("fallback-second");
-        let program_name = executable_names("navop-test-program")[0].clone();
+        let program_name = executable_names("optinel-test-program")[0].clone();
         write_program(&on_path.join(&program_name));
         write_program(&fallback.join(&program_name));
 
         let path = std::env::join_paths([on_path.as_path()]).expect("join path");
         let resolved = resolve_program_in(
-            "navop-test-program",
+            "optinel-test-program",
             Some(path.as_os_str()),
             std::slice::from_ref(&fallback),
         );
@@ -315,11 +315,11 @@ mod tests {
     #[test]
     fn resolution_falls_back_to_gui_invisible_dirs() {
         let fallback = temp_dir("fallback-only");
-        let program_name = executable_names("navop-test-program")[0].clone();
+        let program_name = executable_names("optinel-test-program")[0].clone();
         write_program(&fallback.join(&program_name));
 
         let resolved =
-            resolve_program_in("navop-test-program", None, std::slice::from_ref(&fallback));
+            resolve_program_in("optinel-test-program", None, std::slice::from_ref(&fallback));
 
         assert_eq!(Some(fallback.join(&program_name)), resolved);
         let _ = std::fs::remove_dir_all(&fallback);
@@ -333,7 +333,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let dir = temp_dir("not-executable");
-        let program_name = executable_names("navop-test-program")[0].clone();
+        let program_name = executable_names("optinel-test-program")[0].clone();
         std::fs::write(dir.join(&program_name), "#!/bin/sh\n").expect("write fake program");
         std::fs::set_permissions(
             dir.join(&program_name),
@@ -343,7 +343,7 @@ mod tests {
 
         assert_eq!(
             None,
-            resolve_program_in("navop-test-program", None, std::slice::from_ref(&dir))
+            resolve_program_in("optinel-test-program", None, std::slice::from_ref(&dir))
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -351,7 +351,7 @@ mod tests {
     #[test]
     fn absolute_paths_are_used_without_searching() {
         let dir = temp_dir("absolute");
-        let program_name = executable_names("navop-test-program")[0].clone();
+        let program_name = executable_names("optinel-test-program")[0].clone();
         let program = dir.join(&program_name);
         write_program(&program);
 
@@ -360,7 +360,7 @@ mod tests {
         assert_eq!(Some(program), resolved);
         assert_eq!(
             None,
-            resolve_program_in("/definitely/missing/navop-test-program", None, &[]),
+            resolve_program_in("/definitely/missing/optinel-test-program", None, &[]),
             "缺失的绝对路径必须解析失败，而不是回落到 PATH 搜索"
         );
         let _ = std::fs::remove_dir_all(&dir);
@@ -368,19 +368,19 @@ mod tests {
 
     #[test]
     fn child_path_prepends_the_program_directory_once() {
-        let program = Path::new("/opt/navop-toolchain/bin/npx");
+        let program = Path::new("/opt/optinel-toolchain/bin/npx");
         let path = child_path_with_program_dir(program);
         let parts: Vec<PathBuf> = std::env::split_paths(&path).collect();
 
         assert_eq!(
-            Some(Path::new("/opt/navop-toolchain/bin")),
+            Some(Path::new("/opt/optinel-toolchain/bin")),
             parts.first().map(PathBuf::as_path)
         );
         assert_eq!(
             1,
             parts
                 .iter()
-                .filter(|part| part.as_path() == Path::new("/opt/navop-toolchain/bin"))
+                .filter(|part| part.as_path() == Path::new("/opt/optinel-toolchain/bin"))
                 .count()
         );
     }
@@ -401,7 +401,7 @@ mod tests {
     #[test]
     fn child_path_appends_gui_invisible_toolchain_dirs() {
         let fallback = temp_dir("child-path-fallback");
-        let program = Path::new("/opt/navop-toolchain/bin/npx");
+        let program = Path::new("/opt/optinel-toolchain/bin/npx");
         let process_path = std::env::join_paths([Path::new("/usr/bin"), Path::new("/bin")])
             .expect("join process path");
 
@@ -413,7 +413,7 @@ mod tests {
         let parts: Vec<PathBuf> = std::env::split_paths(&path).collect();
 
         assert_eq!(
-            Some(Path::new("/opt/navop-toolchain/bin")),
+            Some(Path::new("/opt/optinel-toolchain/bin")),
             parts.first().map(PathBuf::as_path),
             "程序目录必须排在最前，npx 才能找到同目录的 node"
         );
@@ -441,7 +441,7 @@ mod tests {
     #[cfg(not(windows))]
     #[test]
     fn child_path_always_keeps_base_system_dirs() {
-        let path = child_path_in(Path::new("/opt/navop-toolchain/bin/npx"), None, &[]);
+        let path = child_path_in(Path::new("/opt/optinel-toolchain/bin/npx"), None, &[]);
         let parts: Vec<PathBuf> = std::env::split_paths(&path).collect();
 
         for dir in BASE_SYSTEM_DIRS {

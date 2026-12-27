@@ -83,7 +83,7 @@ pub enum TerminalEvent {
     /// 记录 shell 实际执行过的命令
     CommandRecorded(String),
     /// 交互 PTY 的设备路径；tmux client 探测通过 tty 精确匹配。
-    NavopTty(String),
+    OptinelTty(String),
     /// tmux 控制通道已完成初始快照。
     TmuxAttached {
         state: crate::tmux::TmuxSessionState,
@@ -203,7 +203,7 @@ fn terminal_event_from_osc_event(event: OscEvent) -> TerminalEvent {
         OscEvent::CommandFinished { exit_code } => TerminalEvent::CommandFinished { exit_code },
         OscEvent::WorkingDirChanged(reported) => TerminalEvent::WorkingDirChanged(reported),
         OscEvent::CommandRecorded(command) => TerminalEvent::CommandRecorded(command),
-        OscEvent::NavopTty(tty) => TerminalEvent::NavopTty(tty),
+        OscEvent::OptinelTty(tty) => TerminalEvent::OptinelTty(tty),
         OscEvent::Notification(notification) => TerminalEvent::Notification(notification),
     }
 }

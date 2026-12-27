@@ -48,7 +48,7 @@ impl WorkspaceEditor {
 
     /// 打开（或聚焦已打开的）整轮快照 diff 标签页。
     ///
-    /// 同一 `navop://last-turn-review` key 复用标签页：每轮刷新同一页，
+    /// 同一 `optinel://last-turn-review` key 复用标签页：每轮刷新同一页，
     /// 不会为每一轮开出新标签。
     pub fn open_snapshot_diff(
         &mut self,

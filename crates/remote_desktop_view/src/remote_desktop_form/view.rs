@@ -57,7 +57,10 @@ impl RemoteDesktopFormWindow {
                 t!("RemoteDesktopForm.label_port").to_string(),
                 Input::new(&self.port_input),
             ))
-            .child(self.render_form_row("钥匙串".to_string(), self.credential_picker.clone()))
+            .when(self.protocol == RemoteDesktopProtocol::Rdp, |form| {
+                form.child(self.render_form_row("Network route".to_string(), self.network_route.clone()))
+            })
+            .child(self.render_form_row("Keychain".to_string(), self.credential_picker.clone()))
             .when(credential_is_manual, |form| {
                 form.child(self.render_form_row(
                     t!("RemoteDesktopForm.label_username").to_string(),
@@ -147,7 +150,7 @@ impl RemoteDesktopFormWindow {
                         Input::new(&self.proxy_port_input),
                     ))
                     .child(self.render_form_row(
-                        "钥匙串".to_string(),
+                        "Keychain".to_string(),
                         self.proxy_credential_picker.clone(),
                     ))
                     .when(proxy_credential_is_manual, |form| {

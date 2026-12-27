@@ -756,12 +756,12 @@ fn build_data_sync_plan_with_dialect(
         });
         ddl_count += 1;
         warnings.push(format!(
-            "目标表 `{}` 不存在，已按目标方言在同步计划开头生成 CREATE TABLE 语句",
+            "Target table `{}` is missing. A CREATE TABLE statement in the target dialect was added to the start of the sync plan.",
             result.target_table
         ));
     } else if result.target_table_missing {
         warnings.push(format!(
-            "目标表 `{}` 不存在，但缺少源表结构信息，无法生成 CREATE TABLE 语句",
+            "Target table `{}` is missing. Cannot generate CREATE TABLE without the source schema.",
             result.target_table
         ));
     }
@@ -848,7 +848,7 @@ fn build_data_sync_plan_with_dialect(
             destructive: true, // 破坏性操作
             transactional_safe: true,
             selected_by_default: false, // P0: 默认不选中
-            warnings: vec!["此操作将删除目标表中的数据".to_string()],
+            warnings: vec!["This will delete data from the target table.".to_string()],
         });
     }
 
@@ -1567,11 +1567,11 @@ fn table_designer_statement_safety(
         .any(|diff| matches!(diff.status, DiffStatus::Modified));
     let selected_by_default = !destructive && !modified_indexes;
     let warnings = if rebuilds_sqlite_table {
-        vec!["SQLite 将通过重建表来同步此结构变更，请先确认数据备份".to_string()]
+        vec!["SQLite will rebuild the table to apply this schema change. Check your backup first.".to_string()]
     } else if destructive {
-        vec!["此操作会修改或删除目标表结构，请先确认数据备份".to_string()]
+        vec!["This will change or remove the target table structure. Check your backup first.".to_string()]
     } else if modified_indexes {
-        vec!["此操作会重建目标索引，请先确认现有索引可被替换".to_string()]
+        vec!["This will rebuild the target index. Make sure the existing index can be replaced.".to_string()]
     } else {
         vec![]
     };
@@ -2220,7 +2220,7 @@ fn build_schema_sync_plan_with_dialect(
             transactional_safe: true,
             selected_by_default: true,
             warnings: vec![format!(
-                "此操作先移除指向即将删除的表 `{}` 的外键",
+                "This will first remove foreign keys referencing table `{}` before dropping it.",
                 edge.ref_table
             )],
         });
@@ -2401,11 +2401,11 @@ fn build_schema_sync_plan_with_dialect(
                 if !sql.trim_end().ends_with(';') {
                     sql.push(';');
                 }
-                let mut drop_warnings = vec!["此操作将删除表及其所有数据".to_string()];
+                let mut drop_warnings = vec!["This will drop the table and delete all its data.".to_string()];
                 if let Some(dependents) = dependency_plan.dependents_of(&table_diff.name) {
                     if !dependents.is_empty() {
                         drop_warnings.push(format!(
-                            "此表被以下外键引用，计划会先删除这些外键：{}",
+                            "The plan will first remove these foreign keys referencing this table: {}",
                             dependents.join(", ")
                         ));
                     }
@@ -2474,7 +2474,7 @@ fn build_schema_sync_plan_with_dialect(
                                 selected_by_default: fk_diff.status == DiffStatus::Removed,
                                 warnings: if fk_diff.status == DiffStatus::Modified {
                                     vec![
-                                        "此操作会重建目标外键，请先确认现有外键可被替换"
+                                        "This will rebuild the target foreign key. Make sure it can be replaced."
                                             .to_string(),
                                     ]
                                 } else {
@@ -2564,7 +2564,7 @@ fn build_schema_sync_plan_with_dialect(
                                     destructive: true,
                                     transactional_safe: true,
                                     selected_by_default: false,
-                                    warnings: vec!["此操作将删除列及其所有数据".to_string()],
+                                    warnings: vec!["This will drop the column and delete all its data.".to_string()],
                                 });
                             }
                             DiffStatus::Modified => {
@@ -2635,7 +2635,7 @@ fn build_schema_sync_plan_with_dialect(
                                     };
 
                                     let mut statement_warnings = vec![
-                                        "此操作可能导致数据类型转换失败或数据丢失".to_string(),
+                                        "This may cause type conversion failures or data loss.".to_string(),
                                     ];
                                     statement_warnings.extend(mapped_column.warnings.clone());
                                     statements.push(SyncStatement {
@@ -2777,7 +2777,7 @@ fn build_schema_sync_plan_with_dialect(
                                         transactional_safe: true,
                                         selected_by_default: false,
                                         warnings: vec![
-                                            "此操作会删除目标主键约束，请先确认依赖关系"
+                                            "This will remove the target primary key constraint. Check its dependencies first."
                                                 .to_string(),
                                         ],
                                     });
@@ -2825,7 +2825,7 @@ fn build_schema_sync_plan_with_dialect(
                                             transactional_safe: true,
                                             selected_by_default: false,
                                             warnings: vec![
-                                                "此操作会重建目标主键约束，请先确认依赖关系"
+                                                "This will rebuild the target primary key constraint. Check its dependencies first."
                                                     .to_string(),
                                             ],
                                         });
@@ -2841,7 +2841,7 @@ fn build_schema_sync_plan_with_dialect(
                                             transactional_safe: true,
                                             selected_by_default: false,
                                             warnings: vec![
-                                                "此操作会重建目标主键约束，请先确认依赖关系"
+                                                "This will rebuild the target primary key constraint. Check its dependencies first."
                                                     .to_string(),
                                             ],
                                         });
@@ -2861,7 +2861,7 @@ fn build_schema_sync_plan_with_dialect(
                                             transactional_safe: true,
                                             selected_by_default: false,
                                             warnings: vec![
-                                                "此操作会重建目标索引，请先确认现有索引可被替换"
+                                                "This will rebuild the target index. Make sure the existing index can be replaced."
                                                     .to_string(),
                                             ],
                                         });
@@ -2877,7 +2877,7 @@ fn build_schema_sync_plan_with_dialect(
                                             transactional_safe: true,
                                             selected_by_default: false,
                                             warnings: vec![
-                                                "此操作会重建目标索引，请先确认现有索引可被替换"
+                                                "This will rebuild the target index. Make sure the existing index can be replaced."
                                                     .to_string(),
                                             ],
                                         });
@@ -2914,7 +2914,7 @@ fn build_schema_sync_plan_with_dialect(
                                     selected_by_default: fk_diff.status == DiffStatus::Added,
                                     warnings: if fk_diff.status == DiffStatus::Modified {
                                         vec![
-                                            "此操作会重建目标外键，请先确认现有外键可被替换"
+                                            "This will rebuild the target foreign key. Make sure it can be replaced."
                                                 .to_string(),
                                         ]
                                     } else {
@@ -3217,7 +3217,7 @@ fn mapped_column_schema_to_definition(
     );
     let mapping_warning = mapping.warning.as_deref().map(|warning| {
         format!(
-            "字段 `{}.{}`：{}",
+            "Column `{}.{}`: {}",
             table_name.trim(),
             source.name.trim(),
             warning
@@ -3227,7 +3227,7 @@ fn mapped_column_schema_to_definition(
     if mapping.compatibility == TypeCompatibility::Unsupported {
         return Err(mapping_warning.unwrap_or_else(|| {
             format!(
-                "字段 `{}.{}` 的类型 `{}` 无法安全映射到目标数据库，已跳过相关同步 SQL",
+                "Cannot safely map column `{}.{}` of type `{}` to the target database. Skipped the related sync SQL.",
                 table_name.trim(),
                 source.name.trim(),
                 source.data_type
@@ -3593,13 +3593,13 @@ mod tests {
             statement
                 .warnings
                 .iter()
-                .any(|warning| warning.contains("时区语义"))
+                .any(|warning| warning.contains("time zone semantics"))
         );
         assert!(
             statement
                 .warnings
                 .iter()
-                .any(|warning| warning.contains("精度"))
+                .any(|warning| warning.contains("precision"))
         );
     }
 
@@ -5230,7 +5230,7 @@ mod tests {
             name: "fk_users_department".to_string(),
             columns: vec!["department_id".to_string()],
             ref_table: "departments".to_string(),
-            ref_schema: Some("navop_src".to_string()),
+            ref_schema: Some("optinel_src".to_string()),
             ref_columns: vec!["id".to_string()],
             on_delete: Some("NO ACTION".to_string()),
             on_update: Some("NO ACTION".to_string()),
@@ -5301,9 +5301,9 @@ mod tests {
         let plugin = crate::mysql::MySqlPlugin::new();
         let plan = build_schema_sync_plan_with_plugin_options_for_source_namespace(
             &result,
-            "navop_dst",
+            "optinel_dst",
             None,
-            Some("navop_src"),
+            Some("optinel_src"),
             None,
             &DatabaseType::MySQL,
             &plugin,
@@ -5313,7 +5313,7 @@ mod tests {
         assert!(
             plan.statements.iter().any(|statement| statement
                 .sql
-                .contains("REFERENCES `navop_dst`.`departments`")),
+                .contains("REFERENCES `optinel_dst`.`departments`")),
             "designer ALTER must remap the source-qualified foreign key: {:?}",
             plan.statements
                 .iter()
@@ -5323,7 +5323,7 @@ mod tests {
         assert!(
             plan.statements
                 .iter()
-                .all(|statement| !statement.sql.contains("`navop_src`")),
+                .all(|statement| !statement.sql.contains("`optinel_src`")),
             "no sync statement may keep the source database prefix"
         );
         assert!(plan.statements.iter().any(|statement| {

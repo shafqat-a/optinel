@@ -31,7 +31,7 @@ const APPROVAL_TIMEOUT_RANGE: (f64, f64) = (5_000.0, 600_000.0);
 /// 打开设置页。
 pub fn open_settings(window: &mut Window, cx: &mut App) {
     open_reusable_popup_window(
-        PopupWindowOptions::new("设置").size(DIALOG_WIDTH, DIALOG_HEIGHT),
+        PopupWindowOptions::new("Settings").size(DIALOG_WIDTH, DIALOG_HEIGHT),
         SETTINGS_REUSE_KEY,
         |window, cx| cx.new(|cx| SettingsDialog::new(window, cx)),
         Some(window),
@@ -78,7 +78,7 @@ fn general_page(cx: &App) -> SettingPage {
     let mut groups = vec![appearance_group(cx), mcp_group(cx), security_group()];
     groups.push(migration_group());
     groups.push(about_group());
-    SettingPage::new("通用").groups(groups)
+    SettingPage::new("General").groups(groups)
 }
 
 /// 迁移：所有产品共用同一个导入入口。
@@ -87,10 +87,10 @@ fn general_page(cx: &App) -> SettingPage {
 /// 导入走同一份迁移包规划逻辑（判重、重命名、工作区匹配），导入后通过连接
 /// 事件刷新列表。
 fn migration_group() -> SettingGroup {
-    SettingGroup::new().title("迁移").items([button_item(
+    SettingGroup::new().title("Migration").items([button_item(
         "import-connections",
-        "导入连接",
-        "从迁移包或全量 Navop 数据库导入连接；重复连接会自动追加后缀",
+        "Import connections",
+        "Import connections from a migration package or the full Optinel database. Duplicate names receive a suffix.",
         |window, cx| {
             crate::import::open_import_dialog(window, cx);
         },
@@ -102,27 +102,27 @@ fn migration_group() -> SettingGroup {
 /// 独立产品没有账户与云同步，但主密钥、凭据库都是纯本地能力，必须能用；
 /// 云端相关动作由 `VaultHostHooks` 注入，未注入时自然降级为 no-op。
 fn security_group() -> SettingGroup {
-    SettingGroup::new().title("安全与凭据").items([
+    SettingGroup::new().title("Security and credentials").items([
         button_item(
             "open-credential-vault",
-            "打开凭据库",
-            "管理已保存的凭据；锁定状态下只能看摘要",
+            "Open keychain",
+            "Manage saved credentials. Only summaries are visible while locked.",
             |window, cx| {
                 crate::vault::open_credential_vault(window, cx);
             },
         ),
         button_item(
             "change-master-key",
-            "修改主密钥",
-            "需要用旧主密钥解锁一次",
+            "Change master key",
+            "Unlock once with your old master key",
             |window, cx| {
                 crate::vault::dialogs::show_change_master_key_dialog(window, cx, None);
             },
         ),
         button_item(
             "reset-master-key",
-            "重置主密钥",
-            "会清空本地已加密数据，需输入 RESET 确认",
+            "Reset master key",
+            "Deletes local encrypted data. Type RESET to confirm.",
             |window, cx| {
                 crate::vault::dialogs::show_reset_master_key_dialog(window, cx, None);
             },
@@ -146,37 +146,37 @@ fn button_item(
 }
 
 fn appearance_group(cx: &App) -> SettingGroup {
-    SettingGroup::new().title("外观").items([
+    SettingGroup::new().title("Appearance").items([
         SettingItem::new(
-            "主题模式",
+            "Theme mode",
             SettingField::dropdown(theme_options(), current_theme_mode, set_theme_mode),
         )
-        .description("立即应用到当前界面"),
+        .description("Applies immediately"),
         SettingItem::new(
-            "浅色主题",
+            "Light theme",
             SettingField::scrollable_dropdown(
                 theme_names(cx, ThemeMode::Light),
                 |cx| SharedString::from(AppSettings::global(cx).light_theme.clone()),
                 set_light_theme,
             ),
         )
-        .description("跟随系统或浅色模式时使用"),
+        .description("Used in light mode or when the system uses a light theme"),
         SettingItem::new(
-            "深色主题",
+            "Dark theme",
             SettingField::scrollable_dropdown(
                 theme_names(cx, ThemeMode::Dark),
                 |cx| SharedString::from(AppSettings::global(cx).dark_theme.clone()),
                 set_dark_theme,
             ),
         )
-        .description("跟随系统或深色模式时使用"),
+        .description("Used in dark mode or when the system uses a dark theme"),
         SettingItem::new(
-            "界面语言",
+            "Interface language",
             SettingField::dropdown(locale_options(), current_locale, set_locale),
         )
-        .description("部分领域文案仍为中文"),
+        .description("Choose the language for the interface"),
         SettingItem::new(
-            "界面字体大小",
+            "Interface font size",
             SettingField::number_input(
                 NumberFieldOptions {
                     min: FONT_SIZE_RANGE.0,
@@ -187,9 +187,9 @@ fn appearance_group(cx: &App) -> SettingGroup {
                 set_font_size,
             ),
         )
-        .description("重新打开窗口后完全生效"),
+        .description("Reopen the window to apply all changes"),
         SettingItem::new(
-            "界面缩放（%）",
+            "Interface scale (%)",
             SettingField::number_input(
                 NumberFieldOptions {
                     min: UI_SCALE_RANGE.0,
@@ -200,12 +200,12 @@ fn appearance_group(cx: &App) -> SettingGroup {
                 set_ui_scale,
             ),
         )
-        .description("整套界面的缩放比例"),
+        .description("Scale the entire interface"),
     ])
 }
 
 fn theme_options() -> Vec<(SharedString, SharedString)> {
-    [("system", "跟随系统"), ("light", "浅色"), ("dark", "深色")]
+    [("system", "Follow system"), ("light", "Light"), ("dark", "Dark")]
         .into_iter()
         .map(|(value, label)| {
             (
@@ -228,9 +228,9 @@ fn theme_names(cx: &App, mode: ThemeMode) -> Vec<(SharedString, SharedString)> {
 
 fn locale_options() -> Vec<(SharedString, SharedString)> {
     [
-        ("system", "跟随系统"),
-        ("zh-CN", "简体中文"),
-        ("zh-HK", "繁體中文"),
+        ("system", "Follow system"),
+        ("zh-CN", "Simplified Chinese"),
+        ("zh-HK", "Traditional Chinese"),
         ("en", "English"),
     ]
     .into_iter()
@@ -313,21 +313,21 @@ fn mcp_group(cx: &App) -> SettingGroup {
     let mode = AppSettings::global(cx).mcp.permission_mode.clone();
     SettingGroup::new().title("Public MCP").items([
         SettingItem::new(
-            "允许其它客户端调用",
+            "Allow other clients",
             SettingField::switch(mcp_host::settings_enabled, set_mcp_enabled),
         )
-        .description("开启后，外部 AI 客户端可通过 Public MCP 使用本产品的工具集"),
+        .description("Let external AI clients use this edition’s tools through Public MCP"),
         SettingItem::new(
-            "权限模式",
+            "Permission mode",
             SettingField::dropdown(
                 permission_options(),
                 move |_cx| SharedString::from(mode.as_str()),
                 set_permission_mode,
             ),
         )
-        .description("决定工具调用的审批策略，修改后立即重启 MCP 服务"),
+        .description("Controls tool approval. Changes restart the MCP service immediately."),
         SettingItem::new(
-            "审批超时（毫秒）",
+            "Approval timeout (ms)",
             SettingField::number_input(
                 NumberFieldOptions {
                     min: APPROVAL_TIMEOUT_RANGE.0,
@@ -338,12 +338,12 @@ fn mcp_group(cx: &App) -> SettingGroup {
                 set_approval_timeout,
             ),
         )
-        .description("超过该时间未处理的审批请求会自动拒绝"),
+        .description("Automatically deny requests that are not approved in time"),
     ])
 }
 
 fn permission_options() -> Vec<(SharedString, SharedString)> {
-    [("deny", "拒绝"), ("ask", "每次询问"), ("allow", "直接允许")]
+    [("deny", "Deny"), ("ask", "Always ask"), ("allow", "Allow without asking")]
         .into_iter()
         .map(|(value, label)| {
             (
@@ -383,23 +383,23 @@ fn set_approval_timeout(value: f64, cx: &mut App) {
 
 fn about_group() -> SettingGroup {
     SettingGroup::new()
-        .title("关于")
+        .title("About")
         .item(SettingItem::render(|_options, _window, _cx| {
             let name = crate::identity()
                 .map(|identity| identity.display_name)
-                .unwrap_or("Navop");
+                .unwrap_or("Optinel");
             let app_id = crate::identity()
                 .map(|identity| identity.app_id)
-                .unwrap_or("navop");
+                .unwrap_or("optinel");
             let data_dir = one_core::app_paths::initialized_paths()
                 .and_then(|paths| paths.data_dir())
                 .map(|path| path.display().to_string())
-                .unwrap_or_else(|| "未初始化".to_string());
+                .unwrap_or_else(|| "Not initialized".to_string());
             v_flex()
                 .gap_1()
                 .text_sm()
-                .child(format!("产品：{name}（{app_id}）"))
-                .child(format!("数据目录：{data_dir}"))
-                .child("独立产品与全量产品数据隔离，可分别安装、升级。")
+                .child(format!("Product: {name} ({app_id})"))
+                .child(format!("Data folder: {data_dir}"))
+                .child("Standalone editions and the full edition store data separately. You can install and update each independently.")
         }))
 }

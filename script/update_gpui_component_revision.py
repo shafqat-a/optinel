@@ -93,7 +93,7 @@ def update_manifest(text: str, revision: str, versions: dict[str, str]) -> str:
             break
     missing = sorted(set(versions) - updated)
     if missing:
-        raise ValueError(f"Navop manifest is missing dependencies: {', '.join(missing)}")
+        raise ValueError(f"Optinel manifest is missing dependencies: {', '.join(missing)}")
     return "".join(lines)
 
 
@@ -121,16 +121,16 @@ def update_shell_version(text: str, shell_version: str, label: str) -> str:
 
 
 def desired_files(
-    navop_root: Path, component_dir: Path, revision: str, offline: bool
+    optinel_root: Path, component_dir: Path, revision: str, offline: bool
 ) -> tuple[dict[Path, str], str]:
     versions = package_versions(component_dir, offline)
     shell_version = versions["gpui-shell"]
     changes: dict[Path, str] = {}
 
-    manifest = navop_root / "Cargo.toml"
+    manifest = optinel_root / "Cargo.toml"
     changes[manifest] = update_manifest(manifest.read_text(), revision, versions)
 
-    external_doc = navop_root / "docs/gpui-component-external.md"
+    external_doc = optinel_root / "docs/gpui-component-external.md"
     changes[external_doc] = replace_once(
         external_doc.read_text(),
         r"^rev [0-9a-f]{7,40}$",
@@ -138,7 +138,7 @@ def desired_files(
         "external component revision",
     )
 
-    design_doc = navop_root / "docs/extension-resource-plugins/gpui-shell-extension-design.md"
+    design_doc = optinel_root / "docs/extension-resource-plugins/gpui-shell-extension-design.md"
     design = replace_once(
         design_doc.read_text(),
         r"固定 fork `[0-9a-f]{7,40}`",
@@ -147,7 +147,7 @@ def desired_files(
     )
     changes[design_doc] = design
 
-    validation = navop_root / "crates/extension-runtime/src/extension/manifest/shell_validation.rs"
+    validation = optinel_root / "crates/extension-runtime/src/extension/manifest/shell_validation.rs"
     changes[validation] = replace_once(
         validation.read_text(),
         r'const GPUI_SHELL_VERSION: &str = "[^"]+";',
@@ -156,7 +156,7 @@ def desired_files(
     )
 
     for relative in SHELL_VERSION_FILES:
-        path = navop_root / relative
+        path = optinel_root / relative
         text = changes.get(path, path.read_text())
         changes[path] = update_shell_version(text, shell_version, relative)
 
@@ -169,17 +169,17 @@ def write_atomic(path: Path, text: str) -> None:
     temporary.replace(path)
 
 
-def update_lock(navop_root: Path, offline: bool) -> None:
+def update_lock(optinel_root: Path, offline: bool) -> None:
     command = ["cargo", "update"]
     if offline:
         command.append("--offline")
     for package in DEPENDENCIES.values():
         command.extend(["-p", package])
-    subprocess.run(command, cwd=navop_root, check=True)
+    subprocess.run(command, cwd=optinel_root, check=True)
 
 
-def lock_matches(navop_root: Path, revision: str) -> bool:
-    lock = (navop_root / "Cargo.lock").read_text()
+def lock_matches(optinel_root: Path, revision: str) -> bool:
+    lock = (optinel_root / "Cargo.lock").read_text()
     pattern = re.compile(
         rf'{re.escape(COMPONENT_REPO)}(?:\.git)?\?rev={revision}#{revision}'
     )
@@ -188,18 +188,18 @@ def lock_matches(navop_root: Path, revision: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Update Navop to one gpui-component revision and package version set."
+        description="Update Optinel to one gpui-component revision and package version set."
     )
     parser.add_argument("--component-dir", required=True, type=Path)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--navop-root", type=Path)
+    parser.add_argument("--optinel-root", type=Path)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--skip-lock", action="store_true")
     args = parser.parse_args()
 
     script_dir = Path(__file__).resolve().parent
-    navop_root = (args.navop_root or script_dir.parent).resolve()
+    optinel_root = (args.optinel_root or script_dir.parent).resolve()
     component_dir = args.component_dir.resolve()
     revision = resolve_revision(component_dir, args.revision)
     component_head = resolve_revision(component_dir, "HEAD")
@@ -208,30 +208,30 @@ def main() -> int:
             f"component checkout HEAD is {component_head}, not requested revision {revision}"
         )
     changes, shell_version = desired_files(
-        navop_root, component_dir, revision, args.offline
+        optinel_root, component_dir, revision, args.offline
     )
     changed = [path for path, text in changes.items() if path.read_text() != text]
 
     if args.check:
         if changed:
             for path in changed:
-                print(f"outdated: {path.relative_to(navop_root)}")
+                print(f"outdated: {path.relative_to(optinel_root)}")
             return 1
-        if not args.skip_lock and not lock_matches(navop_root, revision):
+        if not args.skip_lock and not lock_matches(optinel_root, revision):
             print("outdated: Cargo.lock")
             return 1
         print(f"gpui-component revision and versions are current: {revision}")
         return 0
 
     originals = {path: path.read_bytes() for path in changed}
-    lock_path = navop_root / "Cargo.lock"
+    lock_path = optinel_root / "Cargo.lock"
     if not args.skip_lock:
         originals[lock_path] = lock_path.read_bytes()
     try:
         for path in changed:
             write_atomic(path, changes[path])
         if not args.skip_lock:
-            update_lock(navop_root, args.offline)
+            update_lock(optinel_root, args.offline)
     except Exception:
         for path, content in originals.items():
             path.write_bytes(content)

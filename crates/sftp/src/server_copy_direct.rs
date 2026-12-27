@@ -266,9 +266,9 @@ async fn authenticate_direct_copy(
         if error.is::<RemoteCommandTimeout>() {
             anyhow!(
                 "source server did not finish authenticating to the target within {} seconds: \
-{error}. Navop already generated a dedicated SSH key on the source server and installed its public \
+{error}. Optinel already generated a dedicated SSH key on the source server and installed its public \
 key through the verified target connection. Verify source-to-target network reachability and the \
-target SSH service. The private key remains only on the source server, and Navop relay was not \
+target SSH service. The private key remains only on the source server, and Optinel relay was not \
 started",
                 DIRECT_COPY_AUTH_TIMEOUT.as_secs()
             )
@@ -280,10 +280,10 @@ started",
         return Ok(());
     }
     bail!(
-        "Navop automatically configured a dedicated SSH key, but the source server still could not \
+        "Optinel automatically configured a dedicated SSH key, but the source server still could not \
 authenticate directly to the target (status {}): {}. Verify source-to-target network reachability \
 and the target SSH service. The private key remains only on the source server, and the target host \
-key was pinned from Navop's verified target connection. Navop relay was not started",
+key was pinned from Optinel's verified target connection. Optinel relay was not started",
         output.exit_status,
         command_error(&output.stderr, &output.stdout)
     )

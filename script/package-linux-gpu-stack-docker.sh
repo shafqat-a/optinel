@@ -2,7 +2,7 @@
 #
 # Host side of the Linux GPU dependency stack build. Drives
 # script/package-linux-gpu-stack-build.sh inside a RHEL 8 generation container,
-# because the stack has to match the glibc baseline Navop is built against and
+# because the stack has to match the glibc baseline Optinel is built against and
 # only that distribution generation ships a Mesa user space at it.
 #
 # Docker is used for its package manager, not for cross-architecture emulation:
@@ -26,9 +26,9 @@ usage() {
 Usage: package-linux-gpu-stack-docker.sh --binary PATH --target TRIPLE --output DIR [options]
 
 Options:
-  --binary PATH                release Navop binary for the target
+  --binary PATH                release Optinel binary for the target
   --target TRIPLE              x86_64-unknown-linux-gnu or aarch64-unknown-linux-gnu
-  --output DIR                 directory to receive navop-gpu-stack-linux-<arch>.tar.gz
+  --output DIR                 directory to receive optinel-gpu-stack-linux-<arch>.tar.gz
   --image NAME                 build container (default rockylinux:8)
   --source-distribution TEXT   overrides the distribution string in the manifest
   --help
@@ -120,7 +120,7 @@ main() {
   # Resolve the newest archive with portable test operators only: the GNU-only
   # `find` time predicates are unavailable on a BSD userland.
   local archive="" candidate
-  for candidate in "$output"/navop-gpu-stack-linux-*.tar.gz; do
+  for candidate in "$output"/optinel-gpu-stack-linux-*.tar.gz; do
     [ -f "$candidate" ] || continue
     if [ -z "$archive" ] || [ "$candidate" -nt "$archive" ]; then
       archive="$candidate"

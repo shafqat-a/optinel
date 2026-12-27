@@ -661,7 +661,7 @@ impl WorkbenchShell {
 
     pub fn toggle_session_nav(&mut self, window: &gpui::Window, cx: &mut Context<Self>) {
         tracing::info!(
-            target: "navop_app::ai_nav",
+            target: "optinel_app::ai_nav",
             external = self.external_session_nav,
             has_handler = self.external_session_nav_toggle.is_some(),
             has_nav = self.has_nav(),
@@ -862,7 +862,7 @@ mod tests {
             initial_state: WorkbenchState::new(WorkbenchPanelKind::Chat),
             theme: None,
             subscriptions: Vec::new(),
-            workspace_root: Some(std::path::PathBuf::from("/tmp/navop-workbench-test")),
+            workspace_root: Some(std::path::PathBuf::from("/tmp/optinel-workbench-test")),
         }
     }
 

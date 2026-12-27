@@ -8,6 +8,7 @@ pub mod middleware_form;
 pub mod ssh_auth;
 pub mod ssh_tunnel;
 pub mod team;
+pub mod vpn;
 
 pub use ssh_auth::{SshAuthOption, normalize_ssh_auth_type};
 pub use ssh_tunnel::{

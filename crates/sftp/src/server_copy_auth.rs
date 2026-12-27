@@ -14,8 +14,9 @@ use tokio::time::Instant;
 use zeroize::Zeroize;
 
 const DIRECT_COPY_KEY_SETUP_TIMEOUT: Duration = Duration::from_secs(45);
+// Reuse the identity already installed in the source server's ~/.ssh directory.
 const DIRECT_COPY_KEY_PREFIX: &str = "navop_direct_copy_";
-const DIRECT_COPY_KEY_COMMENT: &str = "navop-direct-copy";
+const DIRECT_COPY_KEY_COMMENT: &str = "optinel-direct-copy";
 const AUTHORIZED_KEY_RESTRICTIONS: &str =
     "no-agent-forwarding,no-port-forwarding,no-X11-forwarding,no-pty";
 
@@ -114,16 +115,16 @@ pub(crate) async fn configure_direct_copy_auth(
     .map_err(|error| setup_error("generate a dedicated SSH key on the source server", error))?;
     if source_output.exit_status != 0 {
         bail!(
-            "Navop could not generate a dedicated SSH key on the source server (status {}): {}. \
-The private key was not copied from the source server, and Navop relay was not started",
+            "Optinel could not generate a dedicated SSH key on the source server (status {}): {}. \
+The private key was not copied from the source server, and Optinel relay was not started",
             source_output.exit_status,
             command_error(&source_output)
         );
     }
     let public_key = DirectCopyPublicKey::parse(source_output.stdout.trim_end()).map_err(|error| {
         anyhow!(
-            "Navop generated a dedicated SSH key on the source server but could not validate its \
-public key: {error}. The private key remains on the source server, and Navop relay was not started"
+            "Optinel generated a dedicated SSH key on the source server but could not validate its \
+public key: {error}. The private key remains on the source server, and Optinel relay was not started"
         )
     })?;
 
@@ -145,9 +146,9 @@ public key: {error}. The private key remains on the source server, and Navop rel
     })?;
     if target_output.exit_status != 0 {
         bail!(
-            "Navop generated the dedicated key on the source server but could not install its \
+            "Optinel generated the dedicated key on the source server but could not install its \
 public key on the target server (status {}): {}. The private key remains only on the source \
-server, and Navop relay was not started",
+server, and Optinel relay was not started",
             target_output.exit_status,
             command_error(&target_output)
         );
@@ -160,59 +161,59 @@ pub(crate) fn build_source_key_command(identity: &DirectCopyIdentity) -> Result<
     Ok(format!(
         "set -eu\n\
 umask 077\n\
-[ -n \"${{HOME:-}}\" ] || {{ echo 'Navop could not determine the source home directory' >&2; exit 72; }}\n\
-navop_ssh_dir=\"$HOME/.ssh\"\n\
-navop_key=\"$navop_ssh_dir/{file_name}\"\n\
-navop_lock=\"$navop_key.lock\"\n\
-navop_tmp_dir=\n\
-navop_tmp=\n\
-navop_tmp_pub=\n\
-navop_locked=0\n\
-navop_cleanup() {{\n\
-  navop_status=$?\n\
+[ -n \"${{HOME:-}}\" ] || {{ echo 'Optinel could not determine the source home directory' >&2; exit 72; }}\n\
+optinel_ssh_dir=\"$HOME/.ssh\"\n\
+optinel_key=\"$optinel_ssh_dir/{file_name}\"\n\
+optinel_lock=\"$optinel_key.lock\"\n\
+optinel_tmp_dir=\n\
+optinel_tmp=\n\
+optinel_tmp_pub=\n\
+optinel_locked=0\n\
+optinel_cleanup() {{\n\
+  optinel_status=$?\n\
   trap - EXIT HUP INT TERM\n\
-  [ -z \"$navop_tmp\" ] || rm -f \"$navop_tmp\"\n\
-  [ -z \"$navop_tmp_pub\" ] || rm -f \"$navop_tmp_pub\"\n\
-  [ -z \"$navop_tmp_dir\" ] || rm -rf \"$navop_tmp_dir\"\n\
-  [ \"$navop_locked\" -eq 0 ] || rmdir \"$navop_lock\" 2>/dev/null || true\n\
-  exit \"$navop_status\"\n\
+  [ -z \"$optinel_tmp\" ] || rm -f \"$optinel_tmp\"\n\
+  [ -z \"$optinel_tmp_pub\" ] || rm -f \"$optinel_tmp_pub\"\n\
+  [ -z \"$optinel_tmp_dir\" ] || rm -rf \"$optinel_tmp_dir\"\n\
+  [ \"$optinel_locked\" -eq 0 ] || rmdir \"$optinel_lock\" 2>/dev/null || true\n\
+  exit \"$optinel_status\"\n\
 }}\n\
-trap navop_cleanup EXIT HUP INT TERM\n\
-if [ -e \"$navop_ssh_dir\" ] || [ -L \"$navop_ssh_dir\" ]; then\n\
-  [ -d \"$navop_ssh_dir\" ] && [ ! -L \"$navop_ssh_dir\" ] || {{ echo 'Source .ssh path is not a regular directory' >&2; exit 73; }}\n\
+trap optinel_cleanup EXIT HUP INT TERM\n\
+if [ -e \"$optinel_ssh_dir\" ] || [ -L \"$optinel_ssh_dir\" ]; then\n\
+  [ -d \"$optinel_ssh_dir\" ] && [ ! -L \"$optinel_ssh_dir\" ] || {{ echo 'Source .ssh path is not a regular directory' >&2; exit 73; }}\n\
 else\n\
-  mkdir \"$navop_ssh_dir\"\n\
+  mkdir \"$optinel_ssh_dir\"\n\
 fi\n\
-chmod 700 \"$navop_ssh_dir\"\n\
-navop_attempt=0\n\
-while ! mkdir \"$navop_lock\" 2>/dev/null; do\n\
-  navop_attempt=$((navop_attempt + 1))\n\
-  [ \"$navop_attempt\" -lt 16 ] || {{ echo 'Navop timed out waiting to configure the source SSH key' >&2; exit 75; }}\n\
+chmod 700 \"$optinel_ssh_dir\"\n\
+optinel_attempt=0\n\
+while ! mkdir \"$optinel_lock\" 2>/dev/null; do\n\
+  optinel_attempt=$((optinel_attempt + 1))\n\
+  [ \"$optinel_attempt\" -lt 16 ] || {{ echo 'Optinel timed out waiting to configure the source SSH key' >&2; exit 75; }}\n\
   sleep 1\n\
 done\n\
-navop_locked=1\n\
-if [ -e \"$navop_key\" ] || [ -L \"$navop_key\" ]; then\n\
-  [ -f \"$navop_key\" ] && [ ! -L \"$navop_key\" ] || {{ echo 'Navop dedicated SSH key path is not a regular file' >&2; exit 73; }}\n\
+optinel_locked=1\n\
+if [ -e \"$optinel_key\" ] || [ -L \"$optinel_key\" ]; then\n\
+  [ -f \"$optinel_key\" ] && [ ! -L \"$optinel_key\" ] || {{ echo 'Optinel dedicated SSH key path is not a regular file' >&2; exit 73; }}\n\
 else\n\
-  navop_tmp_dir=$(mktemp -d \"$navop_ssh_dir/.navop-key.XXXXXX\")\n\
-  navop_tmp=\"$navop_tmp_dir/key\"\n\
-  navop_tmp_pub=\"$navop_tmp.pub\"\n\
-  if ! ssh-keygen -q -t ed25519 -N '' -C '{comment}' -f \"$navop_tmp\"; then\n\
-    rm -f \"$navop_tmp\" \"$navop_tmp_pub\"\n\
-    ssh-keygen -q -t rsa -b 3072 -N '' -C '{comment}' -f \"$navop_tmp\"\n\
+  optinel_tmp_dir=$(mktemp -d \"$optinel_ssh_dir/.optinel-key.XXXXXX\")\n\
+  optinel_tmp=\"$optinel_tmp_dir/key\"\n\
+  optinel_tmp_pub=\"$optinel_tmp.pub\"\n\
+  if ! ssh-keygen -q -t ed25519 -N '' -C '{comment}' -f \"$optinel_tmp\"; then\n\
+    rm -f \"$optinel_tmp\" \"$optinel_tmp_pub\"\n\
+    ssh-keygen -q -t rsa -b 3072 -N '' -C '{comment}' -f \"$optinel_tmp\"\n\
   fi\n\
-  chmod 600 \"$navop_tmp\"\n\
-  mv \"$navop_tmp\" \"$navop_key\"\n\
-  navop_tmp=\n\
-  if [ -f \"$navop_tmp_pub\" ]; then\n\
-    mv \"$navop_tmp_pub\" \"$navop_key.pub\"\n\
+  chmod 600 \"$optinel_tmp\"\n\
+  mv \"$optinel_tmp\" \"$optinel_key\"\n\
+  optinel_tmp=\n\
+  if [ -f \"$optinel_tmp_pub\" ]; then\n\
+    mv \"$optinel_tmp_pub\" \"$optinel_key.pub\"\n\
   fi\n\
-  navop_tmp_pub=\n\
-  rmdir \"$navop_tmp_dir\"\n\
-  navop_tmp_dir=\n\
+  optinel_tmp_pub=\n\
+  rmdir \"$optinel_tmp_dir\"\n\
+  optinel_tmp_dir=\n\
 fi\n\
-chmod 600 \"$navop_key\"\n\
-ssh-keygen -y -f \"$navop_key\"\n",
+chmod 600 \"$optinel_key\"\n\
+ssh-keygen -y -f \"$optinel_key\"\n",
         file_name = identity.file_name(),
         comment = DIRECT_COPY_KEY_COMMENT,
     ))
@@ -225,64 +226,64 @@ pub(crate) fn build_target_authorized_keys_command(payload_length: usize) -> Res
     Ok(format!(
         "set -eu\n\
 umask 077\n\
-[ -n \"${{HOME:-}}\" ] || {{ echo 'Navop could not determine the target home directory' >&2; exit 72; }}\n\
-navop_ssh_dir=\"$HOME/.ssh\"\n\
-navop_authorized_keys=\"$navop_ssh_dir/authorized_keys\"\n\
-navop_lock=\"$navop_ssh_dir/.navop-authorized-keys.lock\"\n\
-navop_payload=\n\
-navop_tmp=\n\
-navop_locked=0\n\
-navop_cleanup() {{\n\
-  navop_status=$?\n\
+[ -n \"${{HOME:-}}\" ] || {{ echo 'Optinel could not determine the target home directory' >&2; exit 72; }}\n\
+optinel_ssh_dir=\"$HOME/.ssh\"\n\
+optinel_authorized_keys=\"$optinel_ssh_dir/authorized_keys\"\n\
+optinel_lock=\"$optinel_ssh_dir/.navop-authorized-keys.lock\"\n\
+optinel_payload=\n\
+optinel_tmp=\n\
+optinel_locked=0\n\
+optinel_cleanup() {{\n\
+  optinel_status=$?\n\
   trap - EXIT HUP INT TERM\n\
-  [ -z \"$navop_payload\" ] || rm -f \"$navop_payload\"\n\
-  [ -z \"$navop_tmp\" ] || rm -f \"$navop_tmp\"\n\
-  [ \"$navop_locked\" -eq 0 ] || rmdir \"$navop_lock\" 2>/dev/null || true\n\
-  exit \"$navop_status\"\n\
+  [ -z \"$optinel_payload\" ] || rm -f \"$optinel_payload\"\n\
+  [ -z \"$optinel_tmp\" ] || rm -f \"$optinel_tmp\"\n\
+  [ \"$optinel_locked\" -eq 0 ] || rmdir \"$optinel_lock\" 2>/dev/null || true\n\
+  exit \"$optinel_status\"\n\
 }}\n\
-trap navop_cleanup EXIT HUP INT TERM\n\
-if [ -e \"$navop_ssh_dir\" ] || [ -L \"$navop_ssh_dir\" ]; then\n\
-  [ -d \"$navop_ssh_dir\" ] && [ ! -L \"$navop_ssh_dir\" ] || {{ echo 'Target .ssh path is not a regular directory' >&2; exit 73; }}\n\
+trap optinel_cleanup EXIT HUP INT TERM\n\
+if [ -e \"$optinel_ssh_dir\" ] || [ -L \"$optinel_ssh_dir\" ]; then\n\
+  [ -d \"$optinel_ssh_dir\" ] && [ ! -L \"$optinel_ssh_dir\" ] || {{ echo 'Target .ssh path is not a regular directory' >&2; exit 73; }}\n\
 else\n\
-  mkdir \"$navop_ssh_dir\"\n\
+  mkdir \"$optinel_ssh_dir\"\n\
 fi\n\
-chmod 700 \"$navop_ssh_dir\"\n\
-navop_attempt=0\n\
-while ! mkdir \"$navop_lock\" 2>/dev/null; do\n\
-  navop_attempt=$((navop_attempt + 1))\n\
-  [ \"$navop_attempt\" -lt 16 ] || {{ echo 'Navop timed out waiting to update authorized_keys' >&2; exit 75; }}\n\
+chmod 700 \"$optinel_ssh_dir\"\n\
+optinel_attempt=0\n\
+while ! mkdir \"$optinel_lock\" 2>/dev/null; do\n\
+  optinel_attempt=$((optinel_attempt + 1))\n\
+  [ \"$optinel_attempt\" -lt 16 ] || {{ echo 'Optinel timed out waiting to update authorized_keys' >&2; exit 75; }}\n\
   sleep 1\n\
 done\n\
-navop_locked=1\n\
-if [ -e \"$navop_authorized_keys\" ] || [ -L \"$navop_authorized_keys\" ]; then\n\
-  [ -f \"$navop_authorized_keys\" ] && [ ! -L \"$navop_authorized_keys\" ] || {{ echo 'Target authorized_keys is not a regular file' >&2; exit 73; }}\n\
-  chmod 600 \"$navop_authorized_keys\"\n\
+optinel_locked=1\n\
+if [ -e \"$optinel_authorized_keys\" ] || [ -L \"$optinel_authorized_keys\" ]; then\n\
+  [ -f \"$optinel_authorized_keys\" ] && [ ! -L \"$optinel_authorized_keys\" ] || {{ echo 'Target authorized_keys is not a regular file' >&2; exit 73; }}\n\
+  chmod 600 \"$optinel_authorized_keys\"\n\
 fi\n\
-navop_payload=$(mktemp \"$navop_ssh_dir/.navop-public-key.XXXXXX\")\n\
-dd bs=1 count={payload_length} of=\"$navop_payload\" 2>/dev/null\n\
-[ \"$(wc -c < \"$navop_payload\")\" -eq {payload_length} ] || {{ echo 'Navop public-key payload was incomplete' >&2; exit 125; }}\n\
-navop_key_type=$(awk 'NR == 1 {{ print $2 }}' \"$navop_payload\")\n\
-navop_key_blob=$(awk 'NR == 1 {{ print $3 }}' \"$navop_payload\")\n\
-[ -n \"$navop_key_type\" ] && [ -n \"$navop_key_blob\" ] || {{ echo 'Navop public-key payload was invalid' >&2; exit 65; }}\n\
-if [ -f \"$navop_authorized_keys\" ] && awk -v key_type=\"$navop_key_type\" -v key_blob=\"$navop_key_blob\" '\n\
+optinel_payload=$(mktemp \"$optinel_ssh_dir/.optinel-public-key.XXXXXX\")\n\
+dd bs=1 count={payload_length} of=\"$optinel_payload\" 2>/dev/null\n\
+[ \"$(wc -c < \"$optinel_payload\")\" -eq {payload_length} ] || {{ echo 'Optinel public-key payload was incomplete' >&2; exit 125; }}\n\
+optinel_key_type=$(awk 'NR == 1 {{ print $2 }}' \"$optinel_payload\")\n\
+optinel_key_blob=$(awk 'NR == 1 {{ print $3 }}' \"$optinel_payload\")\n\
+[ -n \"$optinel_key_type\" ] && [ -n \"$optinel_key_blob\" ] || {{ echo 'Optinel public-key payload was invalid' >&2; exit 65; }}\n\
+if [ -f \"$optinel_authorized_keys\" ] && awk -v key_type=\"$optinel_key_type\" -v key_blob=\"$optinel_key_blob\" '\n\
   $0 !~ /^[[:space:]]*#/ {{ for (field = 1; field < NF; field++) if ($field == key_type && $(field + 1) == key_blob) found = 1 }}\n\
   END {{ exit found ? 0 : 1 }}\n\
-' \"$navop_authorized_keys\"; then\n\
+' \"$optinel_authorized_keys\"; then\n\
   exit 0\n\
 fi\n\
-navop_tmp=$(mktemp \"$navop_ssh_dir/.navop-authorized-keys.XXXXXX\")\n\
-if [ -f \"$navop_authorized_keys\" ]; then\n\
-  awk '1' \"$navop_authorized_keys\" > \"$navop_tmp\"\n\
+optinel_tmp=$(mktemp \"$optinel_ssh_dir/.optinel-authorized-keys.XXXXXX\")\n\
+if [ -f \"$optinel_authorized_keys\" ]; then\n\
+  awk '1' \"$optinel_authorized_keys\" > \"$optinel_tmp\"\n\
 fi\n\
-cat \"$navop_payload\" >> \"$navop_tmp\"\n\
-chmod 600 \"$navop_tmp\"\n\
-mv \"$navop_tmp\" \"$navop_authorized_keys\"\n\
-navop_tmp=\n\
-chmod 600 \"$navop_authorized_keys\"\n",
+cat \"$optinel_payload\" >> \"$optinel_tmp\"\n\
+chmod 600 \"$optinel_tmp\"\n\
+mv \"$optinel_tmp\" \"$optinel_authorized_keys\"\n\
+optinel_tmp=\n\
+chmod 600 \"$optinel_authorized_keys\"\n",
     ))
 }
 
-fn validate_identity_file_name(file_name: &str) -> Result<()> {
+pub(crate) fn validate_identity_file_name(file_name: &str) -> Result<()> {
     if !file_name.starts_with(DIRECT_COPY_KEY_PREFIX)
         || !file_name
             .chars()
@@ -345,13 +346,13 @@ fn setup_error(action: &'static str, error: anyhow::Error) -> anyhow::Error {
     }
     if error.is::<RemoteCommandTimeout>() {
         anyhow!(
-            "Navop timed out while trying to {action}: {error}. The dedicated private key was not \
-sent to Navop or the target server, and Navop relay was not started"
+            "Optinel timed out while trying to {action}: {error}. The dedicated private key was not \
+sent to Optinel or the target server, and Optinel relay was not started"
         )
     } else {
         anyhow!(
-            "Navop could not {action}: {error}. The dedicated private key was not sent to Navop or \
-the target server, and Navop relay was not started"
+            "Optinel could not {action}: {error}. The dedicated private key was not sent to Optinel or \
+the target server, and Optinel relay was not started"
         )
     }
 }
@@ -460,14 +461,14 @@ mod tests {
         let command = build_source_key_command(&identity).expect("source key command");
 
         assert!(command.contains("umask 077"));
-        assert!(command.contains("[ ! -L \"$navop_ssh_dir\" ]"));
-        assert!(command.contains("mkdir \"$navop_ssh_dir\""));
-        assert!(command.contains("chmod 700 \"$navop_ssh_dir\""));
-        assert!(command.contains("[ -f \"$navop_key\" ] && [ ! -L \"$navop_key\" ]"));
+        assert!(command.contains("[ ! -L \"$optinel_ssh_dir\" ]"));
+        assert!(command.contains("mkdir \"$optinel_ssh_dir\""));
+        assert!(command.contains("chmod 700 \"$optinel_ssh_dir\""));
+        assert!(command.contains("[ -f \"$optinel_key\" ] && [ ! -L \"$optinel_key\" ]"));
         assert!(command.contains("ssh-keygen -q -t ed25519 -N ''"));
         assert!(command.contains("ssh-keygen -q -t rsa -b 3072 -N ''"));
-        assert!(command.contains("ssh-keygen -y -f \"$navop_key\""));
-        assert!(!command.contains("cat \"$navop_key\""));
+        assert!(command.contains("ssh-keygen -y -f \"$optinel_key\""));
+        assert!(!command.contains("cat \"$optinel_key\""));
         assert!(!command.contains("PRIVATE KEY"));
     }
 
@@ -486,7 +487,7 @@ mod tests {
             r#"#!/bin/sh
 set -eu
 if [ "${1-}" = "-y" ]; then
-  printf '%s\n' "$NAVOP_FAKE_PUBLIC_KEY"
+  printf '%s\n' "$OPTINEL_FAKE_PUBLIC_KEY"
   exit 0
 fi
 key_path=
@@ -499,8 +500,8 @@ for argument in "$@"; do
 done
 [ -n "$key_path" ]
 printf 'private-key-generated-on-source\n' > "$key_path"
-printf '%s generated\n' "$NAVOP_FAKE_PUBLIC_KEY" > "$key_path.pub"
-printf 'generated\n' >> "$NAVOP_GENERATED_COUNT"
+printf '%s generated\n' "$OPTINEL_FAKE_PUBLIC_KEY" > "$key_path.pub"
+printf 'generated\n' >> "$OPTINEL_GENERATED_COUNT"
 "#,
         )
         .expect("fake ssh-keygen");
@@ -528,8 +529,8 @@ printf 'generated\n' >> "$NAVOP_GENERATED_COUNT"
                     "PATH",
                     format!("{}:{}", bin.display(), inherited_path.to_string_lossy()),
                 )
-                .env("NAVOP_FAKE_PUBLIC_KEY", &fake_public_key)
-                .env("NAVOP_GENERATED_COUNT", &generated_count)
+                .env("OPTINEL_FAKE_PUBLIC_KEY", &fake_public_key)
+                .env("OPTINEL_GENERATED_COUNT", &generated_count)
                 .stdin(Stdio::null())
                 .stdout(Stdio::piped())
                 .stderr(Stdio::piped())
@@ -650,14 +651,14 @@ printf 'generated\n' >> "$NAVOP_GENERATED_COUNT"
     fn target_install_command_is_atomic_locked_and_symlink_safe() {
         let command = build_target_authorized_keys_command(128).expect("install command");
 
-        assert!(command.contains("chmod 700 \"$navop_ssh_dir\""));
+        assert!(command.contains("chmod 700 \"$optinel_ssh_dir\""));
         assert!(command.contains(".navop-authorized-keys.lock"));
-        assert!(command.contains("mktemp \"$navop_ssh_dir/.navop-authorized-keys."));
-        assert!(command.contains("[ ! -L \"$navop_authorized_keys\" ]"));
-        assert!(command.contains("chmod 600 \"$navop_authorized_keys\""));
-        assert!(command.contains("mv \"$navop_tmp\" \"$navop_authorized_keys\""));
+        assert!(command.contains("mktemp \"$optinel_ssh_dir/.optinel-authorized-keys."));
+        assert!(command.contains("[ ! -L \"$optinel_authorized_keys\" ]"));
+        assert!(command.contains("chmod 600 \"$optinel_authorized_keys\""));
+        assert!(command.contains("mv \"$optinel_tmp\" \"$optinel_authorized_keys\""));
         assert!(command.contains("$field == key_type && $(field + 1) == key_blob"));
-        assert!(!command.contains("> \"$navop_authorized_keys\""));
+        assert!(!command.contains("> \"$optinel_authorized_keys\""));
     }
 
     #[cfg(unix)]

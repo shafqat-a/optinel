@@ -59,7 +59,7 @@ fn mapped_text_like(
     let target_type = target_type.into();
     if let Some(database_name) = national_loss_database {
         return MappedColumnType::new(target_type, TypeCompatibility::Lossy).with_warning(format!(
-            "{database_name} 的目标类型不保留源字段的 national 字符语义"
+            "The target type in {database_name} does not preserve national character semantics"
         ));
     }
     MappedColumnType::new(target_type, compatibility)
@@ -70,17 +70,17 @@ pub(super) fn map_json(target: &MappingTarget<'_>) -> MappedColumnType {
         DatabaseFamily::MySql => MappedColumnType::new("JSON", TypeCompatibility::Equivalent),
         DatabaseFamily::PostgreSql => MappedColumnType::new("JSONB", TypeCompatibility::Equivalent),
         DatabaseFamily::Sqlite => MappedColumnType::new("JSON", TypeCompatibility::Lossy)
-            .with_warning("SQLite JSON 不保留源数据库的严格 JSON 类型约束"),
+            .with_warning("SQLite JSON does not preserve strict JSON constraints"),
         DatabaseFamily::DuckDb => MappedColumnType::new("JSON", TypeCompatibility::Equivalent),
         DatabaseFamily::SqlServer => {
             MappedColumnType::new("NVARCHAR(MAX)", TypeCompatibility::Lossy)
-                .with_warning("SQL Server 将 JSON 映射为 NVARCHAR(MAX)，不会自动保留 JSON 校验约束")
+                .with_warning("SQL Server maps JSON to NVARCHAR(MAX) without automatic JSON validation")
         }
         DatabaseFamily::Oracle => MappedColumnType::new("CLOB", TypeCompatibility::Lossy)
-            .with_warning("Oracle 将 JSON 映射为 CLOB，不会自动保留 JSON 校验约束"),
+            .with_warning("Oracle maps JSON to CLOB without automatic JSON validation"),
         DatabaseFamily::ClickHouse => MappedColumnType::new("String", TypeCompatibility::Lossy)
-            .with_warning("ClickHouse 将 JSON 映射为 String，JSON 类型约束将丢失"),
-        DatabaseFamily::Other => target.unsupported("目标数据库不支持已知的 JSON 类型映射"),
+            .with_warning("ClickHouse maps JSON to String without a JSON constraint"),
+        DatabaseFamily::Other => target.unsupported("No known JSON mapping for the target database"),
     }
 }
 
@@ -93,11 +93,11 @@ pub(super) fn map_uuid(target_family: DatabaseFamily) -> MappedColumnType {
             MappedColumnType::new("UNIQUEIDENTIFIER", TypeCompatibility::Equivalent)
         }
         DatabaseFamily::MySql => MappedColumnType::new("CHAR(36)", TypeCompatibility::Lossy)
-            .with_warning("UUID 将使用 CHAR(36) 文本保存，目标列不再保留 UUID 类型约束"),
+            .with_warning("UUIDs will be stored as CHAR(36) without a UUID constraint"),
         DatabaseFamily::Oracle => MappedColumnType::new("VARCHAR2(36)", TypeCompatibility::Lossy)
-            .with_warning("UUID 将使用 VARCHAR2(36) 文本保存，目标列不再保留 UUID 类型约束"),
+            .with_warning("UUIDs will be stored as VARCHAR2(36) without a UUID constraint"),
         DatabaseFamily::Sqlite => MappedColumnType::new("TEXT", TypeCompatibility::Lossy)
-            .with_warning("UUID 将使用 TEXT 文本保存，目标列不再保留 UUID 类型约束"),
+            .with_warning("UUIDs will be stored as TEXT without a UUID constraint"),
         DatabaseFamily::Other => unreachable!("unknown targets are rejected before mapping"),
     }
 }

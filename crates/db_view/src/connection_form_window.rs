@@ -90,7 +90,8 @@ fn post_save_action(action: SaveAction) -> ConnectionFormPostSaveAction {
 /// 包含 TitleBar、DbConnectionForm 和操作按钮
 pub struct ConnectionFormWindow {
     focus_handle: FocusHandle,
-    form: Entity<DbConnectionForm>,
+    form: Option<Entity<DbConnectionForm>>,
+    driver_notice: Option<String>,
     on_saved: Option<ConnectionFormSavedCallback>,
     save_action: SaveAction,
 }
@@ -144,7 +145,7 @@ impl ConnectionFormWindow {
                     cx,
                 )
             })
-            .unwrap_or_else(|| {
+            .or_else(|| {
                 create_connection_form_for_with_registry(
                     if use_builtin_oracle_form {
                         DatabaseType::Oracle
@@ -157,6 +158,20 @@ impl ConnectionFormWindow {
                 )
             });
 
+        let Some(form) = form else {
+            let driver = external_driver_id.as_deref().unwrap_or(config.db_type.as_str());
+            return Self {
+                focus_handle: cx.focus_handle(),
+                form: None,
+                driver_notice: Some(t!("ConnectionForm.missing_driver", driver = driver).to_string()),
+                on_saved: None,
+                save_action: SaveAction::Close,
+            };
+        };
+        let driver_notice = external_driver_id.as_deref()
+            .filter(|id| matches!(*id, "clickhouse" | "tdengine"))
+            .filter(|id| config.external_driver_registry.find(id).is_none())
+            .map(|_| t!("ConnectionForm.offline_driver", driver = config.db_type.as_str()).to_string());
         form.update(cx, |f, cx| {
             f.set_workspaces(config.workspaces.clone(), window, cx);
             f.set_teams(config.teams.clone(), window, cx);
@@ -220,42 +235,47 @@ impl ConnectionFormWindow {
 
         Self {
             focus_handle: cx.focus_handle(),
-            form,
+            form: Some(form),
+            driver_notice,
             on_saved,
             save_action: SaveAction::Close,
         }
     }
 
     fn on_test(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.form.update(cx, |form, cx| {
+        let Some(form) = &self.form else { return };
+        form.update(cx, |form, cx| {
             form.trigger_test_connection(cx);
         });
     }
 
     fn on_save(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.save_action = SaveAction::Close;
-        self.form.update(cx, |form, cx| {
+        let Some(form) = &self.form else { return };
+        form.update(cx, |form, cx| {
             form.save_connection(cx);
         });
     }
 
     fn on_save_and_continue(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         self.save_action = SaveAction::Continue;
-        self.form.update(cx, |form, cx| {
+        let Some(form) = &self.form else { return };
+        form.update(cx, |form, cx| {
             form.save_connection(cx);
         });
     }
 
     fn on_clear_test_result(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.form.update(cx, |form, cx| {
+        let Some(form) = &self.form else { return };
+        form.update(cx, |form, cx| {
             form.clear_test_result(cx);
         });
     }
 
     fn on_cancel(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.form.update(cx, |form, cx| {
-            form.trigger_cancel(cx);
-        });
+        if let Some(form) = &self.form {
+            form.update(cx, |form, cx| form.trigger_cancel(cx));
+        }
         let _ = one_core::window_close::close_window_for_reuse(window, cx);
     }
 }
@@ -268,17 +288,30 @@ impl Focusable for ConnectionFormWindow {
 
 impl Render for ConnectionFormWindow {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let is_testing = self.form.read(cx).is_testing(cx);
-        let test_result_msg = self.form.read(cx).test_result_msg(cx);
+        let is_testing = self.form.as_ref().is_some_and(|form| form.read(cx).is_testing(cx));
+        let test_result_msg = self.form.as_ref().and_then(|form| form.read(cx).test_result_msg(cx));
 
         v_flex()
             .size_full()
+            .when_some(self.driver_notice.clone(), |this, notice| {
+                this.child(
+                    div()
+                        .mx_4()
+                        .mt_3()
+                        .px_3()
+                        .py_2()
+                        .rounded_md()
+                        .bg(cx.theme().muted)
+                        .text_sm()
+                        .child(notice),
+                )
+            })
             .child(
                 div()
                     .flex_1()
                     .p_4()
                     .overflow_y_scrollbar()
-                    .child(self.form.clone()),
+                    .when_some(self.form.clone(), |this, form| this.child(form)),
             )
             .when_some(test_result_msg, |this, msg| {
                 let is_success = msg.starts_with("✓");
@@ -346,7 +379,7 @@ impl Render for ConnectionFormWindow {
                             } else {
                                 t!("Connection.test").to_string()
                             })
-                            .disabled(is_testing)
+                            .disabled(is_testing || self.form.is_none())
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.on_test(window, cx);
                             })),
@@ -364,6 +397,7 @@ impl Render for ConnectionFormWindow {
                     })
                     .child(
                         Button::new("ok")
+                            .disabled(self.form.is_none())
                             .small()
                             .primary()
                             .label(t!("Common.ok").to_string())

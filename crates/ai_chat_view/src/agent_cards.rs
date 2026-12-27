@@ -1255,7 +1255,7 @@ fn single_line_preview(text: &str) -> String {
     truncate_chars(&collapsed, MAX_CHARS)
 }
 
-/// 路径在行内只留尾部两段,并加省略号前缀:`…/navop/crates/core/src/lib.rs` → `…/src/lib.rs`。
+/// 路径在行内只留尾部两段,并加省略号前缀:`…/optinel/crates/core/src/lib.rs` → `…/src/lib.rs`。
 ///
 /// 省略号不是装饰:少了它,`src/lib.rs` 看起来就是一个相对路径,读者会以为
 /// 「就是这个文件」;有了它才知道前面还有一段。完整路径留给展开后的 diff 文件头。

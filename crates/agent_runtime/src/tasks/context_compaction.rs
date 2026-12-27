@@ -119,7 +119,7 @@ async fn summarize_prefix(
         Err(error) => {
             tracing::warn!(
                 error = %error,
-                "上下文压缩模型调用失败，使用本地截断摘要继续任务"
+                "Context compression failed. Continuing with a locally truncated summary."
             );
             return Ok(fallback_summary(&fallback_history));
         }

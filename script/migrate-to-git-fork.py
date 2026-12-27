@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rewrite the local `gpui-pre` patch block from path to git dependencies.
 
-`script/patch-local-gpui-pre.py` adds a `[patch.crates-io]` block to Navop's
+`script/patch-local-gpui-pre.py` adds a `[patch.crates-io]` block to Optinel's
 root `Cargo.toml` so the upstream `gpui-pre-*` crates resolve to a directory
 on the build host. That works for the dev who runs both scripts, but it ties
 every other build host (CI, teammates, deploy machines) to the same
@@ -9,8 +9,8 @@ directory layout. The fix is to keep the patch block but switch each
 `path = "..."` entry to `git = "..." + tag = "..."`, pointing at the fork
 that `script/publish-gpui-pre-fork.py` populates.
 
-The patch block stays because `gpui-pre` reaches Navop only transitively
-through `gpui-component`; adding `gpui-pre` to Navop's own `[dependencies]`
+The patch block stays because `gpui-pre` reaches Optinel only transitively
+through `gpui-component`; adding `gpui-pre` to Optinel's own `[dependencies]`
 would be unused and rejected. Patching crates.io from path or from git is
 the only mechanism that lets a transitive dep be re-pointed without
 touching the upstream crate's manifest.
@@ -137,7 +137,7 @@ def build_git_block(names: list[str], fork_url: str, tag: str) -> str:
 
 
 def graph_crates(manifest: Path) -> list[str]:
-    """Crates that Navop's graph resolves; only those can be `cargo update -p`."""
+    """Crates that Optinel's graph resolves; only those can be `cargo update -p`."""
     metadata = json.loads(
         run_capture(["cargo", "metadata", "--format-version", "1"], cwd=manifest.parent)
     )
@@ -214,7 +214,7 @@ def main(argv: list[str]) -> int:
 
     reachable = graph_crates(manifest)
     if not reachable:
-        print("no gpui-pre-* packages reached by Navop's graph; nothing to update")
+        print("no gpui-pre-* packages reached by Optinel's graph; nothing to update")
         return 0
     packages = [arg for n in reachable for arg in ("-p", n)]
     subprocess.run(["cargo", "update", *packages], cwd=root)

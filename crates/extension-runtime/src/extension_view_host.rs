@@ -90,7 +90,7 @@ impl extension_view::ExtensionViewHost for MainExtensionViewHost {
         let name = path
             .file_name()
             .and_then(|name| name.to_str())
-            .unwrap_or("本地扩展")
+            .unwrap_or("Local extension")
             .to_string();
         let entry = extension_view::MarketplaceEntry {
             id: name.clone(),
@@ -126,7 +126,7 @@ impl extension_view::ExtensionViewHost for MainExtensionViewHost {
                 Err(error) => {
                     tracing::warn!(
                         error = %format!("{error:#}"),
-                        "读取待安装扩展的权限声明失败，首次打开时会再次确认"
+                        "Could not read the requested permissions. You will be asked again when you first open the extension."
                     );
                     None
                 }
@@ -142,7 +142,7 @@ impl extension_view::ExtensionViewHost for MainExtensionViewHost {
             tracing::warn!(
                 extension_id = %request.extension_id,
                 error = %format!("{error:#}"),
-                "记录安装时的扩展权限批准失败，首次打开时会再次确认"
+                "Could not save the permissions. You will be asked again when you first open the extension."
             );
         }
         let _ = std::fs::remove_dir_all(&staging);
@@ -178,7 +178,7 @@ impl extension_view::ExtensionViewHost for MainExtensionViewHost {
 }
 
 fn registry() -> anyhow::Result<&'static std::sync::RwLock<host_extension::ExtensionRegistry>> {
-    host_extension::ExtensionRegistry::global().ok_or_else(|| anyhow::anyhow!("扩展系统未初始化"))
+    host_extension::ExtensionRegistry::global().ok_or_else(|| anyhow::anyhow!("The extension system is not ready"))
 }
 
 /// 扩展管理页只展示语言包：独立语言扩展仍由运行时按需加载语法解析器，
@@ -307,7 +307,7 @@ fn refresh_language_extension_manifests() {
 
 fn ensure_language_package_supported(kind: host_extension::ExtensionKind) -> anyhow::Result<()> {
     if kind == host_extension::ExtensionKind::Language {
-        anyhow::bail!("不再支持单独安装语言扩展，请安装对应的语言包");
+        anyhow::bail!("Individual language extensions are no longer supported. Install the corresponding language pack.");
     }
     Ok(())
 }
@@ -432,7 +432,9 @@ fn to_view_summary(summary: host_extension::ExtensionSummary) -> extension_view:
         .to_string();
     let shell_app = manifest.and_then(|manifest| {
         manifest.contributes.shell_app.map(|app| {
-            extension_view::ShellAppSummary::new(app.title.unwrap_or_else(|| display_name.clone()))
+            extension_view::ShellAppSummary::new(crate::english_display::title(
+                app.title.unwrap_or_else(|| display_name.clone()),
+            ))
         })
     });
     extension_view::ExtensionSummary::new(
@@ -441,8 +443,8 @@ fn to_view_summary(summary: host_extension::ExtensionSummary) -> extension_view:
         summary.version,
         summary.path,
     )
-    .with_display_name(display_name)
-    .with_description(summary.description)
+    .with_display_name(crate::english_display::title(display_name))
+    .with_description(crate::english_display::description(summary.description))
     .with_file_extensions(summary.file_extensions)
     .with_languages(summary.languages)
     .with_icon(summary.icon)
@@ -463,9 +465,9 @@ fn to_view_entry(mut entry: host_downloader::MarketplaceEntry) -> extension_view
     extension_view::MarketplaceEntry {
         id: entry.id,
         kind: to_view_kind(entry.kind),
-        name: entry.name,
+        name: crate::english_display::title(entry.name),
         version: entry.version,
-        description: entry.description,
+        description: crate::english_display::description(entry.description),
         file_extensions: entry.file_extensions,
         languages: entry.languages,
         required_host_version: (!entry.engines.onetcli.trim().is_empty())
@@ -857,7 +859,7 @@ mod tests {
     fn standalone_language_package_installs_are_rejected() {
         let err = ensure_language_package_supported(host_extension::ExtensionKind::Language)
             .expect_err("standalone language extension must be rejected");
-        assert!(err.to_string().contains("语言包"));
+        assert!(err.to_string().contains("language pack"));
         assert!(
             ensure_language_package_supported(host_extension::ExtensionKind::LanguageBundle)
                 .is_ok()

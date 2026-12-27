@@ -5,7 +5,7 @@
 //! 支持两种后端，由设置项 `master_key_storage` 选择：
 //!
 //! - 系统凭据库（默认）：macOS 钥匙串 / Windows 凭据管理器，由操作系统按当前
-//!   用户隔离，Navop 不自己保管解密密钥。升级前写入的 `key_storage` 文件使用
+//!   用户隔离，Optinel 不自己保管解密密钥。升级前写入的 `key_storage` 文件使用
 //!   程序内置固定密钥加密，等效于明文保存；读取到旧文件后会迁移到系统凭据库并
 //!   删除旧文件。
 //! - 本机文件：写在数据目录的 `key_storage` 里，沿用旧格式（程序内置固定密钥 +
@@ -75,7 +75,7 @@ static KEYRING_SERVICES: OnceLock<KeyringServices> = OnceLock::new();
 
 /// 在初始化密钥存储之前按产品身份覆盖系统凭据库服务名。
 ///
-/// 默认值保持 Navop 全量版的历史服务名；navop-shell / navop-data 必须
+/// 默认值保持 Optinel 全量版的历史服务名；optinel-shell / optinel-data 必须
 /// 使用各自的服务名，避免三个产品互相覆盖主密钥记录。
 pub fn configure_keyring_services(installed: &'static str, development: &'static str) {
     let _ = KEYRING_SERVICES.set(KeyringServices {
@@ -147,14 +147,14 @@ pub struct LocalFileStorage;
 
 impl KeyStorage for LocalFileStorage {
     fn name(&self) -> &'static str {
-        "本机文件"
+        "Local file"
     }
 
     fn save(&self, master_key: &str) -> Result<(), String> {
         if !persistent_storage_allowed() {
-            return Err("当前运行模式不允许持久化主密钥".to_string());
+            return Err("This mode does not allow saving the master key.".to_string());
         }
-        let path = get_key_storage_path().ok_or_else(|| "无法定位数据目录".to_string())?;
+        let path = get_key_storage_path().ok_or_else(|| "Could not locate the data directory".to_string())?;
         save_master_key_to_path(&path, master_key)
     }
 
@@ -219,7 +219,7 @@ impl SystemKeyStorage {
             Ok(()) => {
                 match delete_master_key_at_path(path) {
                     Ok(()) => tracing::info!(
-                        "[密钥存储] 已将旧版 key_storage 迁移到系统凭据库并删除旧文件"
+                        "[Key storage] Migrated key_storage to the system credential store and removed the old file"
                     ),
                     Err(error) => {
                         tracing::warn!("[密钥存储] 迁移后删除旧 key_storage 文件失败: {error}")
@@ -229,7 +229,7 @@ impl SystemKeyStorage {
             }
             Err(error) => {
                 tracing::warn!(
-                    "[密钥存储] 写入系统凭据库失败，暂时保留旧 key_storage 文件: {error}"
+                    "[Key storage] Could not write to the system credential store. Kept the old key_storage file: {error}"
                 );
                 Some(master_key)
             }
@@ -258,12 +258,12 @@ impl SystemKeyStorage {
 #[cfg(any(test, target_os = "macos", target_os = "windows"))]
 impl KeyStorage for SystemKeyStorage {
     fn name(&self) -> &'static str {
-        "系统凭据库"
+        "System credential store"
     }
 
     fn save(&self, master_key: &str) -> Result<(), String> {
         if !persistent_storage_allowed() {
-            return Err("当前运行模式不允许持久化主密钥".to_string());
+            return Err("This mode does not allow saving the master key.".to_string());
         }
         write_system_secret(master_key)?;
         self.purge_legacy_file();
@@ -497,19 +497,19 @@ pub(crate) fn key_storage_path_for_data_dir(data_dir: &Path) -> PathBuf {
 /// 本机文件格式写入（含旧版兼容读取的同一格式）
 fn save_master_key_to_path(path: &Path, master_key: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("创建密钥目录失败: {e}"))?;
+        fs::create_dir_all(parent).map_err(|e| format!("Could not create the key directory: {e}"))?;
     }
 
     let cipher = Aes256Gcm::new_from_slice(LOCAL_STORAGE_FIXED_KEY)
-        .map_err(|e| format!("创建加密器失败: {e}"))?;
+        .map_err(|e| format!("Could not initialize encryption: {e}"))?;
     let mut nonce_bytes = [0u8; NONCE_LENGTH];
     OsRng.fill_bytes(&mut nonce_bytes);
     let ciphertext = cipher
         .encrypt(Nonce::from_slice(&nonce_bytes), master_key.as_bytes())
-        .map_err(|e| format!("加密密钥失败: {e}"))?;
+        .map_err(|e| format!("Could not encrypt the key: {e}"))?;
     let data = [nonce_bytes.as_slice(), ciphertext.as_slice()].concat();
 
-    atomic_write_file(path, &data).map_err(|e| format!("写入密钥文件失败: {e}"))?;
+    atomic_write_file(path, &data).map_err(|e| format!("Could not write the key file: {e}"))?;
     tracing::info!("[本地文件] 主密钥已保存");
     Ok(())
 }
@@ -630,7 +630,7 @@ fn sync_parent_directory(_path: &Path) -> std::io::Result<()> {
 
 fn delete_master_key_at_path(path: &Path) -> Result<(), String> {
     if path.exists() {
-        fs::remove_file(path).map_err(|e| format!("删除密钥文件失败: {e}"))?;
+        fs::remove_file(path).map_err(|e| format!("Could not delete the key file: {e}"))?;
     }
     Ok(())
 }
@@ -760,12 +760,12 @@ mod tests {
     #[test]
     fn storage_for_resolves_the_selected_backend() {
         assert_eq!(
-            "本机文件",
+            "Local file",
             super::storage_for(crate::settings::MasterKeyStorage::LocalFile).name()
         );
         #[cfg(any(test, target_os = "macos", target_os = "windows"))]
         assert_eq!(
-            "系统凭据库",
+            "System credential store",
             super::storage_for(crate::settings::MasterKeyStorage::SystemCredentialStore).name()
         );
     }

@@ -1,4 +1,4 @@
-//! Navop's own icon catalog.
+//! Optinel's own icon catalog.
 //!
 //! The `IconName` enum is generated from the SVG files in `assets/icons`
 //! at build time. It implements `gpui_component::IconNamed` (including

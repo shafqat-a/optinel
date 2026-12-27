@@ -5,11 +5,11 @@ use std::path::PathBuf;
 
 pub(crate) fn menu_label() -> &'static str {
     if cfg!(target_os = "macos") {
-        "在 Finder 中显示"
+        "Show in Finder"
     } else if cfg!(target_os = "windows") {
-        "在资源管理器中显示"
+        "Show in File Explorer"
     } else {
-        "在文件管理器中显示"
+        "Show in file manager"
     }
 }
 

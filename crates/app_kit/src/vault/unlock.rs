@@ -1,7 +1,7 @@
 //! 首次设置 / 解锁主密钥弹窗（独立产品的主要入口）。
 //!
-//! 全量产品 `navop` 的主页有自己更完整的弹窗（含云同步说明与连接刷新），这里
-//! 是给 `navop-shell` / `navop-data` 这类"没有主密钥 UI"的产品用的通用版本：
+//! 全量产品 `optinel` 的主页有自己更完整的弹窗（含云同步说明与连接刷新），这里
+//! 是给 `optinel-shell` / `optinel-data` 这类"没有主密钥 UI"的产品用的通用版本：
 //! 一个遮蔽输入框 + 设置 / 解锁两种模式，成功后做 KDF 迁移与密钥版本上报。
 //!
 //! 启动保护（`master_key_on_startup_required`）下密钥只留在内存：弹窗不可关闭，
@@ -51,9 +51,9 @@ pub fn show_master_key_dialog(window: &mut Window, cx: &mut App) {
     let error_message = cx.new(|_| Option::<String>::None);
     let focus_input = key_input.clone();
     let title = if mode.first_setup {
-        "设置主密钥"
+        "Set master key"
     } else {
-        "解锁"
+        "Unlock"
     };
     let cancellable = !mode.startup_lock;
 
@@ -100,7 +100,7 @@ fn build_key_input(window: &mut Window, cx: &mut App, mode: DialogMode) -> Entit
         });
     cx.new(|cx| {
         let state = InputState::new(window, cx)
-            .placeholder("主密钥：")
+            .placeholder("Master key")
             .masked(true);
         match initial {
             Some(value) => state.default_value(value),
@@ -113,7 +113,7 @@ fn build_key_input(window: &mut Window, cx: &mut App, mode: DialogMode) -> Entit
 fn submit(state: &Submit, cx: &mut App) -> bool {
     let input_key = state.input.read(cx).value().to_string();
     if input_key.is_empty() {
-        set_error(&state.error, "主密钥不能为空", cx);
+        set_error(&state.error, "Enter a master key", cx);
         return false;
     }
 
@@ -155,7 +155,7 @@ fn dialog_body(
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child("已启用启动保护，请输入主密钥解锁 Navop。"),
+                    .child("Startup protection is on. Enter your master key to unlock Optinel."),
             )
         })
         .child(key_field(input))
@@ -163,7 +163,7 @@ fn dialog_body(
             div()
                 .text_sm()
                 .text_color(cx.theme().warning)
-                .child("主密钥无法找回：忘记或丢失后，本地加密数据与已同步的云端数据将无法解密。"),
+                .child("Your master key cannot be recovered. If you lose it, you cannot decrypt your local or synced cloud data."),
         )
         .when_some(error.read(cx).clone(), |this, message| {
             this.child(div().text_sm().text_color(cx.theme().danger).child(message))
@@ -174,14 +174,14 @@ fn key_field(input: &Entity<InputState>) -> gpui::Div {
     h_flex()
         .items_center()
         .gap_3()
-        .child(div().text_sm().flex_shrink_0().w(px(80.)).child("主密钥："))
+        .child(div().text_sm().flex_shrink_0().w(px(80.)).child("Master key"))
         .child(Input::new(input).mask_toggle().w_full())
 }
 
 fn master_key_error_message(error: &crypto::CryptoError) -> String {
     match error {
-        crypto::CryptoError::InvalidOldPassword => "主密钥错误".to_string(),
-        _ => "无法安全保存或读取主密钥，数据仍保持锁定。".to_string(),
+        crypto::CryptoError::InvalidOldPassword => "Incorrect master key".to_string(),
+        _ => "Could not securely save or read the master key. Your data remains locked.".to_string(),
     }
 }
 
@@ -193,11 +193,11 @@ mod tests {
     fn invalid_key_maps_to_a_clear_message() {
         assert_eq!(
             master_key_error_message(&crypto::CryptoError::InvalidOldPassword),
-            "主密钥错误"
+            "Incorrect master key"
         );
         assert!(
             master_key_error_message(&crypto::CryptoError::NoPasswordSet)
-                .contains("数据仍保持锁定")
+                .contains("data remains locked")
         );
     }
 }

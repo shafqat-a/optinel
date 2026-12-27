@@ -1,6 +1,6 @@
 use gpui::App;
 
-rust_i18n::i18n!("locales", fallback = "zh-CN");
+rust_i18n::i18n!("locales", fallback = "en");
 
 pub mod app_dirs;
 pub mod app_paths;

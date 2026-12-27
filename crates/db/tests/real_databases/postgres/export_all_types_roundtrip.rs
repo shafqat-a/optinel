@@ -111,8 +111,8 @@ async fn postgres_real_sql_dump_round_trips_all_types_and_advanced_objects() {
     )
     .await;
 
-    if std::env::var("NAVOP_TEST_DUMP_OUT").is_ok() {
-        let path = std::env::temp_dir().join("navop_dump_debug.sql");
+    if std::env::var("OPTINEL_TEST_DUMP_OUT").is_ok() {
+        let path = std::env::temp_dir().join("optinel_dump_debug.sql");
         std::fs::write(&path, &exported.output).expect("write debug dump");
         eprintln!("dump written to {}", path.display());
     }
@@ -481,8 +481,8 @@ async fn postgres_real_sql_dump_round_trips_custom_and_exotic_types() {
         "{dump}"
     );
     assert!(dump.contains("AS (a integer, b text)"), "{dump}");
-    if std::env::var("NAVOP_TEST_DUMP_OUT").is_ok() {
-        let path = std::path::Path::new("/tmp/navop_exotic_dump.sql");
+    if std::env::var("OPTINEL_TEST_DUMP_OUT").is_ok() {
+        let path = std::path::Path::new("/tmp/optinel_exotic_dump.sql");
         std::fs::write(path, dump).expect("write exotic dump");
         eprintln!("exotic dump written to {}", path.display());
     }

@@ -73,7 +73,7 @@ pub fn discover_repository(path: &Path) -> Result<Option<GitRepository>> {
 /// 本应用创建的 worktree 分支前缀。
 ///
 /// 删除时只清理该前缀下的分支，绝不碰用户自己的分支。
-const MANAGED_WORKTREE_BRANCH_PREFIX: &str = "navop/";
+const MANAGED_WORKTREE_BRANCH_PREFIX: &str = "optinel/";
 
 /// 新建 worktree 的结果：包含被注册到仓库里的真实路径。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -93,7 +93,7 @@ pub struct WorktreeEntry {
     pub branch: Option<String>,
     /// 是否是仓库主工作区（不可删除）。
     pub is_main: bool,
-    /// 是否受本应用管理（分支带 `navop/` 前缀）。
+    /// 是否受本应用管理（包含改名前创建的工作树）。
     pub managed: bool,
 }
 
@@ -102,12 +102,12 @@ pub fn create_worktree(
     project_root: &Path,
     base_branch: Option<&str>,
 ) -> Result<CreatedWorktree> {
-    // 开发构建写到 `~/.navop-dev/worktrees`：`~/.navop/worktrees` 是正式安装态的目录，
+    // 开发构建写到 `~/.optinel-dev/worktrees`：`~/.optinel/worktrees` 是正式安装态的目录，
     // 从源码跑的实例不该往里塞自测 worktree（历史上这些目录会被误当成用户的远端分支）。
     let root_name = if cfg!(debug_assertions) {
-        ".navop-dev/worktrees"
+        ".optinel-dev/worktrees"
     } else {
-        ".navop/worktrees"
+        ".optinel/worktrees"
     };
     let worktree_root = dirs::home_dir()
         .ok_or_else(|| anyhow!("Home directory is unavailable"))?
@@ -117,7 +117,7 @@ pub fn create_worktree(
 
 /// 在指定根目录下创建 worktree；根目录可注入，便于测试不污染用户目录。
 ///
-/// 生产路径走 [`create_worktree`]（落在 `~/.navop/worktrees`）。宿主传注入根是为了
+/// 生产路径走 [`create_worktree`]（落在 `~/.optinel/worktrees`）。宿主传注入根是为了
 /// 让测试能把 worktree 建到临时目录：真建到用户 home 不只会留垃圾目录，还会在
 /// 用户真实仓库的 `.git/worktrees` 里注册一条指向临时目录、随后就失效的条目。
 pub fn create_worktree_in(
@@ -303,7 +303,7 @@ pub fn capture_worktree_snapshot(repository: &GitRepository) -> Result<String> {
         repository.root.join(common_dir)
     };
     let temporary_index =
-        common_dir.join(format!("navop-checkpoint-index-{}", uuid::Uuid::new_v4()));
+        common_dir.join(format!("optinel-checkpoint-index-{}", uuid::Uuid::new_v4()));
     let result = (|| {
         let head = git_stdout(&repository.root, &["rev-parse", "--verify", "HEAD"])?;
         run_git_with_index(&repository.root, &temporary_index, &["read-tree", &head])?;
@@ -322,7 +322,7 @@ pub fn capture_worktree_snapshot(repository: &GitRepository) -> Result<String> {
                 "-p",
                 &head,
                 "-m",
-                "Navop worktree checkpoint",
+                "Optinel worktree checkpoint",
             ],
         )?;
         let commit = commit.trim();
@@ -335,14 +335,14 @@ pub fn capture_worktree_snapshot(repository: &GitRepository) -> Result<String> {
     result
 }
 
-/// 逐会话基线 ref 的命名空间：`refs/navop/session-baselines/<repo-hash>/<session-id>`。
+/// 逐会话基线 ref 的命名空间：`refs/optinel/session-baselines/<repo-hash>/<session-id>`。
 ///
 /// 基线必须**按会话**存：工作区只有一个，但每个会话「上一轮结束时」的现场各不相同。
 /// 共用一个仓库级基线时，新会话首轮会拿上一个会话（乃至上次启动前）的现场当基线，
 /// 把期间所有提交和改动都算成「本轮改动」——「啥都没改却弹出审阅」就是这么来的。
 ///
-/// 落在 refs/navop/ 下：不占分支名、`git branch` 不显示、不会被普通 push 带走，且能防 gc。
-const SESSION_BASELINE_PREFIX: &str = "refs/navop/session-baselines/";
+/// 落在 refs/optinel/ 下：不占分支名、`git branch` 不显示、不会被普通 push 带走，且能防 gc。
+const SESSION_BASELINE_PREFIX: &str = "refs/optinel/session-baselines/";
 
 /// 仓库根的 FNV-1a 哈希：同仓库跨重启同名，不同仓库互不冲突。
 fn repository_hash(repository: &GitRepository) -> String {
@@ -367,6 +367,26 @@ fn is_ref_safe_component(value: &str) -> bool {
 }
 
 /// 为仓库 + 会话生成稳定的基线 ref 名。
+// Checkpoints live in the user's repository. Read existing refs in place,
+// keeping new writes in the Optinel namespace.
+fn previous_checkpoint_ref(reference: &str) -> String {
+    reference.replacen("refs/optinel/", "refs/navop/", 1)
+}
+
+fn read_saved_commit(repository: &GitRepository, reference: &str) -> Result<Option<String>> {
+    for name in [reference, &previous_checkpoint_ref(reference)] {
+        let output = run_git(
+            &repository.root,
+            ["rev-parse", "--verify", "--quiet", name],
+        )?;
+        if output.status.success() {
+            let commit = String::from_utf8_lossy(&output.stdout).trim().to_string();
+            return Ok((!commit.is_empty()).then_some(commit));
+        }
+    }
+    Ok(None)
+}
+
 fn session_baseline_ref_name(repository: &GitRepository, session_id: &str) -> Result<String> {
     if !is_ref_safe_component(session_id) {
         return Err(anyhow!("`{session_id}` is not a usable baseline session id"));
@@ -396,29 +416,21 @@ pub fn anchor_session_baseline(
 /// 只有同一个会话的基线才有意义：别的会话的基线拿到本轮来 diff，算出来的是它们的改动。
 pub fn session_baseline(repository: &GitRepository, session_id: &str) -> Result<Option<String>> {
     let reference = session_baseline_ref_name(repository, session_id)?;
-    let output = run_git(
-        &repository.root,
-        ["rev-parse", "--verify", "--quiet", &reference],
-    )?;
-    if !output.status.success() {
-        return Ok(None);
-    }
-    let commit = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    Ok((!commit.is_empty()).then_some(commit))
+    read_saved_commit(repository, &reference)
 }
 
-/// 逐轮快照 ref 的命名空间：`refs/navop/turn-checkpoints/<repo-hash>/<turn-id>`。
+/// 逐轮快照 ref 的命名空间：`refs/optinel/turn-checkpoints/<repo-hash>/<turn-id>`。
 ///
 /// **必须与其它 ref 分处不同的一级命名空间**：git 不允许同一路径既是 ref 又是目录。
 /// 曾经把逐轮 ref 挂在基线 ref 之下，结果报 `cannot lock ref ... exists; cannot create ...`，
 /// 逐轮链永远建不起来（踩过一次）。
-const TURN_CHECKPOINT_PREFIX: &str = "refs/navop/turn-checkpoints/";
+const TURN_CHECKPOINT_PREFIX: &str = "refs/optinel/turn-checkpoints/";
 
-/// 「撤销恢复」槽位：`refs/navop/restore-backups/<repo-hash>`。
+/// 「撤销恢复」槽位：`refs/optinel/restore-backups/<repo-hash>`。
 ///
 /// 只留最近一次，固定名覆盖式写入——避免每恢复一次就多留一个 ref。
 /// 单独占一个槽位而不是复用会话基线 ref：基线要参与下一轮 diff 的计算，不能被恢复动作带偏。
-const RESTORE_BACKUP_PREFIX: &str = "refs/navop/restore-backups/";
+const RESTORE_BACKUP_PREFIX: &str = "refs/optinel/restore-backups/";
 
 /// 一次工作区恢复的结果。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -467,15 +479,7 @@ pub fn anchor_restore_backup(repository: &GitRepository, commit: &str) -> Result
 /// 读取撤销槽位里的现场；没做过恢复时返回 `None`。
 pub fn restore_backup(repository: &GitRepository) -> Result<Option<String>> {
     let reference = restore_backup_ref_name(repository);
-    let output = run_git(
-        &repository.root,
-        ["rev-parse", "--verify", "--quiet", &reference],
-    )?;
-    if !output.status.success() {
-        return Ok(None);
-    }
-    let commit = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    Ok((!commit.is_empty()).then_some(commit))
+    read_saved_commit(repository, &reference)
 }
 
 fn restore_backup_ref_name(repository: &GitRepository) -> String {
@@ -577,12 +581,14 @@ pub fn anchor_turn_checkpoint(
 /// 一次 `for-each-ref` 拿全，不按轮数逐条 `rev-parse`。
 pub fn turn_checkpoints(repository: &GitRepository) -> Result<BTreeMap<String, String>> {
     let prefix = format!("{}/", turn_checkpoint_prefix(repository));
+    let previous = previous_checkpoint_ref(&prefix);
     let output = run_git_vec(
         &repository.root,
         vec![
             "for-each-ref".to_string(),
             "--format=%(refname) %(objectname)".to_string(),
             prefix.clone(),
+            previous.clone(),
         ],
     )?;
     if !output.status.success() {
@@ -596,11 +602,13 @@ pub fn turn_checkpoints(repository: &GitRepository) -> Result<BTreeMap<String, S
         let Some((reference, commit)) = line.split_once(' ') else {
             continue;
         };
-        let Some(turn_id) = reference.strip_prefix(&prefix) else {
+        if commit.is_empty() {
             continue;
-        };
-        if !turn_id.is_empty() && !commit.is_empty() {
-            checkpoints.insert(turn_id.to_string(), commit.to_string());
+        }
+        if let Some(id) = reference.strip_prefix(&prefix).filter(|id| !id.is_empty()) {
+            checkpoints.insert(id.to_owned(), commit.to_owned());
+        } else if let Some(id) = reference.strip_prefix(&previous).filter(|id| !id.is_empty()) {
+            checkpoints.entry(id.to_owned()).or_insert_with(|| commit.to_owned());
         }
     }
     Ok(checkpoints)
@@ -610,10 +618,14 @@ pub fn turn_checkpoints(repository: &GitRepository) -> Result<BTreeMap<String, S
 pub fn delete_turn_checkpoints(repository: &GitRepository, turn_ids: &[String]) -> Result<()> {
     for turn_id in turn_ids {
         let reference = turn_checkpoint_ref_name(repository, turn_id)?;
-        run_git_vec(
-            &repository.root,
-            vec!["update-ref".to_string(), "-d".to_string(), reference],
-        )?;
+        // Remove both names so a superseded turn cannot reappear on restart.
+        for name in [previous_checkpoint_ref(&reference), reference] {
+            run_git_operation(
+                repository,
+                "git update-ref delete checkpoint",
+                vec!["update-ref".to_string(), "-d".to_string(), name],
+            )?;
+        }
     }
     Ok(())
 }
@@ -688,7 +700,7 @@ fn git_stdout_with_index(cwd: &Path, index: &Path, args: &[&str]) -> Result<Stri
 fn git_output_with_index(cwd: &Path, index: &Path, args: &[&str]) -> Result<String> {
     let output = git_command(cwd, &[])
         .env("GIT_INDEX_FILE", index)
-        .args(["-c", "user.name=Navop", "-c", "user.email=navop@localhost"])
+        .args(["-c", "user.name=Optinel", "-c", "user.email=optinel@localhost"])
         .args(args)
         .output()?;
     if output.status.success() {
@@ -715,7 +727,7 @@ fn git_stdout(cwd: &Path, args: &[&str]) -> Result<String> {
 }
 
 fn is_managed_branch(branch: &str) -> bool {
-    branch.starts_with(MANAGED_WORKTREE_BRANCH_PREFIX)
+    branch.starts_with(MANAGED_WORKTREE_BRANCH_PREFIX) || branch.starts_with("navop/")
 }
 
 fn parse_worktrees(output: &str, main_root: &Path) -> Vec<WorktreeEntry> {

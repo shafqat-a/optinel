@@ -155,6 +155,7 @@ fn stored_connection_round_trips_complete_rdp_settings() {
     settings.connection.keep_alive_seconds = 30;
 
     let params = RemoteDesktopParams {
+        network_route: Default::default(),
         protocol: RemoteDesktopProtocol::Rdp,
         host: "rdp.example".to_string(),
         port: 3389,
@@ -184,6 +185,7 @@ fn stored_connection_round_trip_keeps_legacy_rdp_settings_none() {
     use super::{RemoteDesktopProtocol, StoredConnection};
 
     let params = RemoteDesktopParams {
+        network_route: Default::default(),
         protocol: RemoteDesktopProtocol::Rdp,
         host: "legacy.example".to_string(),
         port: 3389,

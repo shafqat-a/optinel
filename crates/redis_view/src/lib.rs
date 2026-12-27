@@ -8,7 +8,7 @@
 
 use gpui::App;
 
-rust_i18n::i18n!("locales", fallback = "zh-CN");
+rust_i18n::i18n!("locales", fallback = "en");
 
 // 核心模块
 pub mod agent_tools;

@@ -123,7 +123,7 @@ fn open_for_existing(
 ) {
     let Some(kind_id) = crate::registry().kind_for_connection(&connection, cx) else {
         window.push_notification(
-            Notification::error(format!("不支持的连接类型：{}", connection.connection_type)),
+            Notification::error(format!("Unsupported connection type: {}", connection.connection_type)),
             cx,
         );
         return;
@@ -227,6 +227,7 @@ impl WizardCategory {
 /// 第 1 步列表里的一个条目：真实连接类型，或「安装扩展 / 更多连接」入口。
 #[derive(Clone)]
 enum WizardEntry {
+    Vpn,
     Kind(ConnectionKindDescriptor),
     /// 空类目的「+」安装入口：点击进入扩展管理页安装对应驱动。
     Install(WizardCategory),
@@ -238,6 +239,7 @@ impl WizardEntry {
     /// 选中状态使用稳定 key 保存；伪条目用 `@` 前缀避免和领域 id 冲突。
     fn key(&self) -> SharedString {
         match self {
+            Self::Vpn => "@vpn".into(),
             Self::Kind(kind) => kind.id.clone(),
             Self::Install(category) => SharedString::from(format!("@install-{}", category.key())),
             Self::More => SharedString::from("@more-connections"),
@@ -246,6 +248,7 @@ impl WizardEntry {
 
     fn category(&self) -> WizardCategory {
         match self {
+            Self::Vpn => WizardCategory::Terminal,
             Self::Kind(kind) => kind_category(kind),
             Self::Install(category) => *category,
             Self::More => WizardCategory::All,
@@ -254,6 +257,7 @@ impl WizardEntry {
 
     fn label(&self, cx: &App) -> SharedString {
         match self {
+            Self::Vpn => "VPN".into(),
             Self::Kind(kind) => kind.display_label(cx),
             Self::Install(WizardCategory::Middleware) => {
                 t!("NewConnection.more_middleware").to_string().into()
@@ -269,6 +273,7 @@ impl WizardEntry {
 
     fn description(&self) -> SharedString {
         match self {
+            Self::Vpn => "Private network for SSH and RDP".into(),
             Self::Kind(kind) => kind_description(kind),
             Self::Install(_) | Self::More => t!("NewConnection.description_more_connections")
                 .to_string()
@@ -278,6 +283,7 @@ impl WizardEntry {
 
     fn icon(&self) -> Icon {
         match self {
+            Self::Vpn => IconName::VpnShield.mono().with_size(px(KIND_ICON_SIZE)),
             Self::Kind(kind) => kind_icon(kind),
             Self::Install(_) | Self::More => IconName::Plus.mono().with_size(px(KIND_ICON_SIZE)),
         }
@@ -285,7 +291,7 @@ impl WizardEntry {
 
     /// 点击后是否跳转扩展管理页，而不是打开连接表单。
     fn opens_extensions(&self) -> bool {
-        !matches!(self, Self::Kind(_))
+        !matches!(self, Self::Kind(_) | Self::Vpn)
     }
 }
 
@@ -444,6 +450,7 @@ impl ConnectionFormDialog {
             return;
         };
         match entry {
+            WizardEntry::Vpn => connection_form::vpn::open_editor(None, None, window, cx),
             WizardEntry::Kind(kind) => self.open_kind(kind.id, window, cx),
             WizardEntry::Install(_) | WizardEntry::More => self.open_extensions(window, cx),
         }
@@ -457,7 +464,7 @@ impl ConnectionFormDialog {
             let _ = one_core::window_close::close_window_for_reuse(window, cx);
             return;
         }
-        window.push_notification(Notification::error("扩展管理页不可用".to_string()), cx);
+        window.push_notification(Notification::error("Extensions are unavailable".to_string()), cx);
     }
 
     fn open_kind(&mut self, kind_id: SharedString, window: &mut Window, cx: &mut Context<Self>) {
@@ -475,7 +482,7 @@ impl ConnectionFormDialog {
                 cx,
             ) else {
                 window.push_notification(
-                    Notification::error(format!("当前产品不支持该连接类型：{kind_id}")),
+                    Notification::error(format!("This edition does not support this connection type: {kind_id}")),
                     cx,
                 );
                 return;
@@ -797,7 +804,7 @@ pub fn open_form(request: ConnectionFormRequest, window: &mut Window, cx: &mut A
     let kind_id = request.kind_id.clone();
     let Some(form) = build_form_for_request(request.clone(), window, cx) else {
         window.push_notification(
-            Notification::error(format!("当前产品不支持该连接类型：{kind_id}")),
+            Notification::error(format!("This edition does not support this connection type: {kind_id}")),
             cx,
         );
         return false;
@@ -886,6 +893,10 @@ fn category_entries(
         .collect();
     entries.sort_by_key(|(bucket, rank, _)| (*bucket, *rank));
     let mut entries: Vec<WizardEntry> = entries.into_iter().map(|(_, _, entry)| entry).collect();
+    if matches!(category, WizardCategory::All | WizardCategory::Terminal) && has_terminal_kinds(kinds) {
+        let pos = entries.iter().position(|e| e.category() == WizardCategory::Terminal);
+        entries.insert(pos.map_or(entries.len(), |i| (i + 2).min(entries.len())), WizardEntry::Vpn);
+    }
     let has_member =
         |category: WizardCategory| kinds.iter().any(|kind| kind_category(kind) == category);
     // 「中间件」三产品一致：类目为空时补安装入口，指向扩展市场。
@@ -1058,7 +1069,7 @@ fn database_kind_icon(db_type: &str) -> Icon {
     // TDengine 的品牌图标由全量产品的 AppAssets 按路径内嵌提供。
     if db_type == "TDengine" {
         return Icon::default()
-            .path(one_core::storage::NAVOP_TDENGINE_COLOR_ICON)
+            .path(one_core::storage::OPTINEL_TDENGINE_COLOR_ICON)
             .color()
             .with_size(px(KIND_ICON_SIZE));
     }

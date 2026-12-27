@@ -111,7 +111,7 @@ fn ignored_archive_metadata(name: &OsStr) -> bool {
 
 fn unrecognized_package_kind(staging_dir: &Path) -> anyhow::Error {
     anyhow!(
-        "无法识别扩展包类型,缺少 extension.json / driver.json / remote_desktop_provider.json / manifest.json+parser.wasm / language bundle manifest: {}",
+        "Unknown package type. Expected extension.json, driver.json, remote_desktop_provider.json, manifest.json with parser.wasm, or a language bundle manifest: {}",
         staging_dir.display()
     )
 }

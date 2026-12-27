@@ -53,7 +53,7 @@ impl ToolInvocation {
     /// 解析目标资源,缺失时返回 [`ToolError::MissingResource`]。
     pub fn require_resource(&self) -> Result<&ResourceRef, ToolError> {
         self.target_resource().ok_or_else(|| {
-            ToolError::MissingResource(format!("工具 {} 找不到可用的目标资源", self.tool_name))
+            ToolError::MissingResource(format!("No target resource available for tool {}", self.tool_name))
         })
     }
 }

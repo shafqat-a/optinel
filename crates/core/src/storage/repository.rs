@@ -1334,6 +1334,7 @@ mod tests {
         StoredConnection::new_ssh(
             name.to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -1876,6 +1877,7 @@ mod tests {
         let mut connection = ssh_connection("sensitive-readable");
         let connection_id = repo.insert(&mut connection).expect("connection");
         let plaintext_params = serde_json::to_string(&SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,

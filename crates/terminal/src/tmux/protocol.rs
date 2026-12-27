@@ -269,10 +269,10 @@ mod tests {
     fn parses_subscription_context_and_value() {
         assert_eq!(
             parse_control_line(
-                b"%subscription-changed navop-panes $0 @1 0 %2 : $0|@1|%2|/srv/app\n"
+                b"%subscription-changed optinel-panes $0 @1 0 %2 : $0|@1|%2|/srv/app\n"
             ),
             Some(TmuxControlLine::SubscriptionChanged {
-                name: "navop-panes".into(),
+                name: "optinel-panes".into(),
                 session: "$0".into(),
                 window: "@1".into(),
                 window_index: "0".into(),

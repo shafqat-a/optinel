@@ -91,7 +91,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let root = std::env::temp_dir().join(format!(
-            "navop-remote-language-test-{}-{unique}",
+            "optinel-remote-language-test-{}-{unique}",
             std::process::id()
         ));
         let language_dir = root.join("languages").join("__remote_lazy_language__");

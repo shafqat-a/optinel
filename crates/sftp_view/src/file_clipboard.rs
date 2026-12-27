@@ -638,7 +638,7 @@ mod tests {
     #[test]
     fn local_directory_size_counts_files_recursively() {
         let root = std::env::temp_dir().join(format!(
-            "navop-sftp-size-{}-{}",
+            "optinel-sftp-size-{}-{}",
             std::process::id(),
             SystemTime::now()
                 .duration_since(SystemTime::UNIX_EPOCH)

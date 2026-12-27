@@ -23,7 +23,7 @@ async fn mysql_real_sticky_session_keeps_user_variables_across_executions() {
 
     let mut state = GlobalDbState::new();
     state.register_connection(config);
-    let connection_id = "navop-real-mysql".to_string();
+    let connection_id = "optinel-real-mysql".to_string();
 
     // 1. 建会话（等价编辑器首次执行的懒建粘性会话）
     let session_id = state

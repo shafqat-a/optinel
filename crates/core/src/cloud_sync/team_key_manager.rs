@@ -41,17 +41,17 @@ pub enum TeamKeyError {
 impl fmt::Display for TeamKeyError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::MissingVerification => write!(f, "团队尚未初始化密钥验证数据"),
-            Self::MissingPersonalKey => write!(f, "请先解锁个人主密钥"),
-            Self::MissingTeamKey => write!(f, "请先在 主页 > 团队 中录入该团队密钥"),
+            Self::MissingVerification => write!(f, "Team key verification data has not been initialized."),
+            Self::MissingPersonalKey => write!(f, "Unlock your personal master key first."),
+            Self::MissingTeamKey => write!(f, "Enter the team key under Home > Teams first."),
             Self::VersionMismatch => {
-                write!(f, "团队密钥版本已变更，请在 主页 > 团队 中重新录入")
+                write!(f, "The team key version changed. Enter the key again under Home > Teams.")
             }
-            Self::InvalidTeamKey => write!(f, "团队密钥错误"),
-            Self::InvalidCachedKey => write!(f, "本地缓存的团队密钥无法解密或验证"),
-            Self::Storage(error) => write!(f, "团队密钥缓存读写失败: {error}"),
-            Self::ServiceLock => write!(f, "同步服务锁获取失败"),
-            Self::KeyTooShort { minimum } => write!(f, "团队密钥至少需要 {minimum} 个字符"),
+            Self::InvalidTeamKey => write!(f, "Incorrect team key"),
+            Self::InvalidCachedKey => write!(f, "Could not decrypt or verify the cached team key"),
+            Self::Storage(error) => write!(f, "Could not read or write the team key cache: {error}"),
+            Self::ServiceLock => write!(f, "Could not lock the sync service"),
+            Self::KeyTooShort { minimum } => write!(f, "The team key must contain at least {minimum} characters."),
         }
     }
 }
@@ -117,7 +117,7 @@ impl TeamKeyManager {
             .repo
             .get(&self.scope, team_id)
             .map_err(|e| TeamKeyError::Storage(e.to_string()))?
-            .ok_or_else(|| TeamKeyError::Storage("团队缓存不存在".to_string()))?;
+            .ok_or_else(|| TeamKeyError::Storage("Team cache not found".to_string()))?;
         let team = Team {
             id: cache.team_id,
             name: cache.team_name,

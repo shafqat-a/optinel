@@ -1,4 +1,4 @@
-//! 真实 PostgreSQL 验证：关闭数据库后 Navop 自己持有的会话被断开，
+//! 真实 PostgreSQL 验证：关闭数据库后 Optinel 自己持有的会话被断开，
 //! 裸 `DROP DATABASE` 不再因为 SQLSTATE 55006 失败。
 
 use std::time::Duration;
@@ -27,7 +27,7 @@ async fn postgres_real_close_sessions_for_database_releases_server_sessions() {
     let admin_config = optional_database(&config, "postgres");
     let plugin = PostgresPlugin::new();
 
-    // 控制连接：建库、查 pg_stat_activity、删库，不进 Navop 会话池。
+    // 控制连接：建库、查 pg_stat_activity、删库，不进 Optinel 会话池。
     let mut admin = plugin
         .create_connection(admin_config)
         .await
@@ -36,7 +36,7 @@ async fn postgres_real_close_sessions_for_database_releases_server_sessions() {
 
     // 固定库名：测试开始时 WITH (FORCE) 自清理，失败残留会在下次运行时被清掉。
     // 该测试假定同一时刻只有一个实例在跑（手动 / 串行 CI）。
-    let db_name = "navop_close_probe".to_string();
+    let db_name = "optinel_close_probe".to_string();
     let quoted = format!("\"{db_name}\"");
     assert_no_sql_errors(
         &admin
@@ -64,10 +64,10 @@ async fn postgres_real_close_sessions_for_database_releases_server_sessions() {
     let manager = ConnectionManager::new();
     let db_manager = DbManager::new();
     let mut target = config.clone();
-    target.id = "navop-close-probe".to_string();
+    target.id = "optinel-close-probe".to_string();
     target.database = Some(db_name.clone());
 
-    // 两个 in-use 会话 = Navop 会话池里的两条物理连接；不释放才能确保各建一条。
+    // 两个 in-use 会话 = Optinel 会话池里的两条物理连接；不释放才能确保各建一条。
     let _first = manager
         .create_session(target.clone(), &db_manager)
         .await
@@ -79,7 +79,7 @@ async fn postgres_real_close_sessions_for_database_releases_server_sessions() {
     assert_eq!(2, manager.list_sessions(&target.id).await.len());
     assert_eq!(2, activity_rows(&*admin, &plugin, &db_name).await.len());
 
-    // 修复前：Navop 自己的会话挡住 DROP DATABASE（SQLSTATE 55006）。
+    // 修复前：Optinel 自己的会话挡住 DROP DATABASE（SQLSTATE 55006）。
     let blocked = admin
         .execute(
             &plugin,
@@ -100,7 +100,7 @@ async fn postgres_real_close_sessions_for_database_releases_server_sessions() {
         "expected SQLSTATE 55006, got {blocked_message:?}"
     );
 
-    // 修复后：关闭数据库按库摘除并断开 Navop 持有的会话。
+    // 修复后：关闭数据库按库摘除并断开 Optinel 持有的会话。
     let closed = manager
         .close_sessions_for_database(&target.id, &db_name)
         .await;

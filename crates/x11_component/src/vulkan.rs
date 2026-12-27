@@ -67,7 +67,7 @@ unsafe fn query_loader(name: &str) -> std::io::Result<String> {
             .map_err(|error| std::io::Error::other(error.to_string()))?;
     let mut packed = 0;
     if unsafe { enumerate(&mut packed) } != 0 {
-        return Err(std::io::Error::other("vkEnumerateInstanceVersion 调用失败"));
+        return Err(std::io::Error::other("vkEnumerateInstanceVersion failed"));
     }
     let (major, minor, patch) = decode_vulkan_version(packed);
     Ok(format!("{major}.{minor}.{patch}"))

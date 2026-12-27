@@ -2,7 +2,7 @@ use super::*;
 
 fn context(temp: &tempfile::TempDir) -> AppPathResolutionContext {
     AppPathResolutionContext {
-        executable_path: temp.path().join("navop.exe"),
+        executable_path: temp.path().join("optinel.exe"),
         current_dir: temp.path().to_path_buf(),
         portable_environment: None,
         data_dir_environment: None,
@@ -12,7 +12,7 @@ fn context(temp: &tempfile::TempDir) -> AppPathResolutionContext {
 
 fn development_context(temp: &tempfile::TempDir) -> AppPathResolutionContext {
     AppPathResolutionContext {
-        development_data_dir: Some(temp.path().join("navop-dev")),
+        development_data_dir: Some(temp.path().join("optinel-dev")),
         ..context(temp)
     }
 }
@@ -105,7 +105,7 @@ fn marker_file_enables_portable_mode() {
 #[test]
 fn macos_bundle_uses_the_directory_next_to_the_app() {
     let temp = tempfile::tempdir().expect("tempdir");
-    let bundle = temp.path().join("Navop.app/Contents/MacOS/navop");
+    let bundle = temp.path().join("Optinel.app/Contents/MacOS/optinel");
     let context = AppPathResolutionContext {
         executable_path: bundle,
         current_dir: temp.path().to_path_buf(),
@@ -198,7 +198,7 @@ fn installed_mode_keeps_persistent_master_key_support() {
         resolve_app_paths(&AppPathOverrides::default(), &context(&temp)).expect("resolve paths");
 
     assert!(!paths.is_portable());
-    assert_eq!(Some(OsStr::new("navop")), paths.config_dir().file_name());
+    assert_eq!(Some(OsStr::new("optinel")), paths.config_dir().file_name());
     assert!(paths.allows_persistent_master_key());
 }
 
@@ -245,7 +245,7 @@ fn debug_build_uses_an_isolated_development_directory() {
     let paths = resolve_app_paths(&AppPathOverrides::default(), &development_context(&temp))
         .expect("resolve paths");
 
-    let root = temp.path().join("navop-dev");
+    let root = temp.path().join("optinel-dev");
     assert_eq!(
         &AppRunMode::Development { root: root.clone() },
         paths.mode()
@@ -317,7 +317,7 @@ fn development_mode_keeps_installed_master_key_semantics() {
 #[test]
 fn development_paths_are_created_and_checked_for_writes() {
     let temp = tempfile::tempdir().expect("tempdir");
-    let root = temp.path().join("navop-dev");
+    let root = temp.path().join("optinel-dev");
     let paths = development_paths(root.clone());
 
     prepare_paths(&paths).expect("prepare development paths");
@@ -329,7 +329,7 @@ fn development_paths_are_created_and_checked_for_writes() {
 
 #[test]
 fn development_directory_is_derived_from_the_build_profile() {
-    let directory = development_data_dir_for(Path::new("/usr/local/bin/navop"));
+    let directory = development_data_dir_for(Path::new("/usr/local/bin/optinel"));
 
     if cfg!(debug_assertions) {
         assert_eq!(
@@ -346,10 +346,10 @@ fn source_builds_are_isolated_even_in_release_profile() {
     // release 自测同样必须隔离：这些路径过去都被当成「正式安装态」，
     // 一次运行就会写生产配置与生产 keychain。
     for executable in [
-        "/repo/target/release/navop",
-        "/repo/target/debug/navop",
-        "/repo/targets/build-123/release/navop",
-        "/repo/target/release/bundle/macos/Navop.app/Contents/MacOS/navop",
+        "/repo/target/release/optinel",
+        "/repo/target/debug/optinel",
+        "/repo/targets/build-123/release/optinel",
+        "/repo/target/release/bundle/macos/Optinel.app/Contents/MacOS/optinel",
     ] {
         assert!(
             runs_from_source_build(Path::new(executable)),
@@ -360,15 +360,15 @@ fn source_builds_are_isolated_even_in_release_profile() {
     // cargo install 的产物落在 ~/.cargo/bin，同样不是安装态。
     let home = dirs::home_dir().expect("home");
     assert!(
-        runs_from_source_build(&home.join(".cargo/bin/navop")),
+        runs_from_source_build(&home.join(".cargo/bin/optinel")),
         "cargo install 产物应当识别为源码构建"
     );
 
     // 真正的安装位置不隔离。
     for executable in [
-        "/Applications/Navop.app/Contents/MacOS/navop",
-        "/usr/bin/navop",
-        "/opt/Navop/navop",
+        "/Applications/Optinel.app/Contents/MacOS/optinel",
+        "/usr/bin/optinel",
+        "/opt/Optinel/optinel",
     ] {
         assert!(
             !runs_from_source_build(Path::new(executable)),

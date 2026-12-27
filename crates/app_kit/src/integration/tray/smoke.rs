@@ -1,4 +1,4 @@
-//! 无人值守冒烟钩子（仅 debug 构建 + `NAVOP_TRAY_SMOKE=1` 时安装）。
+//! 无人值守冒烟钩子（仅 debug 构建 + `OPTINEL_TRAY_SMOKE=1` 时安装）。
 //!
 //! 托盘的两条关键路径都只能由真实点击触发，本机/CI 没有任何自动化入口，而「借用重入」
 //! 这类缺陷恰恰只在「窗口已经隐藏再恢复」这一个状态迁移上出现。打开这个开关后进程会在
@@ -32,7 +32,7 @@ async fn run(cx: &mut AsyncApp) {
     // 隐藏走与关闭按钮同一段原生代码，只是从 GPUI 借用外调用。
     match cx.update_window(handle, |_, window, _| {
         host().hide_main_window.map_or_else(
-            || anyhow::bail!("未注入隐藏主窗口的实现"),
+            || anyhow::bail!("No action configured to hide the main window"),
             |hide| hide(window),
         )
     }) {

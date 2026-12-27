@@ -1,6 +1,6 @@
 //! Redis domain contracts and the embedded redis-rs backend without GPUI dependencies.
 
-rust_i18n::i18n!("../redis_view/locales", fallback = "zh-CN");
+rust_i18n::i18n!("../redis_view/locales", fallback = "en");
 
 pub mod connection;
 pub mod key_codec;

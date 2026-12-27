@@ -74,7 +74,7 @@ Assert-MsiValue $database "Programs" `
   "SELECT DefaultDir FROM Directory WHERE Directory = 'INSTALLROOT'"
 Assert-MsiValue $database "INSTALLROOT" `
   "SELECT Directory_Parent FROM Directory WHERE Directory = 'INSTALLFOLDER'"
-Assert-MsiValue $database "Navop" `
+Assert-MsiValue $database "Optinel" `
   "SELECT DefaultDir FROM Directory WHERE Directory = 'INSTALLFOLDER'"
 Assert-MsiValue $database "DesktopFolder" `
   "SELECT Directory_ FROM Shortcut WHERE Shortcut = 'DesktopShortcut'"
@@ -84,9 +84,9 @@ Assert-MsiValue $database "DesktopShortcutComponent" `
   "SELECT Component_ FROM Shortcut WHERE Shortcut = 'DesktopShortcut'"
 Assert-MsiValue $database "StartMenuShortcutComponent" `
   "SELECT Component_ FROM Shortcut WHERE Shortcut = 'StartMenuShortcut'"
-Assert-MsiValue $database "[#NavopExecutable]" `
+Assert-MsiValue $database "[#OptinelExecutable]" `
   "SELECT Target FROM Shortcut WHERE Shortcut = 'DesktopShortcut'"
-Assert-MsiValue $database "[#NavopExecutable]" `
+Assert-MsiValue $database "[#OptinelExecutable]" `
   "SELECT Target FROM Shortcut WHERE Shortcut = 'StartMenuShortcut'"
 Assert-MsiEmptyValue $database `
   "SELECT Icon_ FROM Shortcut WHERE Shortcut = 'DesktopShortcut'"

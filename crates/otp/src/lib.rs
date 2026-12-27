@@ -197,7 +197,7 @@ impl OtpSecret {
             (Some(issuer), Some(account)) => format!("{issuer}:{account}"),
             (Some(issuer), None) => issuer.to_string(),
             (None, Some(account)) => account.to_string(),
-            (None, None) => "Navop".to_string(),
+            (None, None) => "Optinel".to_string(),
         };
         let mut uri = format!(
             "otpauth://totp/{}?secret={}",
@@ -221,7 +221,7 @@ impl OtpSecret {
     #[must_use]
     pub fn summary(&self) -> String {
         format!(
-            "{} 位 / {} 秒 / {}",
+            "{} digits / {} seconds / {}",
             self.digits, self.period, self.algorithm
         )
     }
@@ -614,10 +614,10 @@ mod tests {
     #[test]
     fn derivation_and_summary_round_trip() {
         let parsed = OtpSecret::parse(
-            "otpauth://totp/Navop:dev%40example.com?secret=GEZDGNBVGY3TQOJQ&issuer=Navop&digits=7&period=45&algorithm=SHA512",
+            "otpauth://totp/Optinel:dev%40example.com?secret=GEZDGNBVGY3TQOJQ&issuer=Optinel&digits=7&period=45&algorithm=SHA512",
         )
         .unwrap();
-        assert_eq!(parsed.summary(), "7 位 / 45 秒 / SHA512");
+        assert_eq!(parsed.summary(), "7 digits / 45 seconds / SHA512");
         let uri = parsed.otpauth_uri();
         assert_eq!(OtpSecret::parse(&uri).unwrap(), parsed);
     }

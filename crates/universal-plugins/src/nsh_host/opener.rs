@@ -128,7 +128,7 @@ impl NshHost {
                 tracing::debug!(
                     extension_id,
                     route = route.as_deref().unwrap_or("<default>"),
-                    "扩展停用：关闭 nsh app 页（所属 {extension_name}）"
+                    "Extension disabled. Closing the NSH app page for {extension_name}."
                 );
                 tab.update(cx, |tab, cx| tab.close_for_extension(cx))
             })

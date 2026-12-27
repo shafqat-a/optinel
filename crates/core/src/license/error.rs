@@ -28,17 +28,17 @@ pub enum LicenseError {
 impl fmt::Display for LicenseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            LicenseError::NotAuthenticated => write!(f, "未登录"),
-            LicenseError::NetworkError(msg) => write!(f, "网络错误: {}", msg),
-            LicenseError::ServerError(msg) => write!(f, "服务端错误: {}", msg),
-            LicenseError::ParseError(msg) => write!(f, "数据解析错误: {}", msg),
-            LicenseError::StorageError(msg) => write!(f, "存储错误: {}", msg),
-            LicenseError::LicenseExpired => write!(f, "License 已过期"),
+            LicenseError::NotAuthenticated => write!(f, "Not signed in"),
+            LicenseError::NetworkError(msg) => write!(f, "Network error: {}", msg),
+            LicenseError::ServerError(msg) => write!(f, "Server error: {}", msg),
+            LicenseError::ParseError(msg) => write!(f, "Could not parse data: {}", msg),
+            LicenseError::StorageError(msg) => write!(f, "Storage error: {}", msg),
+            LicenseError::LicenseExpired => write!(f, "License expired"),
             LicenseError::FeatureNotAuthorized(feature) => {
-                write!(f, "功能未授权: {}", feature)
+                write!(f, "Feature not licensed: {}", feature)
             }
-            LicenseError::InvalidOfflineLicense(msg) => write!(f, "离线 License 无效: {}", msg),
-            LicenseError::OfflineLicenseDeviceMismatch => write!(f, "离线 License 设备不匹配"),
+            LicenseError::InvalidOfflineLicense(msg) => write!(f, "Invalid offline license: {}", msg),
+            LicenseError::OfflineLicenseDeviceMismatch => write!(f, "Offline license belongs to another device"),
         }
     }
 }

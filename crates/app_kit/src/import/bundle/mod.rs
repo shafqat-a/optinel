@@ -24,6 +24,7 @@ pub use plan::ImportReport;
 pub const BUNDLE_VERSION: u32 = 3;
 
 /// 迁移包加密凭据的格式标识；将来调整密文结构时据此兼容旧包。
+/// Wire identifier shared with earlier desktop builds.
 pub const CREDENTIALS_FORMAT: &str = "navop-credentials-v1";
 
 /// 加密凭据载荷的版本；只增不改，读到更高版本时拒绝。
@@ -46,7 +47,7 @@ pub struct ConnectionBundle {
     /// 导出时间（Unix 秒），仅用于展示。
     #[serde(default)]
     pub exported_at: i64,
-    /// 导出方产品 id（如 `navop` / `navop-shell`）。
+    /// 导出方产品 id（如 `optinel` / `optinel-shell`）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_id: Option<String>,
     /// 导出方的工作区；导入时按名称匹配，缺失则新建。

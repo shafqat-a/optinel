@@ -75,10 +75,10 @@ impl DocumentKey {
                 .join(".git")
                 .join("workspace-explorer-diff")
                 .join(path),
-            Self::SnapshotDiff => PathBuf::from("navop://last-turn-review"),
-            // 不能写成 `"navop://review".join(path)`：`join` 遇到绝对路径会整段
+            Self::SnapshotDiff => PathBuf::from("optinel://last-turn-review"),
+            // 不能写成 `"optinel://review".join(path)`：`join` 遇到绝对路径会整段
             // 替换，于是和 `Self::File` 撞成同一个身份、审阅页会把文件页顶掉。
-            Self::ReviewFile(path) => PathBuf::from(format!("navop://review{}", path.display())),
+            Self::ReviewFile(path) => PathBuf::from(format!("optinel://review{}", path.display())),
         }
     }
 

@@ -1,6 +1,6 @@
 //! Host-owned lifecycle for provider event streams.
 //!
-//! Providers own event production, but Navop owns stream identity, pending
+//! Providers own event production, but Optinel owns stream identity, pending
 //! read state, cancellation, and cleanup. IDs are scoped to an exact runtime
 //! generation so a replacement process cannot read or close a stale stream.
 

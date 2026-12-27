@@ -723,7 +723,7 @@ impl MongoFormWindow {
             .await
             .map_err(|error| {
                 let detailed = format!("{:#}", error);
-                error!("MongoDB 连接测试失败: {}", detailed);
+                error!("MongoDB connection test failed: {}", detailed);
                 detailed
             });
 
@@ -940,7 +940,7 @@ impl MongoFormWindow {
                 t!("MongoForm.database_label").as_ref(),
                 Input::new(&self.database_input),
             ))
-            .child(self.render_form_row("钥匙串", self.credential_picker.clone()))
+            .child(self.render_form_row("Keychain", self.credential_picker.clone()))
             .when(credential_is_manual, |form| {
                 form.child(self.render_form_row(
                     t!("MongoForm.username_label").as_ref(),

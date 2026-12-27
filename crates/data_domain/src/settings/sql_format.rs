@@ -12,29 +12,29 @@ use one_core::settings::{AppSettings, SqlIndentStyle, SqlKeywordCase};
 
 use db::{SqlFormatOptions, format_sql_with_options};
 
-const SAMPLE_SQL: &str = "SELECT u.id, u.name FROM users u WHERE u.status = 'ACTIVE' ${if(len(actual_controller_nm)==0,\"\",\" AND actual_controller_nm LIKE '%公司%' \")} AND u.created_at >= {{ params.start_date }} ORDER BY u.id DESC";
+const SAMPLE_SQL: &str = "SELECT u.id, u.name FROM users u WHERE u.status = 'ACTIVE' ${if(len(actual_controller_nm)==0,\"\",\" AND actual_controller_nm LIKE '%Company%' \")} AND u.created_at >= {{ params.start_date }} ORDER BY u.id DESC";
 
 pub fn sql_format_setting_group() -> SettingGroup {
     SettingGroup::new()
-        .title("SQL 格式化")
+        .title("SQL formatting")
         .item(keyword_case_item())
         .item(indent_item())
         .item(
             SettingItem::render(|_options, window, cx| render_preview(window, cx)).keywords([
-                "实时预览".to_string(),
-                "编辑示例 SQL，下方按当前配置实时显示格式化结果；${...}、#{...}、{{...}} 模板片段会原样保留。".to_string(),
+                "Live preview".to_string(),
+                "Edit the sample SQL to preview formatting below. Template expressions such as ${...}, #{...} and {{...}} stay unchanged.".to_string(),
             ]),
         )
 }
 
 fn keyword_case_item() -> SettingItem {
     SettingItem::new(
-        "关键字大小写",
+        "Keyword case",
         SettingField::dropdown(
             vec![
-                (SqlKeywordCase::Preserve.as_str().into(), "保持原样".into()),
-                (SqlKeywordCase::Upper.as_str().into(), "全部大写".into()),
-                (SqlKeywordCase::Lower.as_str().into(), "全部小写".into()),
+                (SqlKeywordCase::Preserve.as_str().into(), "Preserve".into()),
+                (SqlKeywordCase::Upper.as_str().into(), "Uppercase".into()),
+                (SqlKeywordCase::Lower.as_str().into(), "Lowercase".into()),
             ],
             |cx: &App| SharedString::from(AppSettings::global(cx).sql_format.keyword_case.as_str()),
             |val: SharedString, cx: &mut App| {
@@ -46,17 +46,17 @@ fn keyword_case_item() -> SettingItem {
         )
         .default_value(SharedString::from(SqlKeywordCase::Preserve.as_str())),
     )
-    .description("格式化时 SQL 关键字的大小写策略；“保持原样”不改变原文大小写".to_string())
+    .description("Choose how to format SQL keywords. Preserve keeps the original case.".to_string())
 }
 
 fn indent_item() -> SettingItem {
     SettingItem::new(
-        "缩进风格",
+        "Indentation",
         SettingField::dropdown(
             vec![
-                (SqlIndentStyle::TwoSpaces.as_str().into(), "2 空格".into()),
-                (SqlIndentStyle::FourSpaces.as_str().into(), "4 空格".into()),
-                (SqlIndentStyle::Tabs.as_str().into(), "Tab 缩进".into()),
+                (SqlIndentStyle::TwoSpaces.as_str().into(), "2 spaces".into()),
+                (SqlIndentStyle::FourSpaces.as_str().into(), "4 spaces".into()),
+                (SqlIndentStyle::Tabs.as_str().into(), "Tabs".into()),
             ],
             |cx: &App| SharedString::from(AppSettings::global(cx).sql_format.indent.as_str()),
             |val: SharedString, cx: &mut App| {
@@ -68,7 +68,7 @@ fn indent_item() -> SettingItem {
         )
         .default_value(SharedString::from(SqlIndentStyle::TwoSpaces.as_str())),
     )
-    .description("格式化后 SQL 使用的缩进".to_string())
+    .description("Indentation for formatted SQL.".to_string())
 }
 
 struct SqlFormatPreview {
@@ -115,7 +115,7 @@ impl Render for SqlFormatPreview {
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child("编辑示例 SQL，下方按当前配置实时显示格式化结果；${...}、#{...}、{{...}} 模板片段会原样保留。"),
+                    .child("Edit the sample SQL to preview formatting below. Template expressions such as ${...}, #{...} and {{...}} stay unchanged."),
             )
             .child(div().max_w(px(640.)).child(Textarea::new(&self.input)))
             .child(

@@ -46,14 +46,14 @@ fn validate_fs_permission(permission: &str) -> Result<ValidatedPermission, Permi
     else {
         return invalid(
             permission,
-            "文件权限必须是 fs:read:<path> 或 fs:write:<path>",
+            "File permissions must use fs:read:<path> or fs:write:<path>",
         );
     };
     if path == "*" || path == "/" {
-        return invalid(permission, "文件权限不能使用通配符或整盘根目录");
+        return invalid(permission, "File permissions cannot use wildcards or drive roots");
     }
     if path_has_escape(path) {
-        return invalid(permission, "文件路径不能包含相对逃逸");
+        return invalid(permission, "File paths cannot traverse parent directories");
     }
     let allowed = path == "~"
         || path.starts_with("~/")
@@ -64,7 +64,7 @@ fn validate_fs_permission(permission: &str) -> Result<ValidatedPermission, Permi
         || path == "${pluginDir}"
         || path.starts_with("${pluginDir}/");
     if !allowed {
-        return invalid(permission, "文件路径必须是绝对路径、~/ 或允许的变量");
+        return invalid(permission, "File paths must be absolute or start with ~/ or an allowed variable");
     }
     // shell 工具扩展会声明 ${pluginDir} 内读写自身数据；绝对路径写入
     //（如 /etc/hosts）本身就该在安装审批里以 High 呈现。
@@ -101,10 +101,10 @@ fn windows_env_path_prefix(path: &str) -> Option<&str> {
 fn validate_net_permission(permission: &str) -> Result<ValidatedPermission, PermissionError> {
     if let Some(path) = permission.strip_prefix("net:unix:") {
         if path == "/" || path == "*" || path_has_escape(path) {
-            return invalid(permission, "Unix socket 路径不能是根目录、通配符或相对逃逸");
+            return invalid(permission, "Unix socket paths cannot use a root directory, wildcards or parent traversal");
         }
         if !path.starts_with('/') && !path.starts_with("~/") {
-            return invalid(permission, "Unix socket 必须使用绝对路径或 ~/ 路径");
+            return invalid(permission, "Unix socket paths must be absolute or start with ~/");
         }
         return Ok(valid(
             permission,
@@ -114,17 +114,17 @@ fn validate_net_permission(permission: &str) -> Result<ValidatedPermission, Perm
     }
     let parts = permission.split(':').collect::<Vec<_>>();
     if parts.len() != 4 || !matches!(parts[1], "tcp" | "udp") {
-        return invalid(permission, "网络权限必须是 net:tcp:<host>:<port-range>");
+        return invalid(permission, "Network permissions must use net:tcp:<host>:<port-range>");
     }
     let host = parts[2];
     let port_range = parts[3];
     if host.is_empty() || port_range == "*" {
-        return invalid(permission, "网络 host 不能为空且端口不能使用通配符");
+        return invalid(permission, "The network host is required and the port cannot use wildcards");
     }
     let span = parse_port_range(port_range)
-        .ok_or_else(|| permission_error(permission, "端口范围不合法"))?;
+        .ok_or_else(|| permission_error(permission, "Invalid port range"))?;
     if span > MAX_NET_PORT_RANGE_SPAN {
-        return invalid(permission, "端口范围跨度不能超过 100");
+        return invalid(permission, "The port range cannot span more than 100 ports");
     }
     let risk = if host == "*" {
         PermissionRisk::High
@@ -136,16 +136,16 @@ fn validate_net_permission(permission: &str) -> Result<ValidatedPermission, Perm
 
 fn validate_spawn_permission(permission: &str) -> Result<ValidatedPermission, PermissionError> {
     let Some(path) = permission.strip_prefix("spawn:") else {
-        return invalid(permission, "进程权限必须是 spawn:<path>");
+        return invalid(permission, "Process permissions must use spawn:<path>");
     };
     if path == "/" || path == "*" || path_has_escape(path) {
-        return invalid(permission, "spawn 路径不能是根目录、通配符或相对逃逸");
+        return invalid(permission, "Spawn paths cannot use a root directory, wildcards or parent traversal");
     }
     let allowed = path.starts_with("./") || path.starts_with("/usr/bin/");
     if !allowed {
         return invalid(
             permission,
-            "spawn 路径必须在扩展目录内或 /usr/bin allowlist 内",
+            "Spawn paths must be inside the extension directory or on the /usr/bin allowlist",
         );
     }
     Ok(valid(
@@ -162,11 +162,11 @@ fn validate_secret_permission(permission: &str) -> Result<ValidatedPermission, P
     else {
         return invalid(
             permission,
-            "凭证权限必须是 secrets:read:<glob> 或 secrets:write:<glob>",
+            "Credential permissions must use secrets:read:<glob> or secrets:write:<glob>",
         );
     };
     if !is_valid_secret_glob(glob) {
-        return invalid(permission, "凭证 namespace 必须形如 ext.key 或 ext.*");
+        return invalid(permission, "Credential namespaces must use ext.key or ext.*");
     }
     Ok(valid(
         permission,
@@ -187,12 +187,12 @@ fn validate_db_permission(permission: &str) -> Result<ValidatedPermission, Permi
     if parts.len() != 3 || !matches!(parts[1], "read" | "write" | "schema" | "admin") {
         return invalid(
             permission,
-            "数据库权限必须是 db:connections:list 或 db:<read|write|schema|admin>:<connection-id|*>",
+            "Database permissions must use db:connections:list or db:<read|write|schema|admin>:<connection-id|*>",
         );
     }
     let scope = parts[2];
     if !is_valid_db_scope(scope) {
-        return invalid(permission, "数据库权限 scope 不能为空、路径或相对逃逸");
+        return invalid(permission, "Database permission scopes cannot be empty or contain paths or parent traversal");
     }
     let risk = if matches!(parts[1], "write" | "schema" | "admin") {
         PermissionRisk::High
@@ -211,7 +211,7 @@ fn validate_ui_permission(permission: &str) -> Result<ValidatedPermission, Permi
             PermissionRisk::Normal,
         ));
     }
-    invalid(permission, "未知 UI 权限")
+    invalid(permission, "Unknown UI permission")
 }
 
 fn validate_host_permission(permission: &str) -> Result<ValidatedPermission, PermissionError> {
@@ -229,7 +229,7 @@ fn validate_host_permission(permission: &str) -> Result<ValidatedPermission, Per
             PermissionRisk::Normal,
         ));
     }
-    invalid(permission, "未知权限")
+    invalid(permission, "Unknown permission")
 }
 
 fn parse_port_range(port_range: &str) -> Option<u16> {

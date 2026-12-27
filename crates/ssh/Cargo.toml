@@ -5,6 +5,7 @@ publish.workspace = true
 edition.workspace = true
 
 [dependencies]
+optinel_vpn.workspace = true
 # Async runtime
 tokio = { workspace = true, features = ["fs", "net", "io-util", "process"] }
 tokio-util.workspace = true

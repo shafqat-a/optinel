@@ -43,7 +43,7 @@ pub enum ToolAction {
 impl ToolAction {
     /// 第一方工具注册名 → 动作类别。
     ///
-    /// **只认 navop 自己注册的工具名**;表外的名字(包含扩展 / 外部 agent 任意标题)
+    /// **只认 optinel 自己注册的工具名**;表外的名字(包含扩展 / 外部 agent 任意标题)
     /// 一律返回 [`ToolAction::Other`],由 UI 显示原名。
     pub fn from_tool_name(name: &str) -> Self {
         match name {

@@ -6,6 +6,8 @@ pub mod manager;
 pub mod master_key_rotation;
 pub mod migration;
 pub mod models;
+mod vpn;
+pub use optinel_vpn::Route as NetworkRoute;
 pub mod query_directory;
 pub mod quick_command;
 pub mod rdp_settings;

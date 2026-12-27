@@ -616,7 +616,7 @@ mod tests {
 
 /// The application geometry tokens.
 ///
-/// Navop keeps these in the application layer rather than upstream
+/// Optinel keeps these in the application layer rather than upstream
 /// `gpui-component`. They are not customized per theme, so the defaults are
 /// the single source of truth.
 pub fn theme_geometry() -> ThemeGeometry {

@@ -1,4 +1,4 @@
-// nsh 宿主自检页：navop 窗口里挂的扩展页面（M3 起走扩展目录装载路径）。
+// nsh 宿主自检页：optinel 窗口里挂的扩展页面（M3 起走扩展目录装载路径）。
 //
 // 这个页面同时是 bundle 的输入：改了它要重新生成 view.js：
 //
@@ -117,7 +117,7 @@ function App() {
           }}
         >
           <Text class="text-lg font-semibold text-foreground">NSH Host</Text>
-          <Text class="text-sm text-muted-foreground">navop tab · nsh engine</Text>
+          <Text class="text-sm text-muted-foreground">optinel tab · nsh engine</Text>
         </View>
 
         <View class="gap-3 rounded-xl border border-border bg-card p-4">
@@ -162,7 +162,7 @@ function App() {
         </View>
 
         <Text class="text-xs text-muted-foreground">
-          第一个跑在 navop 窗口里的 nsh 页面：主题、字体、明暗、语言全部来自宿主。
+          第一个跑在 optinel 窗口里的 nsh 页面：主题、字体、明暗、语言全部来自宿主。
         </Text>
       </View>
     </Scroll>

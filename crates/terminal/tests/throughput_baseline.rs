@@ -185,7 +185,7 @@ fn local_pty_close_during_high_output_baseline() {
     let options = PtyOptions {
         shell: Some(Shell::new(
             "/bin/sh".to_string(),
-            vec!["-c".to_string(), "yes navop-baseline".to_string()],
+            vec!["-c".to_string(), "yes optinel-baseline".to_string()],
         )),
         working_directory: None,
         drain_on_exit: false,

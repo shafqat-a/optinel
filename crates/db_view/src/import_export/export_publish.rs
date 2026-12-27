@@ -1,6 +1,6 @@
 //! 导出文件的「暂存 → 校验 → 原子发布」流程。
 //!
-//! 导出过程只写同目录下的 `.navop-export-part-<uuid>` 暂存文件；只有导出成功、
+//! 导出过程只写同目录下的 `.optinel-export-part-<uuid>` 暂存文件；只有导出成功、
 //! 数据写完并 `sync_all` 之后，才通过 `rename` 一次性发布到最终路径。任何失败
 //! 或取消都会删除暂存文件，最终路径不会被半成品覆盖。
 
@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 /// 暂存文件名前缀；发布前最终路径上不会出现任何内容。
-pub(crate) const STAGING_PREFIX: &str = ".navop-export-part-";
+pub(crate) const STAGING_PREFIX: &str = ".optinel-export-part-";
 
 const MAX_FILENAME_COMPONENT_CHARS: usize = 120;
 const FALLBACK_COMPONENT: &str = "export";
@@ -221,7 +221,7 @@ impl CompletedStaging {
             return std::fs::rename(&self.staging_path, final_path).map_err(|_| None);
         }
         let backup_path =
-            final_path.with_extension(format!("{}.navop-backup", uuid::Uuid::new_v4()));
+            final_path.with_extension(format!("{}.optinel-backup", uuid::Uuid::new_v4()));
         std::fs::rename(final_path, &backup_path).map_err(|_| None)?;
         match std::fs::rename(&self.staging_path, final_path) {
             Ok(()) => {
@@ -303,7 +303,7 @@ mod tests {
 
     #[test]
     fn staging_writer_publishes_only_after_finish() {
-        let dir = std::env::temp_dir().join(format!("navop-export-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("optinel-export-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let target = ExportTarget::new(&dir, "out.csv", false).unwrap();
         assert!(!target.final_path.exists());
@@ -326,7 +326,7 @@ mod tests {
 
     #[test]
     fn refuses_to_overwrite_existing_target_without_opt_in() {
-        let dir = std::env::temp_dir().join(format!("navop-export-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("optinel-export-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let existing = dir.join("out.csv");
         std::fs::write(&existing, "old").unwrap();
@@ -338,7 +338,7 @@ mod tests {
 
     #[test]
     fn discard_removes_staging_file() {
-        let dir = std::env::temp_dir().join(format!("navop-export-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("optinel-export-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let target = ExportTarget::new(&dir, "out.csv", false).unwrap();
         let writer = StagingWriter::create(&target.staging_path).unwrap();
@@ -349,7 +349,7 @@ mod tests {
     }
 
     fn staging_setup(name: &str) -> (PathBuf, ExportTarget) {
-        let dir = std::env::temp_dir().join(format!("navop-export-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("optinel-export-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let target = ExportTarget::new(&dir, name, true).unwrap();
         (dir, target)
@@ -370,7 +370,7 @@ mod tests {
     }
     #[test]
     fn create_refuses_to_reuse_existing_staging_path() {
-        let dir = std::env::temp_dir().join(format!("navop-export-test-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("optinel-export-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let target = ExportTarget::new(&dir, "out.csv", false).unwrap();
         let _first = StagingWriter::create(&target.staging_path).unwrap();

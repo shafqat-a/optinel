@@ -146,7 +146,7 @@ mod tests {
 
     #[test]
     fn target_guard_keeps_mutex_owner_alive() {
-        let root = std::path::Path::new("/tmp/navop-install-lock-tests/composite");
+        let root = std::path::Path::new("/tmp/optinel-install-lock-tests/composite");
         let target = super::acquire_target(root, "owned-guard");
         let handle = handle_for(root, "owned-guard");
         assert!(handle.try_lock().is_err());
@@ -156,14 +156,14 @@ mod tests {
 
     #[test]
     fn same_target_shares_one_handle() {
-        let root = std::path::Path::new("/tmp/navop-install-lock-tests/composite");
+        let root = std::path::Path::new("/tmp/optinel-install-lock-tests/composite");
         let a = handle_for(root, "alpha");
         let b = handle_for(root, "alpha");
         assert!(Arc::ptr_eq(&a, &b));
 
         let other_name = handle_for(root, "beta");
         let other_kind = handle_for(
-            std::path::Path::new("/tmp/navop-install-lock-tests/database_drivers"),
+            std::path::Path::new("/tmp/optinel-install-lock-tests/database_drivers"),
             "alpha",
         );
         assert!(!Arc::ptr_eq(&a, &other_name));
@@ -173,7 +173,7 @@ mod tests {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     #[test]
     fn case_aliases_share_one_handle() {
-        let root = std::path::Path::new("/tmp/navop-install-lock-tests/composite");
+        let root = std::path::Path::new("/tmp/optinel-install-lock-tests/composite");
         let upper = handle_for(root, "Foo");
         let lower = handle_for(root, "foo");
         assert!(Arc::ptr_eq(&upper, &lower));

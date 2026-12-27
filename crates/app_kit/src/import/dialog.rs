@@ -28,12 +28,12 @@ use super::{
 };
 
 const DIALOG_WIDTH: f32 = 760.0;
-/// 迁移包页比 600px 高一截（路径 + 密码 + 150px JSON 输入框 + 两个导入按钮），
+/// 迁移包页包含路径、密码、JSON 输入框和两个导入按钮。
 /// 高度按内容给足；小屏被压缩时正文自己滚动，状态行始终留在可见处。
 const DIALOG_HEIGHT: f32 = 680.0;
 const DIALOG_REUSE_KEY: &str = "app-kit-import";
-const DB_PICKER_PROMPT: &str = "选择全量产品的 one-hub.db";
-const BUNDLE_PICKER_PROMPT: &str = "选择迁移包文件（.json 或 one-hub.db）";
+const DB_PICKER_PROMPT: &str = "Select one-hub.db from the full edition of Optinel";
+const BUNDLE_PICKER_PROMPT: &str = "Select a migration file (.json or one-hub.db)";
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ImportTab {
@@ -44,7 +44,7 @@ enum ImportTab {
 /// 打开「导入连接」弹窗；重复打开会复用同一个窗口（每次都会重新探测源库）。
 pub fn open_import_dialog(window: &mut Window, cx: &mut App) {
     open_reusable_popup_window(
-        PopupWindowOptions::new("导入连接").size(DIALOG_WIDTH, DIALOG_HEIGHT),
+        PopupWindowOptions::new("Import connections").size(DIALOG_WIDTH, DIALOG_HEIGHT),
         DIALOG_REUSE_KEY,
         |window, cx| cx.new(|cx| ImportDialog::new(window, cx)),
         Some(window),
@@ -77,7 +77,7 @@ impl ImportDialog {
         let detected = detect_full_product();
         let db_input = cx.new(|cx| {
             let mut state = InputState::new(window, cx)
-                .placeholder("全量产品的 one-hub.db 路径，例如 ~/.config/navop/one-hub.db");
+                .placeholder("Full edition database path, e.g. ~/.config/optinel/one-hub.db");
             if let Some(path) = detected.as_ref() {
                 state.set_value(path.to_string_lossy().to_string(), window, cx);
             }
@@ -85,20 +85,20 @@ impl ImportDialog {
         });
         let source_key_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("源环境主密钥（源库密码已加密时填写；留空则尝试当前主密钥）")
+                .placeholder("Source master key for encrypted passwords. Leave blank to try the current key.")
                 .masked(true)
         });
         let path_input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder("迁移包 JSON 路径，也可以直接选 one-hub.db")
+            InputState::new(window, cx).placeholder("Path to a migration JSON file or one-hub.db")
         });
         let json_input = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .placeholder("在这里粘贴迁移包 JSON 内容")
+                .placeholder("Paste the migration JSON here")
                 .rows(10)
         });
         let password_input = cx.new(|cx| {
             InputState::new(window, cx)
-                .placeholder("导出迁移包时设置的密码")
+                .placeholder("Password set when exporting the migration package")
                 .masked(true)
         });
         let focus_handle = cx.focus_handle();
@@ -135,7 +135,7 @@ impl ImportDialog {
             // 输入框被清空 = 想重新探测一次（探测结果是打开弹窗时抓的快照）。
             let source_key = self.source_master_key(cx);
             return match import_from_full_product(cx, source_key.as_deref()) {
-                Ok(report) => self.finish("已从全量产品导入", &report, window, cx),
+                Ok(report) => self.finish("Imported from the full edition", &report, window, cx),
                 Err(error) => self.fail(error.to_string(), window, cx),
             };
         }
@@ -143,7 +143,7 @@ impl ImportDialog {
         if !is_sqlite_database(&path) {
             self.fail(
                 format!(
-                    "「{}」不是 SQLite 数据库；迁移包 JSON 请到「迁移包」页导入",
+                    "“{}” is not a SQLite database. Import JSON on the Migration package tab.",
                     path.display()
                 ),
                 window,
@@ -153,7 +153,7 @@ impl ImportDialog {
         }
         let source_key = self.source_master_key(cx);
         match import_from_database(&path, source_key.as_deref(), cx) {
-            Ok(report) => self.finish("已从全量产品导入", &report, window, cx),
+            Ok(report) => self.finish("Imported from the full edition", &report, window, cx),
             Err(error) => self.fail(error.to_string(), window, cx),
         }
     }
@@ -174,7 +174,7 @@ impl ImportDialog {
     fn import_file(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.path_input.read(cx).value().trim().to_string();
         if typed.is_empty() {
-            self.fail("请先选择或填写迁移包文件路径".to_string(), window, cx);
+            self.fail("Select a migration file or enter its path first".to_string(), window, cx);
             return;
         }
         let path = expand_source_path(&typed);
@@ -184,9 +184,9 @@ impl ImportDialog {
         match import_from_source_file(&path, password.as_deref(), source_key.as_deref(), cx) {
             Ok(report) => {
                 let prefix = if sqlite_source {
-                    "已从全量产品数据库导入"
+                    "Imported from the full edition database"
                 } else {
-                    "已从迁移包导入"
+                    "Imported from the migration package"
                 };
                 self.finish(prefix, &report, window, cx);
             }
@@ -197,7 +197,7 @@ impl ImportDialog {
     fn import_json(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let text = self.json_input.read(cx).value().to_string();
         if text.trim().is_empty() {
-            self.fail("请先粘贴迁移包 JSON 内容".to_string(), window, cx);
+            self.fail("Paste the migration JSON first".to_string(), window, cx);
             return;
         }
         let password = self.bundle_password(cx);
@@ -207,7 +207,7 @@ impl ImportDialog {
             let password_input = self.password_input.clone();
             password_input.update(cx, |input, cx| input.focus(window, cx));
             self.fail(
-                "迁移包带加密的连接凭据：请先填写「迁移包密码」（导出这个包时设置的密码），再点「从 JSON 导入」"
+                "This package contains encrypted credentials. Enter the migration password you chose during export, then click Import JSON."
                     .to_string(),
                 window,
                 cx,
@@ -215,7 +215,7 @@ impl ImportDialog {
             return;
         }
         match import_bundle(&text, password.as_deref(), cx) {
-            Ok(report) => self.finish("已从迁移包导入", &report, window, cx),
+            Ok(report) => self.finish("Imported from the migration package", &report, window, cx),
             Err(error) => self.fail(error.to_string(), window, cx),
         }
     }
@@ -246,9 +246,9 @@ impl ImportDialog {
                 {
                     let value = path.to_string_lossy().to_string();
                     let note = if is_sqlite_database(&path) {
-                        format!("已选择数据库：{value}")
+                        format!("Selected database: {value}")
                     } else {
-                        format!("已选择文件：{value}")
+                        format!("Selected file: {value}")
                     };
                     let _ = cx.update(|_view, cx: &mut App| {
                         let _ = cx.update_window(target_window, |_, window, cx| {
@@ -279,7 +279,7 @@ impl ImportDialog {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let message = format!("{prefix}：{}", report.summary());
+        let message = format!("{prefix}. {}", report.summary());
         tracing::info!("导入连接完成：{message}");
         self.status = Some(SharedString::from(message.clone()));
         self.status_ok = true;
@@ -325,16 +325,16 @@ impl ImportDialog {
         let manual = self.manual_db || detected.is_none();
         let (hint, secondary) = match (&detected, self.manual_db) {
             (Some(path), false) => (
-                format!("已自动识别全量产品数据库：{}", path.display()),
-                "直接点下面的「从全量产品导入」即可。便携版（数据在安装目录 data/config 下）或有多套数据目录时，再用「换一个文件…」指定。".to_string(),
+                format!("Found the full edition database: {}", path.display()),
+                "Click Import from full edition below. For portable installations or multiple data folders, click Choose another file… to select a different database.".to_string(),
             ),
             (_, true) => (
-                "已选好要迁移的源库。".to_string(),
-                "便携版请选全量产品安装目录下的 data/config/one-hub.db。".to_string(),
+                "Source database selected.".to_string(),
+                "For a portable installation, select data/config/one-hub.db in the full edition installation folder.".to_string(),
             ),
             (None, false) => (
-                "未在标准位置找到全量产品的 one-hub.db。".to_string(),
-                "常规安装通常在这个位置：~/.config/navop/one-hub.db（Windows 为 %APPDATA%\\navop\\one-hub.db）；便携版请点「选择文件…」选中安装目录下的 data/config/one-hub.db。".to_string(),
+                "Could not find one-hub.db in the standard full edition location.".to_string(),
+                "The usual location is ~/.config/optinel/one-hub.db (%APPDATA%\\optinel\\one-hub.db on Windows). For portable installations, click Choose file… and select data/config/one-hub.db in the installation folder.".to_string(),
             ),
         };
         v_flex()
@@ -343,7 +343,7 @@ impl ImportDialog {
             .when(!manual, |el| {
                 el.child(
                     Button::new("import-choose-db-another")
-                        .label("换一个文件…")
+                        .label("Choose another file…")
                         .on_click(cx.listener(|this, _, window, cx| {
                             Self::choose_file(
                                 this.db_input.clone(),
@@ -356,7 +356,7 @@ impl ImportDialog {
                 )
             })
             .when(manual, |el| {
-                el.child(div().text_sm().child("全量产品数据库路径"))
+                el.child(div().text_sm().child("Full edition database path"))
                     .child(
                         h_flex()
                             .gap_2()
@@ -364,7 +364,7 @@ impl ImportDialog {
                             .child(div().flex_1().min_w_0().child(Input::new(&self.db_input)))
                             .child(
                                 Button::new("import-choose-db-file")
-                                    .label("选择文件…")
+                                    .label("Choose file…")
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         Self::choose_file(
                                             this.db_input.clone(),
@@ -377,18 +377,18 @@ impl ImportDialog {
                             ),
                     )
             })
-            .child(div().mt_2().text_sm().child("源环境主密钥（可选）"))
+            .child(div().mt_2().text_sm().child("Source master key (optional)"))
             .child(Input::new(&self.source_key_input).mask_toggle())
             .child(
                 div()
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
-                    .child("源库的密码/密钥若已用另一套主密钥加密，必须填写那把主密钥；留空时先尝试当前已解锁的主密钥。"),
+                    .child("If the source passwords or keys use a different master key, enter it here. Leave blank to try the currently unlocked key."),
             )
             .child(
                 Button::new("import-full-product")
                     .primary()
-                    .label("从全量产品导入")
+                    .label("Import from full edition")
                     .on_click(cx.listener(|this, _, window, cx| {
                         this.import_full_product(window, cx);
                     })),
@@ -403,14 +403,14 @@ impl ImportDialog {
                 div()
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
-                    .child("只读读取全量产品的连接与工作区，不会修改原数据库；名称重复的连接会自动追加后缀。"),
+                    .child("Reads connections and workspaces without modifying the original database. Duplicate connection names receive a suffix."),
             )
     }
 
     fn render_bundle(&self, cx: &mut Context<Self>) -> impl IntoElement {
         v_flex()
             .gap_2()
-            .child(div().text_sm().child("迁移包文件路径"))
+            .child(div().text_sm().child("Migration file path"))
             .child(
                 h_flex()
                     .gap_2()
@@ -418,7 +418,7 @@ impl ImportDialog {
                     .child(div().flex_1().min_w_0().child(Input::new(&self.path_input)))
                     .child(
                         Button::new("import-choose-bundle-file")
-                            .label("选择文件…")
+                            .label("Choose file…")
                             .on_click(cx.listener(|this, _, window, cx| {
                                 Self::choose_file(
                                     this.path_input.clone(),
@@ -431,7 +431,7 @@ impl ImportDialog {
                     )
                     .child(
                         Button::new("import-from-file")
-                            .label("从文件导入")
+                            .label("Import from file")
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.import_file(window, cx);
                             })),
@@ -441,20 +441,20 @@ impl ImportDialog {
                 div()
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
-                    .child("支持迁移包 .json，也支持直接选择全量产品的 one-hub.db（按文件头自动识别）。"),
+                    .child("Choose a JSON export or the full edition’s one-hub.db file."),
             )
-            .child(div().mt_2().text_sm().child("源环境主密钥（仅直接导入 one-hub.db 时需要）"))
+            .child(div().text_sm().child("Source master key (one-hub.db only)"))
             .child(Input::new(&self.source_key_input).mask_toggle())
-            .child(div().mt_2().text_sm().child("迁移包密码（导出时设置）"))
+            .child(div().text_sm().child("Migration password"))
             .child(Input::new(&self.password_input).mask_toggle())
             .child(
                 div()
                     .text_xs()
                     .text_color(cx.theme().muted_foreground)
-                    .child("导出包内包含加密的连接密码/密钥，以及被连接引用的钥匙串条目；必须输入导出时设置的密码才能导入；不含加密凭据的旧包可以留空。"),
+                    .child("Enter the export password for encrypted credentials. Otherwise, leave this blank."),
             )
-            .child(div().mt_2().text_sm().child("或粘贴迁移包 JSON"))
-            .child(Textarea::new(&self.json_input).h(px(150.0)))
+            .child(div().text_sm().child("Or paste migration JSON"))
+            .child(Textarea::new(&self.json_input).h(px(108.0)))
             .child(
                 div()
                     .debug_selector(|| "import-dialog-json-action".to_owned())
@@ -462,7 +462,7 @@ impl ImportDialog {
                     .child(
                         Button::new("import-from-json")
                             .w_full()
-                            .label("从 JSON 导入")
+                            .label("Import JSON")
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.import_json(window, cx);
                             })),
@@ -489,20 +489,20 @@ impl Render for ImportDialog {
             .child(
                 div()
                     .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child("导入连接"),
+                    .child("Import connections"),
             )
             .child(
                 Button::new("import-dialog-close")
                     .small()
-                    .label("关闭")
+                    .label("Close")
                     .on_click(cx.listener(|_, _, window, cx| {
                         let _ = one_core::window_close::close_window_for_reuse(window, cx);
                     })),
             );
         let tabs = h_flex()
             .gap_1()
-            .child(self.render_tab(ImportTab::Bundle, "迁移包", cx))
-            .child(self.render_tab(ImportTab::FullProduct, "从全量产品迁移", cx));
+            .child(self.render_tab(ImportTab::Bundle, "Migration package", cx))
+            .child(self.render_tab(ImportTab::FullProduct, "Migrate from full edition", cx));
         let body = match self.tab {
             ImportTab::FullProduct => self.render_full_product(cx).into_any_element(),
             ImportTab::Bundle => self.render_bundle(cx).into_any_element(),
@@ -519,7 +519,7 @@ impl Render for ImportDialog {
             None => div()
                 .text_xs()
                 .text_color(cx.theme().muted_foreground)
-                .child("支持导入任意产品导出的迁移包，或从全量 Navop 数据库直接迁移。"),
+                .child("Import a migration package from any edition or migrate directly from the full Optinel database."),
         };
         // 页签内容固定，正文单独滚动，状态行固定在窗口底部。
         //
@@ -646,7 +646,7 @@ mod tests {
 
     /// v3 迁移包：可见参数已脱敏，连接凭据放在 encrypted_credentials 里。
     fn v3_bundle_json() -> String {
-        r#"{"version":3,"exported_at":0,"workspaces":[],"connections":[{"name":"主库","connection_type":"Database","params":"{\"host\":\"db.internal\",\"password\":\"\",\"private_key\":\"\"}","sync_enabled":true}],"encrypted_credentials":{"format":"navop-credentials-v1","ciphertext":"bm90LWEtcmVhbC1jaXBoZXJ0ZXh0"}}"#.to_string()
+        r#"{"version":3,"exported_at":0,"workspaces":[],"connections":[{"name":"主库","connection_type":"Database","params":"{\"host\":\"db.internal\",\"password\":\"\",\"private_key\":\"\"}","sync_enabled":true}],"encrypted_credentials":{"format":"optinel-credentials-v1","ciphertext":"bm90LWEtcmVhbC1jaXBoZXJ0ZXh0"}}"#.to_string()
     }
 
     #[gpui::test]
@@ -672,8 +672,8 @@ mod tests {
             .debug_bounds("import-dialog-json-action")
             .expect("「从 JSON 导入」按钮必须渲染出来");
         assert!(
-            action.bottom() <= viewport.height,
-            "「从 JSON 导入」按钮不能被窗口下沿切掉: action={action:?}, viewport={viewport:?}"
+            action.bottom() <= status.origin.y,
+            "「从 JSON 导入」按钮不能被状态行遮住: action={action:?}, status={status:?}"
         );
 
         let body = harness
@@ -681,13 +681,13 @@ mod tests {
             .debug_bounds("import-dialog-body")
             .expect("正文滚动区必须渲染出来");
         assert!(
-            body.origin.y < body.bottom() && body.bottom() <= viewport.height,
+            body.origin.y < body.bottom() && body.bottom() <= status.origin.y,
             "正文（可滚动）不能溢出到状态行下面: body={body:?}, status={status:?}"
         );
 
         // 点一次，确认结果落在可见的状态行里而不是只闪一下 toast。
         click_json_import(&mut harness);
-        assert_eq!(status_text(&mut harness), "请先粘贴迁移包 JSON 内容");
+        assert_eq!(status_text(&mut harness), "Paste the migration JSON first");
     }
 
     #[gpui::test]
@@ -704,7 +704,7 @@ mod tests {
             "窗口被压矮时状态行仍在窗口内: status={status:?}, viewport={viewport:?}"
         );
         click_json_import(&mut harness);
-        assert_eq!(status_text(&mut harness), "请先粘贴迁移包 JSON 内容");
+        assert_eq!(status_text(&mut harness), "Paste the migration JSON first");
     }
 
     #[gpui::test]
@@ -715,7 +715,7 @@ mod tests {
 
         let message = status_text(&mut harness);
         assert!(
-            message.contains("迁移包密码"),
+            message.contains("migration password"),
             "带加密凭据的 v3 包必须直接点名缺的是「迁移包密码」: {message}"
         );
 

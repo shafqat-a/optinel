@@ -418,7 +418,7 @@ fn validate_timeline(recording: &ParsedRecording) -> Result<(), RecordingPlaybac
             });
         }
         match &event.kind {
-            RecordingEventKind::Input(_) if !recording.header.navop.capture_input => {
+            RecordingEventKind::Input(_) if !recording.header.optinel.capture_input => {
                 return Err(RecordingPlaybackError::InvalidTimeline {
                     event_index,
                     reason: "input event is present while capture_input is disabled",

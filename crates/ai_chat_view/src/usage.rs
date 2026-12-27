@@ -5,9 +5,9 @@
 //! 响应里没有窗口信息,只能按模型名查一张尽力而为的表:命中给百分比,没命中
 //! 老老实实只显示 token 数,绝不猜。
 //!
-//! 窗口大小由各 provider 的传输层决定,navop 的 provider 层拿不到,
+//! 窗口大小由各 provider 的传输层决定,optinel 的 provider 层拿不到,
 //! 所以百分比是 best-effort;账户限额面板
-//! (Claude OAuth / Codex 的 rate-limit lanes)则整个不适用——navop 的 provider
+//! (Claude OAuth / Codex 的 rate-limit lanes)则整个不适用——optinel 的 provider
 //! 没有这类账户端点,刻意不实现。
 
 /// 常见模型的上下文窗口(输入侧,best-effort)。

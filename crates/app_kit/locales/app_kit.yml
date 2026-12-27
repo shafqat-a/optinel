@@ -7,13 +7,13 @@ Update:
     zh-CN: 发现新版本
     zh-HK: 发现新版本
   available_title:
-    en: A new version of Navop is available
-    zh-CN: Navop 新版本已发布
-    zh-HK: Navop 新版本已發佈
+    en: A new version of Optinel is available
+    zh-CN: Optinel 新版本已发布
+    zh-HK: Optinel 新版本已發佈
   simulation_available_title:
-    en: Navop local update simulation
-    zh-CN: Navop 本地更新模拟
-    zh-HK: Navop 本地更新模擬
+    en: Optinel local update simulation
+    zh-CN: Optinel 本地更新模拟
+    zh-HK: Optinel 本地更新模擬
   beta_title:
     en: Beta update available
     zh-CN: 发现测试版更新
@@ -23,9 +23,9 @@ Update:
     zh-CN: 测试版
     zh-HK: 測試版
   message:
-    en: "Navop %{latest} is available. You are currently using %{current}. Download it now?"
-    zh-CN: "Navop %{latest} 可供下载，您现在的版本是 %{current}。要现在下载吗？"
-    zh-HK: "Navop %{latest} 可供下載，您現在的版本是 %{current}。要現在下載嗎？"
+    en: "Optinel %{latest} is available. You are currently using %{current}. Download it now?"
+    zh-CN: "Optinel %{latest} 可供下载，您现在的版本是 %{current}。要现在下载吗？"
+    zh-HK: "Optinel %{latest} 可供下載，您現在的版本是 %{current}。要現在下載嗎？"
   simulation_message:
     en: "Local fixture %{latest} is ready (current %{current}). Start the safe download simulation?"
     zh-CN: "本地模拟版本 %{latest} 已就绪（当前 %{current}）。要开始安全的下载模拟吗？"
@@ -91,13 +91,13 @@ Update:
     zh-CN: 正在下载更新，请稍候...
     zh-HK: 正在下載更新，請稍候...
   downloading_title:
-    en: Updating Navop
-    zh-CN: 正在更新 Navop
-    zh-HK: 正在更新 Navop
+    en: Updating Optinel
+    zh-CN: 正在更新 Optinel
+    zh-HK: 正在更新 Optinel
   simulation_title:
-    en: Simulating Navop Update
-    zh-CN: 正在模拟 Navop 更新
-    zh-HK: 正在模擬 Navop 更新
+    en: Simulating Optinel Update
+    zh-CN: 正在模拟 Optinel 更新
+    zh-HK: 正在模擬 Optinel 更新
   downloading_heading:
     en: Downloading update...
     zh-CN: 正在下载更新…

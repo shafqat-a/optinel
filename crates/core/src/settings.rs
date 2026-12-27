@@ -467,15 +467,15 @@ impl GlobalProxySettings {
         }
 
         if self.host.trim().is_empty() {
-            return Err("代理主机不能为空".to_string());
+            return Err("Enter a proxy host.".to_string());
         }
 
         if self.port == 0 {
-            return Err("代理端口不能为空".to_string());
+            return Err("Enter a proxy port.".to_string());
         }
 
         if self.username.trim().is_empty() && !self.password.is_empty() {
-            return Err("填写代理密码时必须同时填写用户名".to_string());
+            return Err("Enter a username when using a proxy password.".to_string());
         }
 
         Ok(())
@@ -494,16 +494,16 @@ impl GlobalProxySettings {
             self.host.trim(),
             self.port
         );
-        let mut url = Url::parse(&base).map_err(|err| format!("代理地址格式不正确: {}", err))?;
+        let mut url = Url::parse(&base).map_err(|err| format!("Invalid proxy address: {}", err))?;
 
         if !self.username.trim().is_empty() {
             url.set_username(self.username.trim())
-                .map_err(|_| "代理用户名格式不正确".to_string())?;
+                .map_err(|_| "Invalid proxy username".to_string())?;
         }
 
         if !self.password.is_empty() {
             url.set_password(Some(&self.password))
-                .map_err(|_| "代理密码格式不正确".to_string())?;
+                .map_err(|_| "Invalid proxy password".to_string())?;
         }
 
         Ok(Some(url))
@@ -720,7 +720,7 @@ pub enum AiChatToolExecutionMode {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", tag = "kind")]
 pub enum AiChatBackendSelection {
-    /// 内置 One Agent（navop 自研内核）。
+    /// 内置 One Agent（optinel 自研内核）。
     Builtin,
     /// 外部 ACP agent。
     Acp { id: String },
@@ -1330,10 +1330,10 @@ impl TabDoubleClickAction {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TerminalDesktopNotificationMode {
-    /// 仅当 Navop 窗口不在前台，或通知来自非当前活动标签页时弹出系统通知（默认）。
+    /// 仅当 Optinel 窗口不在前台，或通知来自非当前活动标签页时弹出系统通知（默认）。
     #[default]
     UnfocusedOrInactiveTab,
-    /// 仅当 Navop 主窗口不在前台（失焦 / 最小化 / 隐藏到托盘）时弹出系统通知。
+    /// 仅当 Optinel 主窗口不在前台（失焦 / 最小化 / 隐藏到托盘）时弹出系统通知。
     UnfocusedWindowOnly,
     /// 总是弹出系统通知（即使当前正在查看该标签页）。
     Always,
@@ -1591,7 +1591,8 @@ pub struct AppSettings {
     #[serde(default = "default_dark_theme")]
     pub dark_theme: String,
     #[serde(default)]
-    pub navop_theme_migrated: bool,
+    #[serde(rename = "navop_theme_migrated")]
+    pub builtin_theme_migrated: bool,
     /// 窗口背景不透明度；文字、图标和控件保持不透明。
     #[serde(default = "default_window_opacity")]
     pub window_opacity: f32,
@@ -1605,12 +1606,12 @@ pub struct AppSettings {
     pub tab_light_colors: BTreeMap<String, String>,
     #[serde(default = "default_font_family")]
     pub font_family: String,
+    /// Label and body size in logical pixels before interface zoom.
     #[serde(default = "default_font_size")]
     pub font_size: f64,
     /// 界面缩放百分比（100 = 默认大小）。
     ///
-    /// 该值会与 `font_size` 相乘作为 GPUI 的 rem 基准长度，从而整体缩放以 rem
-    /// 表达的界面尺寸，效果等同于浏览器缩放，便于在 4K 等高分辨率屏幕上使用。
+    /// Zoom the label size and rem-based spacing together.
     #[serde(default = "default_ui_scale_percent")]
     pub ui_scale_percent: u32,
     #[serde(default = "default_monospace_font_family")]
@@ -1791,7 +1792,7 @@ pub struct AppSettings {
     pub large_text_cell_editor_open_mode: LargeTextCellEditorOpenMode,
     #[serde(default)]
     pub startup_default_page: StartupDefaultPage,
-    /// 允许 Navop 接管的通用 URL scheme（`ssh://`、`sftp://` 等）。
+    /// 允许 Optinel 接管的通用 URL scheme（`ssh://`、`sftp://` 等）。
     ///
     /// 空集合（默认）表示不接管任何通用 scheme。启用的 scheme 才会注册到系统，
     /// 避免默认抢走终端、文件管理器的既有 `ssh://`、`sftp://` 关联。
@@ -1799,7 +1800,7 @@ pub struct AppSettings {
     pub deeplink_schemes: Vec<String>,
     /// 是否接管私有 `jms://` 深链接（JumpServer）。
     ///
-    /// 这是 Navop 自有的协议，默认开启；用户可在「设置 → SSH → 链接协议」里
+    /// 这是 Optinel 自有的协议，默认开启；用户可在「设置 → SSH → 链接协议」里
     /// 关掉，关掉后既不再注册系统关联，也会拒绝打开 `jms://` 链接。
     #[serde(default = "default_true")]
     pub jump_deeplink_enabled: bool,
@@ -1913,12 +1914,14 @@ pub const DEFAULT_SQL_QUERY_MAX_ROWS: u32 = 1000;
 pub const DEFAULT_SQL_EXPORT_ROWS_PER_STATEMENT: usize = 100;
 pub const DEFAULT_TERMINAL_THEME: &str = "application";
 
+pub const DEFAULT_UI_FONT_FAMILY: &str = "Open Sans";
+
 fn default_font_family() -> String {
-    "Arial".to_string()
+    DEFAULT_UI_FONT_FAMILY.to_string()
 }
 
 fn default_locale() -> String {
-    LOCALE_SYSTEM.to_string()
+    LOCALE_EN.to_string()
 }
 
 fn default_theme_mode() -> String {
@@ -1926,11 +1929,11 @@ fn default_theme_mode() -> String {
 }
 
 fn default_light_theme() -> String {
-    "Navop Light".to_string()
+    "Optinel Light".to_string()
 }
 
 fn default_dark_theme() -> String {
-    "Navop Dark".to_string()
+    "Optinel Dark".to_string()
 }
 
 fn default_window_opacity() -> f32 {
@@ -1942,7 +1945,7 @@ fn default_custom_accent_color() -> String {
 }
 
 fn default_font_size() -> f64 {
-    14.0
+    one_ui::fonts::DEFAULT_LABEL_PX.into()
 }
 
 /// 界面缩放允许的最小百分比。
@@ -2273,7 +2276,7 @@ impl Default for AppSettings {
             auto_switch_theme: false,
             light_theme: default_light_theme(),
             dark_theme: default_dark_theme(),
-            navop_theme_migrated: true,
+            builtin_theme_migrated: true,
             window_opacity: default_window_opacity(),
             custom_accent_enabled: false,
             custom_accent_color: default_custom_accent_color(),
@@ -2451,7 +2454,7 @@ impl AppSettings {
         )
     }
 
-    /// Navop 私有深链接 scheme（JumpServer），默认启用。
+    /// Optinel 私有深链接 scheme（JumpServer），默认启用。
     pub const PRIVATE_DEEPLINK_SCHEME: &'static str = "jms";
 
     /// 该 scheme 是否允许打开深链接；`jms://` 由用户开关控制，默认开启。
@@ -2522,12 +2525,19 @@ impl AppSettings {
     }
 
     pub fn normalize_appearance_settings(&mut self) {
-        if !self.navop_theme_migrated {
+        // Match each built-in independently so custom light/dark pairs stay intact.
+        if self.light_theme == "Navop Light" {
+            self.light_theme = default_light_theme();
+        }
+        if self.dark_theme == "Navop Dark" {
+            self.dark_theme = default_dark_theme();
+        }
+        if !self.builtin_theme_migrated {
             if self.light_theme == "Default Light" && self.dark_theme == "Default Dark" {
                 self.light_theme = default_light_theme();
                 self.dark_theme = default_dark_theme();
             }
-            self.navop_theme_migrated = true;
+            self.builtin_theme_migrated = true;
         }
         if self.auto_switch_theme {
             self.theme_mode = "system".to_string();
@@ -2635,12 +2645,12 @@ impl AppSettings {
 
     pub fn try_save(&self) -> Result<(), String> {
         if crate::app_paths::initialized_paths().is_none() {
-            return Err("应用路径尚未初始化，不能保存设置".to_owned());
+            return Err("Cannot save settings until application paths are initialized.".to_owned());
         }
         if LOAD_DEGRADED.load(std::sync::atomic::Ordering::Relaxed) {
-            return Err("设置文件加载失败，本次运行拒绝覆盖原设置".to_owned());
+            return Err("Settings could not be loaded. The original file will be preserved for this session.".to_owned());
         }
-        let path = Self::config_path().ok_or_else(|| "无法确定设置路径".to_owned())?;
+        let path = Self::config_path().ok_or_else(|| "Could not locate the settings file".to_owned())?;
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
@@ -2795,7 +2805,7 @@ impl AppSettings {
                     let quarantined = quarantine_corrupt_settings(path);
                     let message = match &quarantined {
                         Some(path) => format!(
-                            "Failed to parse settings: {parse_error} (坏文件已保留: {})",
+                            "Failed to parse settings: {parse_error} (original file preserved at {})",
                             path.display()
                         ),
                         None => format!("Failed to parse settings: {parse_error}"),
@@ -2824,7 +2834,7 @@ impl AppSettings {
     /// 1. 应用路径未初始化时拒绝落盘。测试进程、命令行辅助路径、以及任何在
     ///    `initialize_app_paths` 之前触发的保存，目录都会经 `app_dirs::config_dir()`
     ///    回落成正式安装目录，一次整份原子写就把用户真实设置覆盖成默认值
-    ///    （2026-11-01：`cargo test -p db_view` 的用例把 `~/.config/navop/settings.json`
+    ///    （2026-11-01：`cargo test -p db_view` 的用例把 `~/.config/optinel/settings.json`
     ///    写成了 `AppSettings::default()`）。
     /// 2. 本次运行是从读不出/解析不了的 settings.json 起步时拒绝落盘，避免默认值
     ///    覆盖已经被隔离成 `.corrupt-*` 的现场（下次启动会正常加载/重建）。
@@ -2912,10 +2922,10 @@ impl AppSettings {
 
         let theme = Theme::global_mut(cx);
         theme.font_family = resolved.into();
-        // GPUI 的 rem 基准长度取自主题字号（gpui-component 的 `Root::render` 会调用
-        // `window.set_rem_size(cx.theme().font_size)`），因此把界面缩放倍率乘进字号，
-        // 即可整体缩放所有以 rem 表达的字体、间距与控件尺寸。
-        theme.font_size = px(self.font_size as f32 * self.ui_scale());
+        // Root sets the window rem from this value. Apply interface zoom once,
+        // keeping the independent SQL editor and terminal sizes in pixels.
+        let label_size = px(self.font_size as f32 * self.ui_scale());
+        theme.font_size = one_ui::fonts::interface_rem(label_size);
         Theme::sync_base(cx);
     }
 
@@ -3081,7 +3091,7 @@ mod tests {
         AppearanceDensity, CloseButtonBehavior, ConnectionManagementView, ConnectionSortOrder,
         CustomFont, DEFAULT_AI_REQUEST_TIMEOUT_SECS, DEFAULT_MCP_APPROVAL_TIMEOUT_MS,
         DEFAULT_SQL_EXPORT_ROWS_PER_STATEMENT, DEFAULT_TERMINAL_THEME, HomeConnectionLayout,
-        LOCALE_SYSTEM, LargeTextCellEditorOpenMode, LocalTerminalProfileKind,
+        LOCALE_EN, LargeTextCellEditorOpenMode, LocalTerminalProfileKind,
         LocalTerminalProfileSettings, LogLevel, MAX_AI_REQUEST_TIMEOUT_SECS,
         MAX_CUSTOM_SYSTEM_PROMPT_CHARS, MAX_RECENT_WORKSPACE_ROOTS, MAX_REMEMBERED_ACP_SESSIONS,
         MIN_AI_REQUEST_TIMEOUT_SECS, MainWindowState, MarkdownDefaultViewMode, MasterKeyStorage,
@@ -3292,13 +3302,13 @@ mod tests {
         let path = dir.path().join("settings.json");
         std::fs::write(
             &path,
-            r#"{"sql_queries_dir":"/tmp/navop-queries","font_size":"坏值"}"#,
+            r#"{"sql_queries_dir":"/tmp/optinel-queries","font_size":"坏值"}"#,
         )
         .expect("write settings");
 
         assert_eq!(
             AppSettings::peek_sql_queries_dir_from(&path),
-            "/tmp/navop-queries"
+            "/tmp/optinel-queries"
         );
     }
 
@@ -3306,7 +3316,7 @@ mod tests {
     fn peek_sql_queries_dir_is_empty_when_absent() {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("settings.json");
-        std::fs::write(&path, r#"{"log_file_path":"/tmp/navop.log"}"#).expect("write settings");
+        std::fs::write(&path, r#"{"log_file_path":"/tmp/optinel.log"}"#).expect("write settings");
 
         assert_eq!(AppSettings::peek_sql_queries_dir_from(&path), "");
     }
@@ -3318,13 +3328,13 @@ mod tests {
         let path = dir.path().join("settings.json");
         std::fs::write(
             &path,
-            r#"{"log_file_path":"/tmp/navop.log","font_size":"坏值"}"#,
+            r#"{"log_file_path":"/tmp/optinel.log","font_size":"坏值"}"#,
         )
         .expect("write settings");
 
         assert_eq!(
             AppSettings::peek_log_file_path_from(&path),
-            "/tmp/navop.log"
+            "/tmp/optinel.log"
         );
         assert!(
             serde_json::from_str::<AppSettings>(
@@ -3766,8 +3776,8 @@ mod tests {
         .expect("legacy appearance settings should deserialize");
 
         assert_eq!("light", settings.theme_mode);
-        assert_eq!("Navop Light", settings.light_theme);
-        assert_eq!("Navop Dark", settings.dark_theme);
+        assert_eq!("Optinel Light", settings.light_theme);
+        assert_eq!("Optinel Dark", settings.dark_theme);
         assert_eq!(1.0, settings.window_opacity);
         assert!(!settings.custom_accent_enabled);
         assert_eq!("#3b82f6", settings.custom_accent_color);
@@ -3814,17 +3824,34 @@ mod tests {
     }
 
     #[test]
-    fn legacy_default_theme_pair_migrates_to_navop_once() {
+    fn previous_builtin_themes_keep_custom_counterparts() {
+        let mut settings = AppSettings {
+            light_theme: "Navop Light".into(),
+            dark_theme: "Midnight".into(),
+            ..Default::default()
+        };
+        settings.normalize_appearance_settings();
+        assert_eq!(settings.light_theme, "Optinel Light");
+        assert_eq!(settings.dark_theme, "Midnight");
+        settings.light_theme = "Paper".into();
+        settings.dark_theme = "Navop Dark".into();
+        settings.normalize_appearance_settings();
+        assert_eq!(settings.light_theme, "Paper");
+        assert_eq!(settings.dark_theme, "Optinel Dark");
+    }
+
+    #[test]
+    fn legacy_default_theme_pair_migrates_to_optinel_once() {
         let mut settings = AppSettings {
             light_theme: "Default Light".to_string(),
             dark_theme: "Default Dark".to_string(),
-            navop_theme_migrated: false,
+            builtin_theme_migrated: false,
             ..AppSettings::default()
         };
 
         settings.normalize_appearance_settings();
-        assert_eq!("Navop Light", settings.light_theme);
-        assert_eq!("Navop Dark", settings.dark_theme);
+        assert_eq!("Optinel Light", settings.light_theme);
+        assert_eq!("Optinel Dark", settings.dark_theme);
 
         settings.light_theme = "Default Light".to_string();
         settings.dark_theme = "Default Dark".to_string();
@@ -4411,10 +4438,10 @@ mod tests {
     }
 
     #[test]
-    fn app_settings_default_follows_system_locale() {
+    fn app_settings_default_uses_english() {
         let settings = AppSettings::default();
 
-        assert_eq!(LOCALE_SYSTEM, settings.locale);
+        assert_eq!(LOCALE_EN, settings.locale);
     }
 
     #[test]
@@ -4443,13 +4470,13 @@ mod tests {
     }
 
     #[test]
-    fn app_settings_deserializes_missing_locale_as_system_mode() {
+    fn app_settings_deserializes_missing_locale_as_english() {
         let settings: AppSettings = serde_json::from_value(serde_json::json!({
             "theme_mode": "dark"
         }))
         .expect("缺少 locale 的旧版 settings.json 应能读取");
 
-        assert_eq!(LOCALE_SYSTEM, settings.locale);
+        assert_eq!(LOCALE_EN, settings.locale);
     }
 
     #[test]
@@ -4574,6 +4601,19 @@ mod tests {
     }
 
     #[test]
+    fn app_settings_default_to_open_sans_without_overwriting_font_choices() {
+        let settings = AppSettings::default();
+        assert_eq!(settings.font_family, "Open Sans");
+        assert_ne!(settings.font_family, settings.sql_editor_font_family);
+        assert_ne!(settings.font_family, settings.terminal_font_family);
+        let custom: AppSettings = serde_json::from_value(serde_json::json!({
+            "font_family": "Arial"
+        }))
+        .expect("custom interface font");
+        assert_eq!(custom.font_family, "Arial");
+    }
+
+    #[test]
     fn app_settings_deserializes_font_defaults_from_legacy_json() {
         let settings: AppSettings = serde_json::from_value(serde_json::json!({
             "locale": "en",
@@ -4581,6 +4621,7 @@ mod tests {
         }))
         .expect("旧版 settings.json 应能读取");
 
+        assert_eq!(settings.font_family, "Open Sans");
         assert!(!settings.sql_editor_font_family.is_empty());
         assert_eq!(
             AppSettings::default().sql_editor_font_size,
@@ -4597,6 +4638,17 @@ mod tests {
         assert!(settings.custom_fonts.is_empty());
     }
 
+    fn rendered_label_size(cx: &gpui::App) -> gpui::Pixels {
+        use gpui::Styled as _;
+
+        gpui::div()
+            .text_sm()
+            .text_style()
+            .font_size
+            .expect("standard GPUI control size")
+            .to_pixels(Theme::global(cx).font_size)
+    }
+
     #[gpui::test]
     fn app_settings_apply_updates_theme_font_size(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
@@ -4608,7 +4660,7 @@ mod tests {
 
             settings.apply(cx);
 
-            assert_eq!(px(18.0), Theme::global(cx).font_size);
+            assert_eq!(px(18.0), rendered_label_size(cx));
         });
     }
 
@@ -4624,9 +4676,8 @@ mod tests {
 
             settings.apply(cx);
 
-            // 界面缩放会与字号相乘后写入主题字号，而 gpui-component 的 Root 会用它
-            // 作为窗口 rem 基准长度，从而整体缩放界面。
-            assert_eq!(px(21.0), Theme::global(cx).font_size);
+            assert_eq!(px(21.0), rendered_label_size(cx));
+            assert_eq!(px(24.0), Theme::global(cx).font_size);
         });
     }
 
@@ -4642,8 +4693,8 @@ mod tests {
 
             settings.apply(cx);
 
-            // 默认缩放为 100% 时行为与改动前一致。
-            assert_eq!(px(14.0), Theme::global(cx).font_size);
+            assert_eq!(px(14.0), rendered_label_size(cx));
+            assert_eq!(px(16.0), Theme::global(cx).font_size);
         });
     }
 
@@ -5575,7 +5626,7 @@ mod tests {
     #[test]
     fn failed_settings_write_preserves_existing_file() {
         let root = std::env::temp_dir().join(format!(
-            "navop-settings-failed-write-{}-{}",
+            "optinel-settings-failed-write-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

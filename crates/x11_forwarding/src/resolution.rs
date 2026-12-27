@@ -42,11 +42,11 @@ pub fn resolution_generation() -> u64 {
 pub async fn resolve_external() -> X11Resolution {
     let proxy = match tokio::task::spawn_blocking(detect_local_server).await {
         Ok(Ok(proxy)) => proxy,
-        Ok(Err(error)) => return disabled(format!("未检测到本机 X server：{error}")),
-        Err(error) => return disabled(format!("本机 X server 探测任务失败：{error}")),
+        Ok(Err(error)) => return disabled(format!("No local X server detected: {error}")),
+        Err(error) => return disabled(format!("Local X server detection failed: {error}")),
     };
     if let Err(error) = proxy.probe_local(PROBE_TIMEOUT).await {
-        return disabled(format!("外置 X11 握手失败：{error}"));
+        return disabled(format!("External X11 handshake failed: {error}"));
     }
     note_endpoint(proxy.endpoint());
     let server = endpoint_name(proxy.endpoint());

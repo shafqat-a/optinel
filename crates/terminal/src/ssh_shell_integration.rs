@@ -637,7 +637,7 @@ mod tests {
     }
 
     #[test]
-    fn runtime_command_is_one_line_and_keeps_navop_osc_protocol() {
+    fn runtime_command_is_one_line_and_keeps_optinel_osc_protocol() {
         let integration = RuntimeShellIntegration::new(true);
         let bootstrap = String::from_utf8(integration.bootstrap_command().to_vec())
             .expect("bootstrap command must be UTF-8 shell text");

@@ -210,7 +210,7 @@ pub async fn install_database_driver_from_marketplace_with_registry(
     let entries = manifest.into_entries();
     let entry = find_database_driver_entry(&entries, driver_id)
         .cloned()
-        .ok_or_else(|| anyhow::anyhow!("扩展市场未找到数据库驱动 {driver_id}"))?;
+        .ok_or_else(|| anyhow::anyhow!("Database driver {driver_id} was not found in the marketplace"))?;
     install_marketplace_entry_generic(http_client, &entry, registry).await
 }
 
@@ -227,7 +227,7 @@ pub fn open_database_connection_with_driver_guard<T>(
     let config = match connection.to_db_connection() {
         Ok(config) => config,
         Err(error) => {
-            notify_error(window, cx, format!("数据库连接配置无效: {error}"));
+            notify_error(window, cx, format!("Invalid database connection settings: {error}"));
             return;
         }
     };
@@ -376,12 +376,12 @@ fn prompt_install_driver_with_completion<T, F>(
     F: FnOnce(&mut T, &mut Window, &mut Context<T>) + 'static,
 {
     if ExtensionRegistry::global().is_none() {
-        notify_error(window, cx, format!("扩展系统未初始化，无法安装 {api} 驱动"));
+        notify_error(window, cx, format!("Cannot install the {api} driver until the extension system is ready"));
         return;
     }
     let requirement_message = minimum_version
         .as_deref()
-        .map(|version| format!("（最低版本 {version}）"))
+        .map(|version| format!(" (minimum version {version})"))
         .unwrap_or_default();
     let install_driver_id = driver_id.clone();
     let install_minimum_version = minimum_version.clone();
@@ -389,12 +389,12 @@ fn prompt_install_driver_with_completion<T, F>(
         window,
         cx,
         (driver_id.clone(), connection_name.clone()),
-        "需要安装或更新驱动",
+        "Install or update the driver",
         format!(
-            "连接「{}」需要安装或更新「{}」{} 驱动{}。",
+            "Connection “{}” requires installing or updating the “{}” {} driver{}.",
             connection_name, driver_id, api, requirement_message
         ),
-        &["下载并安装/更新", "取消"],
+        &["Download and install or update", "Cancel"],
         move |http_client, progress_callback| {
             install_database_driver_from_marketplace(
                 http_client,
@@ -404,8 +404,8 @@ fn prompt_install_driver_with_completion<T, F>(
             )
         },
         on_success,
-        format!("已安装 {driver_id} {api} 驱动"),
-        format!("安装 {api} 驱动失败"),
+        format!("Installed the {driver_id} {api} driver"),
+        format!("Failed to install the {api} driver"),
     );
 }
 
@@ -453,7 +453,7 @@ pub fn prompt_install_database_driver_app(
     if ExtensionRegistry::global().is_none() {
         window.push_notification(
             gpui_component::notification::Notification::error(
-                "扩展系统未初始化，无法安装数据库驱动",
+                "Cannot install the database driver until the extension system is ready",
             ),
             cx,
         );
@@ -464,12 +464,12 @@ pub fn prompt_install_database_driver_app(
         window,
         cx,
         (driver_id.clone(), connection_name.clone()),
-        "需要安装或更新驱动",
+        "Install or update the driver",
         format!(
-            "连接「{}」需要安装或更新「{}」database 驱动。",
+            "Connection “{}” requires installing or updating the “{}” database driver.",
             connection_name, driver_id
         ),
-        &["下载并安装/更新", "取消"],
+        &["Download and install or update", "Cancel"],
         move |http_client, progress_callback| {
             install_database_driver_from_marketplace(
                 http_client,
@@ -479,8 +479,8 @@ pub fn prompt_install_database_driver_app(
             )
         },
         |_, _| {},
-        format!("已安装 {driver_id} database 驱动，请重新打开连接"),
-        format!("安装 {driver_id} database 驱动失败"),
+        format!("Installed database driver {driver_id}. Reopen the connection."),
+        format!("Failed to install database driver {driver_id}"),
     );
 }
 
@@ -490,11 +490,11 @@ pub(crate) fn find_database_driver_entry_for_requirement<'a>(
     minimum_version: Option<&str>,
 ) -> anyhow::Result<&'a MarketplaceEntry> {
     let entry = find_database_driver_entry(entries, driver_id)
-        .ok_or_else(|| anyhow::anyhow!("扩展市场未找到数据库驱动 {driver_id}"))?;
+        .ok_or_else(|| anyhow::anyhow!("Database driver {driver_id} was not found in the marketplace"))?;
     if !driver_version_meets_minimum(&entry.version, minimum_version) {
         let required = minimum_version.unwrap_or("<unknown>");
         anyhow::bail!(
-            "扩展市场中的数据库驱动 {driver_id} 版本 {} 不满足宿主要求的最低版本 {required}",
+            "The marketplace offers driver {driver_id} version {}, but this host requires at least {required}",
             display_driver_version(&entry.version)
         );
     }
@@ -518,7 +518,7 @@ fn required_external_driver(config: &DbConnectionConfig) -> DriverRequirement {
         .unwrap_or_default();
     if driver_id.is_empty() {
         return DriverRequirement::InvalidConfig {
-            message: "外部数据库连接缺少 driver_id，无法确定需要安装的驱动".to_string(),
+            message: "The external database connection is missing driver_id. Cannot determine which driver to install.".to_string(),
         };
     }
     DriverRequirement::Required {

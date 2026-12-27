@@ -1,4 +1,4 @@
-//! Real MongoDB sidecar integration. Set `NAVOP_MONGO_DRIVER_BIN` to run.
+//! Real MongoDB sidecar integration. Set `OPTINEL_MONGO_DRIVER_BIN` to run.
 
 use bson::doc;
 use extension_host::NativeDriverManifest;
@@ -8,8 +8,8 @@ use mongodb_runtime::{
 
 #[tokio::test]
 async fn sidecar_round_trips_bson_commands_and_find() {
-    let Some(binary) = std::env::var_os("NAVOP_MONGO_DRIVER_BIN") else {
-        eprintln!("skipping MongoDB sidecar integration: NAVOP_MONGO_DRIVER_BIN is unset");
+    let Some(binary) = std::env::var_os("OPTINEL_MONGO_DRIVER_BIN") else {
+        eprintln!("skipping MongoDB sidecar integration: OPTINEL_MONGO_DRIVER_BIN is unset");
         return;
     };
     let mut manifest: NativeDriverManifest = serde_json::from_value(serde_json::json!({
@@ -38,16 +38,16 @@ async fn sidecar_round_trips_bson_commands_and_find() {
     connection.connect().await.unwrap();
     connection.ping().await.unwrap();
     connection
-        .create_collection("navop_it", "documents")
+        .create_collection("optinel_it", "documents")
         .await
         .unwrap();
     connection
-        .insert_document("navop_it", "documents", doc! { "kind": "ipc", "n": 7 })
+        .insert_document("optinel_it", "documents", doc! { "kind": "ipc", "n": 7 })
         .await
         .unwrap();
     let documents = connection
         .find_documents(
-            "navop_it",
+            "optinel_it",
             "documents",
             Some(doc! { "kind": "ipc" }),
             MongoFindOptions::default(),
@@ -59,6 +59,6 @@ async fn sidecar_round_trips_bson_commands_and_find() {
             .iter()
             .any(|document| document.get_i32("n") == Ok(7))
     );
-    connection.drop_database("navop_it").await.unwrap();
+    connection.drop_database("optinel_it").await.unwrap();
     connection.disconnect().await.unwrap();
 }

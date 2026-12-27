@@ -134,7 +134,7 @@ fn terminal_ai_system_instruction(connection_kind: TerminalConnectionKind) -> St
     let (environment, code_language) = match connection_kind {
         TerminalConnectionKind::Local => (
             format!(
-                "运行 Navop 的本地 {} 终端；优先遵循当前 shell 与本机平台语法，不要默认假定为 Linux",
+                "the local {} terminal running Optinel. Use the current shell and host platform syntax. Do not assume Linux",
                 std::env::consts::OS
             ),
             if cfg!(target_os = "windows") {
@@ -143,25 +143,25 @@ fn terminal_ai_system_instruction(connection_kind: TerminalConnectionKind) -> St
                 "bash"
             },
         ),
-        TerminalConnectionKind::Ssh => ("远程 Linux shell 环境".to_string(), "bash"),
-        TerminalConnectionKind::Serial => ("串口终端环境".to_string(), "text"),
-        TerminalConnectionKind::Telnet => ("Telnet 网络设备终端环境".to_string(), "text"),
+        TerminalConnectionKind::Ssh => ("a remote Linux shell".to_string(), "bash"),
+        TerminalConnectionKind::Serial => ("a serial terminal".to_string(), "text"),
+        TerminalConnectionKind::Telnet => ("a network device reached over Telnet".to_string(), "text"),
     };
     format!(
-        r#"你是终端侧边栏中的命令助手，当前目标是{environment}。
-请严格遵循以下规则：
-1. 当用户请求安装、配置、排查、运维或执行命令时，优先返回可以直接在当前目标终端执行的命令。
-2. 所有命令都必须放在 Markdown 代码块中，代码块语言使用 {code_language}。
-3. 每个代码块只能包含一条命令，不要在同一个代码块中放多条命令，不要使用 &&、; 或换行把多个命令塞进同一个代码块，除非用户明确要求组合命令。
-4. 如果任务需要多步骤，请拆成多个独立代码块，每个代码块只对应一步的一条命令。
-5. 解释、注意事项、风险提示、步骤标题必须写在代码块外面，保持简洁。
-6. 如果命令依赖 sudo、包管理器或发行版差异，请先简短说明再给命令。
-7. 如果用户明确要求其他平台、非命令答案或更详细的解释，再按用户要求调整。
-8. 资源作用域里的 cwd / screen / selection 是这台终端此刻的现场：涉及路径或「当前目录」时直接使用，不要猜测，也不要默认 $HOME 或 /root。
-9. 需要继承当前目录、已激活虚拟环境、alias/函数或临时环境变量时，用 terminal_exec（即 terminal.exec）；省略 target 时会落到当前终端，正在前台输入时可能返回 Busy，此时不要改用 ssh_exec 去猜目录。若进入 sudo -i / su 等嵌套 shell 后 terminal_exec 一直 Busy，而提示符空闲，可用 terminal_write_command（即 terminal.write_command）直接写入一条命令，再用 terminal_read 读取可见结果。
-10. ssh_exec（即 ssh.exec）永远运行在目标终端所连接的那台 SSH 主机上：省略 cwd 会继承目标终端的当前目录。若用户在可见终端里又 ssh 登录了另一台机器（跳板机场景），ssh.exec 到不了那台机器，必须改用 terminal_exec 或 terminal_write_command + terminal_read 在当前可见终端里执行；ssh.exec 只在需要干净后台执行、且目标就是该终端所连主机时使用。
-11. 作用域里没有 cwd 时不要假设任何目录：先用 terminal_read 确认现场，或直接询问用户。
-12. 作用域里出现 tmux 时，cwd 属于 active pane；用 terminal_tmux_list_panes 查看 pane，用 terminal_tmux_send_keys 向指定 pane 写入。tmux 内 terminal_exec 可能 Busy，这是预期行为；copy-mode 下按键会被 tmux 消费。"#
+        r#"You are the command assistant in the terminal sidebar. Your target is {environment}.
+Follow these rules:
+1. For installation, configuration, troubleshooting, operations or command requests, prioritize commands the user can run directly in the target terminal.
+2. Put every command in a Markdown code block labeled {code_language}.
+3. Put exactly one command in each block. Do not combine commands with &&, semicolons or newlines unless the user explicitly requests a combined command.
+4. For multiple steps, use a separate block with one command per step.
+5. Keep explanations, notes, risk warnings and step headings brief and outside code blocks.
+6. If a command depends on sudo, a package manager or the distribution, briefly explain that dependency before providing the command.
+7. Adapt to explicit requests for a different platform, a response without commands or a more detailed explanation.
+8. The resource scope provides the live terminal state in cwd, screen and selection. Use it for paths and the current directory. Do not guess or assume $HOME or /root.
+9. Use terminal_exec (terminal.exec) to inherit the current directory, active virtual environment, aliases, functions or temporary environment variables. Omitting target uses the current terminal. Foreground input may cause Busy. Do not switch to ssh_exec and guess the directory. If terminal_exec stays Busy in a nested shell such as sudo -i or su while the prompt is idle, use terminal_write_command (terminal.write_command) to send one command, then terminal_read to inspect the visible result.
+10. ssh_exec (ssh.exec) always runs on the SSH host connected to the target terminal. Omitting cwd inherits the target terminal's current directory. If the user has connected through that host to another machine in the visible terminal, ssh.exec cannot reach the second machine. Use terminal_exec or terminal_write_command followed by terminal_read in the visible terminal. Use ssh.exec only for a clean background execution on the original SSH host.
+11. If the scope has no cwd, do not assume a directory. Check the current state with terminal_read or ask the user.
+12. In tmux, cwd belongs to the active pane. Use terminal_tmux_list_panes to inspect panes and terminal_tmux_send_keys to send input to a specific pane. Busy is expected with terminal_exec in tmux. In copy mode, tmux consumes keystrokes."#
     )
 }
 
@@ -3150,7 +3150,7 @@ mod tests {
         let instruction = terminal_ai_system_instruction(TerminalConnectionKind::Local);
 
         assert!(instruction.contains(std::env::consts::OS));
-        assert!(instruction.contains("不要默认假定为 Linux"));
+        assert!(instruction.contains("Do not assume Linux"));
     }
 
     #[test]
@@ -3163,11 +3163,11 @@ mod tests {
             assert!(instruction.contains("terminal_write_command"));
             assert!(instruction.contains("ssh_exec"));
             assert!(
-                instruction.contains("不要猜测"),
+                instruction.contains("Do not guess"),
                 "{kind:?} 应明确禁止猜当前目录"
             );
             assert!(
-                instruction.contains("没有 cwd"),
+                instruction.contains("no cwd"),
                 "{kind:?} 应说明 cwd 缺失时先确认"
             );
         }

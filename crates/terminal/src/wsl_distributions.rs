@@ -183,8 +183,8 @@ pub(crate) fn wsl_distribution_from_root(root: &Path) -> Option<&str> {
 
 /// 把终端上报的工作目录映射成文件树可用的根目录。
 ///
-/// WSL 会话里 shell 上报的是发行版内的 Linux 绝对路径（如 `/home/navop`）。
-/// 若直接当成本机路径使用，它会落到当前盘符下的 `/home/navop` 而指向错误的
+/// WSL 会话里 shell 上报的是发行版内的 Linux 绝对路径（如 `/home/optinel`）。
+/// 若直接当成本机路径使用，它会落到当前盘符下的 `/home/optinel` 而指向错误的
 /// 目录；只有经 `\\wsl$\<发行版>` 映射才回到同一个文件系统。
 pub fn resolve_reported_working_dir(current_root: &Path, reported: &str) -> Option<PathBuf> {
     match wsl_distribution_from_root(current_root) {

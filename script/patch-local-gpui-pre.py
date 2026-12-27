@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Point Navop at a local `gpui-pre` snapshot instead of the crates.io one.
+"""Point Optinel at a local `gpui-pre` snapshot instead of the crates.io one.
 
 `gpui-pre-*` is a crates.io republication of Zed's gpui crates. gpui-component
 cuts a fresh snapshot every week with its own `script/bump-gpui.ts`, which
 copies the crates out of a Zed checkout, renames them (`gpui` -> `gpui-pre`,
 `util` -> `gpui-pre-util`, ...) and rewrites them into a standalone workspace.
 
-Navop needs the dynamic-texture API (`DynamicTexture`,
+Optinel needs the dynamic-texture API (`DynamicTexture`,
 `Window::update_dynamic_texture`, ...) which only exists on Zed's
 `dynamic-texture` branch, so this script runs that same pipeline against a
 local Zed checkout and then rewrites the generated `[patch.crates-io]` block in
-Navop's root `Cargo.toml` to point at the staged crates.
+Optinel's root `Cargo.toml` to point at the staged crates.
 
 Why a path patch rather than a git patch: the staged snapshots carry the
-`gpui-pre-*` package names and a version that satisfies Navop's `^0.3.1`
+`gpui-pre-*` package names and a version that satisfies Optinel's `^0.3.1`
 requirement, so `[patch.crates-io]` accepts them. A Zed checkout on its own
 declares `gpui`/`util`/... at Zed's own versions and would never match.
 
@@ -31,9 +31,9 @@ Usage:
 
 Options:
     --zed PATH          Zed checkout to snapshot (default: the `zed` checkout
-                        next to the Navop and gpui-component checkouts)
+                        next to the Optinel and gpui-component checkouts)
     --component PATH    gpui-component checkout that owns the staging pipeline
-                        (default: the `gpui-component` checkout next to Navop)
+                        (default: the `gpui-component` checkout next to Optinel)
     --patch-dir PATH    Where to put the copy the patch points at (default:
                         `<gpui-component>/../.gpui-pre`)
     --version VERSION   Version to stamp on the staged crates; must satisfy the
@@ -87,10 +87,10 @@ def run_capture(cmd: list[str], cwd: Path | None = None) -> str:
 
 
 def sibling(root: Path, name: str, marker: str, flag: str) -> Path:
-    """Find a checkout next to the Navop root, at any of the nesting depths.
+    """Find a checkout next to the Optinel root, at any of the nesting depths.
 
-    Navop is normally checked out as `<workspace>/navop`, but the gpui-kit
-    migration lives in `<workspace>/navop/.worktrees/gpui-kit`, one level
+    Optinel is normally checked out as `<workspace>/optinel`, but the gpui-kit
+    migration lives in `<workspace>/optinel/.worktrees/gpui-kit`, one level
     deeper, so the sibling is two, three or four levels up.
     """
     for depth in range(1, 5):
@@ -237,7 +237,7 @@ def rewrite_manifest(root: Path, block: str | None) -> None:
 def graph_crates(
     root: Path, crates: list[tuple[str, Path]]
 ) -> tuple[list[str], list[str]]:
-    """Split the patched crates into those Navop resolves and those it does not.
+    """Split the patched crates into those Optinel resolves and those it does not.
 
     `cargo update -p` fails on a package that is not in the graph, and Cargo
     reports a patch that resolved to nothing as unused, so both lists are worth
@@ -307,7 +307,7 @@ def main(argv: list[str]) -> int:
     used, unused = graph_crates(root, crates)
     if unused:
         print(
-            "not reached by Navop's graph, so Cargo will report them as unused "
+            "not reached by Optinel's graph, so Cargo will report them as unused "
             f"patches: {', '.join(unused)}"
         )
     if args.update_lock:

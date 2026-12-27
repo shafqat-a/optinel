@@ -1567,8 +1567,8 @@ impl SshBackend {
                         OscEvent::CommandRecorded(command) => {
                             let _ = event_tx.send(TerminalEvent::CommandRecorded(command.clone()));
                         }
-                        OscEvent::NavopTty(tty) => {
-                            let _ = event_tx.send(TerminalEvent::NavopTty(tty.clone()));
+                        OscEvent::OptinelTty(tty) => {
+                            let _ = event_tx.send(TerminalEvent::OptinelTty(tty.clone()));
                         }
                         OscEvent::Notification(notification) => {
                             let _ =
@@ -1970,16 +1970,14 @@ fn x11_request_error_status(error: &anyhow::Error) -> ssh::X11ForwardingStatus {
         return x11_rejection_status(error);
     }
     let reason = format!(
-        "X11 转发请求未完成（本地发送失败、等待响应超时或通道提前关闭）：{error:#}。\
-         这不是远端 CHANNEL_FAILURE；请检查连接后重试。"
+        "X11 forwarding did not complete (send failure, timeout or early channel closure): {error:#}. This was not a remote CHANNEL_FAILURE. Check the connection and retry."
     );
     ssh::X11ForwardingStatus::Disabled { reason }
 }
 
 fn x11_rejection_status(error: &anyhow::Error) -> ssh::X11ForwardingStatus {
     let reason = format!(
-        "远端拒绝了 x11-req：{error:#}。请检查 sshd_config 的 X11Forwarding yes、\
-         X11DisplayOffset 与 xauth；本应用使用 trusted (-Y)，不要用不支持 SECURITY 扩展的 ssh -X 代替。"
+        "The server rejected x11-req: {error:#}. Check X11Forwarding yes and X11DisplayOffset in sshd_config, and verify xauth. This app uses trusted forwarding (-Y). Do not substitute ssh -X on systems without the SECURITY extension."
     );
     ssh::X11ForwardingStatus::Disabled { reason }
 }
@@ -2079,7 +2077,7 @@ mod tests {
             panic!("X11 请求失败必须进入可见停用状态");
         };
         assert!(reason.contains("local send failed"));
-        assert!(!reason.contains("远端拒绝"));
+        assert!(!reason.contains("The server rejected"));
         assert!(!reason.contains("sshd_config"));
         assert_eq!(client.x11_status(), Some(ready));
     }

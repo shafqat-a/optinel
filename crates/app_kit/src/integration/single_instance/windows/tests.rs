@@ -19,7 +19,7 @@ static NEXT_DIR: AtomicUsize = AtomicUsize::new(0);
 fn temporary_config_dir() -> PathBuf {
     let id = NEXT_DIR.fetch_add(1, Ordering::Relaxed);
     let dir =
-        std::env::temp_dir().join(format!("navop-single-instance-{}-{id}", std::process::id()));
+        std::env::temp_dir().join(format!("optinel-single-instance-{}-{id}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("temporary config directory");
     dir
 }
@@ -48,7 +48,7 @@ fn claim(
 
 #[test]
 fn pipe_names_are_scoped_to_the_product() {
-    let app_ids = ["navop", "navop-shell", "navop-data"];
+    let app_ids = ["optinel", "optinel-shell", "optinel-data"];
     let names = app_ids.map(super::pipe_name);
 
     assert!(names.iter().all(|name| name.starts_with(r"\\.\pipe\")));
@@ -68,7 +68,7 @@ fn first_claim_becomes_primary_and_second_one_forwards() {
 
     let forwarded = claim(
         &config_dir,
-        vec![PathBuf::from(r"C:\工作区\第二个实例.navop")],
+        vec![PathBuf::from(r"C:\工作区\第二个实例.optinel")],
     )
     .expect("second claim must forward instead of failing");
 
@@ -76,7 +76,7 @@ fn first_claim_becomes_primary_and_second_one_forwards() {
     assert_eq!(
         received.lock().expect("request log lock").as_slice(),
         [StartupRequest::new(vec![PathBuf::from(
-            r"C:\工作区\第二个实例.navop"
+            r"C:\工作区\第二个实例.optinel"
         )])]
     );
     let _ = std::fs::remove_dir_all(&config_dir);
@@ -132,7 +132,7 @@ fn half_written_request_is_dropped_without_blocking_later_requests() {
 
     // 后续启动请求必须立刻被服务，而不是排在半开连接后面。
     let started = std::time::Instant::now();
-    let forwarded = claim(&config_dir, vec![PathBuf::from(r"C:\工作区\later.navop")])
+    let forwarded = claim(&config_dir, vec![PathBuf::from(r"C:\工作区\later.optinel")])
         .expect("later request should still be served");
     let waited = started.elapsed();
 

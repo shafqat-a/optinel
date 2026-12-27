@@ -26,7 +26,7 @@ async fn mssql_real_metadata_reads_nullable_bit_columns() {
         .create_connection(config)
         .await
         .expect("MSSQL 应该能连接");
-    let table = format!("navop_meta_probe_{}", std::process::id());
+    let table = format!("optinel_meta_probe_{}", std::process::id());
     let conn = connection.as_ref();
 
     drop_fixture(&plugin, conn, &table).await;

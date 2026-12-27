@@ -2317,15 +2317,15 @@ impl HostResourceUsage {
             parts.push(format!("CPU {cpu:.0}%"));
         }
         if let Some(memory) = self.memory_percent {
-            parts.push(format!("内存 {memory:.0}%"));
+            parts.push(format!("Memory {memory:.0}%"));
         }
         if let Some(disk) = self.disk_percent {
-            parts.push(format!("磁盘 {disk:.0}%"));
+            parts.push(format!("Disk {disk:.0}%"));
         }
         if let (Some(rx), Some(tx)) = (self.network_rx_bytes_per_sec, self.network_tx_bytes_per_sec)
         {
             parts.push(format!(
-                "网速 ↑{} ↓{}",
+                "Network ↑{} ↓{}",
                 format_bytes_per_sec(tx),
                 format_bytes_per_sec(rx)
             ));
@@ -2882,7 +2882,7 @@ mod tests {
             }
             .summary()
             .as_deref(),
-            Some("CPU 12% · 磁盘 52%")
+            Some("CPU 12% · Disk 52%")
         );
         assert_eq!(
             HostResourceUsage {

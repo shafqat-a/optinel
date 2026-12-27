@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""生成两个独立产品（navop-shell / navop-data）的应用图标。
+"""生成两个独立产品（optinel-shell / optinel-data）的应用图标。
 
 品牌主图标是「N 折线 + 上升箭头」，全量产品直接用它。独立产品保留同一个 N，
 只在右下角加一枚小脚标区分领域：Shell 是终端提示符，Data 是数据库柱体。
 
 输出 Linux PNG（128/256/512）、macOS ICNS、Windows ICO（16~256）。全量产品
-（navop）的图标不在这里生成，直接沿用既有设计。
+（optinel）的图标不在这里生成，直接沿用既有设计。
 
 用法：
     python3 script/generate-product-icons.py [--preview-dir DIR]
@@ -25,10 +25,10 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 LINUX_DIR = PROJECT_DIR / "resources" / "linux"
 MACOS_DIR = PROJECT_DIR / "resources" / "macos"
 WINDOWS_DIR = PROJECT_DIR / "resources" / "windows"
-# 品牌主图（1024，从 Navop.icns 里取出的最大尺寸），没有时退到 Linux 512。
+# 品牌主图（1024，从 Optinel.icns 里取出的最大尺寸），没有时退到 Linux 512。
 MASTER_CANDIDATES = (
-    PROJECT_DIR / "resources" / "branding" / "navop-1024.png",
-    PROJECT_DIR / "resources" / "linux" / "navop-512.png",
+    PROJECT_DIR / "resources" / "branding" / "optinel-1024.png",
+    PROJECT_DIR / "resources" / "linux" / "optinel-512.png",
 )
 
 # 画布先放大再缩小，避免小脚标的圆弧出现锯齿。
@@ -43,7 +43,7 @@ BADGE_START = (94, 231, 245)
 BADGE_END = (63, 169, 255)
 GLYPH_COLOR = (8, 20, 38, 255)
 
-PRODUCTS = ("navop-shell", "navop-data")
+PRODUCTS = ("optinel-shell", "optinel-data")
 
 
 def diagonal_gradient(size: int, start: tuple[int, int, int], end: tuple[int, int, int]) -> Image.Image:
@@ -113,8 +113,8 @@ def draw_data_badge(mask: ImageDraw.ImageDraw, center: tuple[float, float], radi
 
 
 BADGES = {
-    "navop-shell": draw_shell_badge,
-    "navop-data": draw_data_badge,
+    "optinel-shell": draw_shell_badge,
+    "optinel-data": draw_data_badge,
 }
 
 
@@ -122,7 +122,7 @@ def load_master() -> Image.Image:
     for candidate in MASTER_CANDIDATES:
         if candidate.exists():
             return Image.open(candidate).convert("RGBA")
-    raise SystemExit("找不到品牌主图：期望 resources/branding/navop-1024.png")
+    raise SystemExit("找不到品牌主图：期望 resources/branding/optinel-1024.png")
 
 
 def render_icon(master: Image.Image, product: str, size: int) -> Image.Image:

@@ -90,7 +90,7 @@ pub fn build_extension_tool_registry(
                 target: "extension_tools",
                 extension = %contribution.extension_id,
                 tool = %contribution.id,
-                "工具所在扩展没有 shellApp，跳过"
+                "Skipping tool because its extension has no shellApp"
             );
             continue;
         }

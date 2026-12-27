@@ -22,7 +22,7 @@ check() {
   fi
 }
 
-check navop-shell "$SHELL_FORBIDDEN"
-check navop-data "$DATA_FORBIDDEN"
+check optinel-shell "$SHELL_FORBIDDEN"
+check optinel-data "$DATA_FORBIDDEN"
 
 exit "$fail"

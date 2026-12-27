@@ -35,15 +35,15 @@ pub enum CloudApiError {
 impl fmt::Display for CloudApiError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            CloudApiError::NotAuthenticated => write!(f, "未登录"),
-            CloudApiError::AuthenticationFailed(msg) => write!(f, "认证失败: {}", msg),
-            CloudApiError::EmailConfirmationRequired(msg) => write!(f, "需要邮箱确认: {}", msg),
-            CloudApiError::NetworkError(msg) => write!(f, "网络错误: {}", msg),
-            CloudApiError::ServerError(msg) => write!(f, "服务端错误: {}", msg),
-            CloudApiError::ParseError(msg) => write!(f, "数据解析错误: {}", msg),
-            CloudApiError::NotFound(msg) => write!(f, "资源未找到: {}", msg),
-            CloudApiError::Conflict(msg) => write!(f, "冲突: {}", msg),
-            CloudApiError::Unknown(msg) => write!(f, "未知错误: {}", msg),
+            CloudApiError::NotAuthenticated => write!(f, "Not signed in"),
+            CloudApiError::AuthenticationFailed(msg) => write!(f, "Authentication failed: {}", msg),
+            CloudApiError::EmailConfirmationRequired(msg) => write!(f, "Email confirmation required: {}", msg),
+            CloudApiError::NetworkError(msg) => write!(f, "Network error: {}", msg),
+            CloudApiError::ServerError(msg) => write!(f, "Server error: {}", msg),
+            CloudApiError::ParseError(msg) => write!(f, "Could not parse data: {}", msg),
+            CloudApiError::NotFound(msg) => write!(f, "Resource not found: {}", msg),
+            CloudApiError::Conflict(msg) => write!(f, "Conflict: {}", msg),
+            CloudApiError::Unknown(msg) => write!(f, "Unknown error: {}", msg),
         }
     }
 }
@@ -125,7 +125,7 @@ pub trait CloudApiClient: Send + Sync {
     async fn get_subscription(&self) -> Result<Option<SubscriptionInfo>, CloudApiError>;
 
     // ========================================================================
-    // Navop 模型列表
+    // Optinel 模型列表
     // ========================================================================
 
     /// 获取当前可用模型列表
@@ -169,7 +169,7 @@ pub trait CloudApiClient: Send + Sync {
     /// 旧后端可以不实现，调用方会回退到逐团队成员查询。
     async fn list_current_user_team_members(&self) -> Result<Vec<TeamMember>, CloudApiError> {
         Err(CloudApiError::NotFound(
-            "当前后端不支持聚合团队角色查询".to_string(),
+            "This backend cannot retrieve team roles in bulk.".to_string(),
         ))
     }
 

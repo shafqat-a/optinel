@@ -12,7 +12,7 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 const KNOWN_HOSTS: &[u8] =
-    b"navop-direct-copy-target ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey\n";
+    b"optinel-direct-copy-target ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey\n";
 const IDENTITY_FILE_NAME: &str = "navop_direct_copy_0123456789abcdef0123456789abcdef";
 
 fn known_hosts_lengths() -> DirectCopyPayloadLengths {
@@ -157,14 +157,14 @@ fn direct_commands_use_only_source_side_public_key_authentication() {
         assert_common_security_options(&command);
         assert!(!command.contains("-o BatchMode=no"));
         assert!(!command.contains("SSH_ASKPASS"));
-        assert!(!command.contains("navop_secret"));
-        assert!(!command.contains("navop_key"));
-        assert!(!command.contains("navop_cert"));
+        assert!(!command.contains("optinel_secret"));
+        assert!(!command.contains("optinel_key"));
+        assert!(!command.contains("optinel_cert"));
         assert!(!command.contains("CertificateFile"));
         assert!(!command.contains("IdentityAgent=none"));
         assert!(command.contains("-o IdentitiesOnly=yes"));
         assert!(command.contains("-i "));
-        assert!(command.contains("$navop_identity"));
+        assert!(command.contains("$optinel_identity"));
         assert!(!command.contains("PasswordAuthentication=yes"));
 
         if strategy == DirectCopyStrategy::Scp {
@@ -197,15 +197,15 @@ fn wrapper_stages_only_the_verified_known_hosts_payload() {
             .expect("direct copy wrapper");
 
     assert_protected_wrapper(&wrapper);
-    assert!(wrapper.contains("navop_known_hosts=\"$navop_tmp/known_hosts\""));
+    assert!(wrapper.contains("optinel_known_hosts=\"$optinel_tmp/known_hosts\""));
     assert!(wrapper.contains(&format!(
-        "navop_identity=\"$HOME/.ssh/{IDENTITY_FILE_NAME}\""
+        "optinel_identity=\"$HOME/.ssh/{IDENTITY_FILE_NAME}\""
     )));
     assert!(wrapper.contains(&format!("count={}", KNOWN_HOSTS.len())));
     assert!(!wrapper.contains("SSH_ASKPASS"));
-    assert!(!wrapper.contains("navop_secret"));
-    assert!(!wrapper.contains("navop_key"));
-    assert!(!wrapper.contains("navop_cert"));
+    assert!(!wrapper.contains("optinel_secret"));
+    assert!(!wrapper.contains("optinel_key"));
+    assert!(!wrapper.contains("optinel_cert"));
     assert!(!wrapper.contains("identity-cert.pub"));
 }
 
@@ -250,11 +250,11 @@ fn scp_wrapper_passes_pinned_known_hosts_without_any_credentials() {
         &fake_scp,
         r#"#!/bin/sh
 set -eu
-: > "$NAVOP_CAPTURED_ARGS"
+: > "$OPTINEL_CAPTURED_ARGS"
 previous=
 known_hosts=
 for arg in "$@"; do
-  printf '%s\0' "$arg" >> "$NAVOP_CAPTURED_ARGS"
+  printf '%s\0' "$arg" >> "$OPTINEL_CAPTURED_ARGS"
   if [ "$previous" = "-o" ]; then
     case "$arg" in
       UserKnownHostsFile=*) known_hosts=${arg#UserKnownHostsFile=} ;;
@@ -263,9 +263,9 @@ for arg in "$@"; do
   previous=$arg
 done
 [ -n "$known_hosts" ]
-cat "$known_hosts" > "$NAVOP_CAPTURED_KNOWN_HOSTS"
+cat "$known_hosts" > "$OPTINEL_CAPTURED_KNOWN_HOSTS"
 printf '%s\n%s\n%s\n' "${SSH_ASKPASS-}" "${SSH_ASKPASS_REQUIRE-}" "${DISPLAY-}" \
-  > "$NAVOP_CAPTURED_ENVIRONMENT"
+  > "$OPTINEL_CAPTURED_ENVIRONMENT"
 "#,
     )
     .expect("fake scp script");
@@ -289,9 +289,9 @@ printf '%s\n%s\n%s\n' "${SSH_ASKPASS-}" "${SSH_ASKPASS_REQUIRE-}" "${DISPLAY-}" 
                 inherited_path.to_string_lossy()
             ),
         )
-        .env("NAVOP_CAPTURED_KNOWN_HOSTS", &captured_known_hosts)
-        .env("NAVOP_CAPTURED_ENVIRONMENT", &captured_environment)
-        .env("NAVOP_CAPTURED_ARGS", &captured_args)
+        .env("OPTINEL_CAPTURED_KNOWN_HOSTS", &captured_known_hosts)
+        .env("OPTINEL_CAPTURED_ENVIRONMENT", &captured_environment)
+        .env("OPTINEL_CAPTURED_ARGS", &captured_args)
         .env_remove("SSH_ASKPASS")
         .env_remove("SSH_ASKPASS_REQUIRE")
         .env_remove("DISPLAY")
@@ -333,12 +333,12 @@ printf '%s\n%s\n%s\n' "${SSH_ASKPASS-}" "${SSH_ASKPASS_REQUIRE-}" "${DISPLAY-}" 
     assert!(
         arguments
             .iter()
-            .any(|argument| argument.starts_with("UserKnownHostsFile=/tmp/navop-direct-copy."))
+            .any(|argument| argument.starts_with("UserKnownHostsFile=/tmp/optinel-direct-copy."))
     );
     assert!(
         arguments
             .iter()
-            .any(|argument| argument == "HostKeyAlias=navop-direct-copy-target")
+            .any(|argument| argument == "HostKeyAlias=optinel-direct-copy-target")
     );
     assert!(
         arguments
@@ -376,11 +376,11 @@ fn ssh_option_probe_parses_public_key_options_without_credentials() {
     assert!(command.contains("-o StrictHostKeyChecking=yes"));
     assert!(!command.contains("-o ProxyJump="));
     assert!(!command.contains("-o ProxyCommand="));
-    assert!(command.contains("navop@navop.invalid >/dev/null 2>&1"));
-    assert!(!command.contains("$navop_"));
+    assert!(command.contains("optinel@optinel.invalid >/dev/null 2>&1"));
+    assert!(!command.contains("$optinel_"));
     assert!(!command.contains("SSH_ASKPASS"));
     assert!(!command.contains("IdentityAgent=none"));
-    assert!(command.contains("-i /tmp/navop-direct-copy-probe-identity"));
+    assert!(command.contains("-i /tmp/optinel-direct-copy-probe-identity"));
 }
 
 #[test]
@@ -505,9 +505,9 @@ fn commands_never_weaken_host_key_checking_or_embed_authentication_secrets() {
         "sshpass",
         "RSYNC_PASSWORD",
         "SSH_ASKPASS",
-        "navop_secret",
-        "navop_key",
-        "navop_cert",
+        "optinel_secret",
+        "optinel_key",
+        "optinel_cert",
     ];
     for strategy in [DirectCopyStrategy::Rsync, DirectCopyStrategy::Scp] {
         let command = build_direct_copy_commands(
@@ -545,7 +545,7 @@ fn scp_command_does_not_require_double_dash_support() {
 fn assert_common_security_options(command: &str) {
     assert!(command.contains("-o StrictHostKeyChecking=yes"));
     assert!(command.contains("-o UserKnownHostsFile="));
-    assert!(command.contains("-o HostKeyAlias=navop-direct-copy-target"));
+    assert!(command.contains("-o HostKeyAlias=optinel-direct-copy-target"));
     assert!(command.contains("-o IdentitiesOnly=yes"));
     assert!(command.contains("-i "));
     assert!(command.contains("-o ForwardAgent=no"));
@@ -563,9 +563,9 @@ fn assert_common_security_options(command: &str) {
 fn assert_protected_wrapper(wrapper: &str) {
     assert!(wrapper.contains("set -eu"));
     assert!(wrapper.contains("umask 077"));
-    assert!(wrapper.contains("mktemp -d /tmp/navop-direct-copy.XXXXXX"));
-    assert!(wrapper.contains("trap navop_cleanup EXIT HUP INT TERM"));
-    assert!(wrapper.contains("rm -rf -- \"$navop_tmp\""));
+    assert!(wrapper.contains("mktemp -d /tmp/optinel-direct-copy.XXXXXX"));
+    assert!(wrapper.contains("trap optinel_cleanup EXIT HUP INT TERM"));
+    assert!(wrapper.contains("rm -rf -- \"$optinel_tmp\""));
     assert!(wrapper.contains("exec 0</dev/null"));
     assert!(wrapper.contains("wc -c"));
 }

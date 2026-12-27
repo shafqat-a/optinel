@@ -18,9 +18,9 @@ Common:
     zh-CN: "设置"
     zh-HK: "設定"
   github:
-    en: "Open GitHub repository"
-    zh-CN: "打开 GitHub 仓库"
-    zh-HK: "開啟 GitHub 儲存庫"
+    en: "Open Optinel on GitHub"
+    zh-CN: "在 GitHub 上查看 Optinel"
+    zh-HK: "在 GitHub 上檢視 Optinel"
 
 TabSwitcher:
   title:
@@ -131,6 +131,22 @@ BackgroundTasks:
     zh-HK: "進行中"
 
 Window:
+  close:
+    en: "Close Window"
+    zh-CN: "关闭窗口"
+    zh-HK: "關閉視窗"
+  minimize:
+    en: "Minimize"
+    zh-CN: "最小化"
+    zh-HK: "最小化"
+  maximize:
+    en: "Maximize"
+    zh-CN: "最大化"
+    zh-HK: "最大化"
+  restore:
+    en: "Restore"
+    zh-CN: "还原"
+    zh-HK: "還原"
   always_on_top:
     en: Keep window on top
     zh-CN: 窗口置顶

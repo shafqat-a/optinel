@@ -1,7 +1,7 @@
 //! 终端侧边栏的扩展面板注入点。
 //!
 //! terminal_view 不依赖扩展运行时（extension-runtime / universal-plugins），
-//! 扩展面板由宿主（navop_app）在启动时经 [`TerminalExtensionPanelHost`]
+//! 扩展面板由宿主（optinel_app）在启动时经 [`TerminalExtensionPanelHost`]
 //! 注入：宿主负责清单过滤（anchor/when）、图标解析与面板视图的创建；
 //! 终端侧栏只拿到“已过滤的面板规格”负责渲染与停靠。
 //!
@@ -77,7 +77,7 @@ impl TerminalPanelContext {
     }
 }
 
-/// 终端扩展面板宿主：由 navop_app 实现。
+/// 终端扩展面板宿主：由 optinel_app 实现。
 pub trait TerminalExtensionPanelHost: Send + Sync {
     /// 当前可用的扩展面板（已按 when 过滤、按 order 排序）。
     fn panels(&self, context: &TerminalPanelContext, cx: &App) -> Vec<ExtensionPanelSpec>;
@@ -134,7 +134,7 @@ pub fn register_terminal_sidebar(sidebar: Entity<TerminalSidebar>, cx: &mut App)
 
 /// 请求把某个扩展面板原地放大 / 还原。
 ///
-/// 面板页面调 `App.maximize()`（`navop.app` 能力面）时走到这里：
+/// 面板页面调 `App.maximize()`（`optinel.app` 能力面）时走到这里：
 /// 面板铺满终端内容区、复用同一个页面实例，不重连、不新开页签。
 /// 指定扩展面板当前是否处于原地放大状态（页面按钮据此换图标）。
 pub fn is_extension_panel_maximized(panel_id: &str, cx: &App) -> bool {
@@ -174,7 +174,7 @@ struct GlobalTerminalExtensionPanels(Arc<dyn TerminalExtensionPanelHost>);
 
 impl gpui::Global for GlobalTerminalExtensionPanels {}
 
-/// 注册终端扩展面板宿主（navop_app 启动时调用一次）。
+/// 注册终端扩展面板宿主（optinel_app 启动时调用一次）。
 pub fn init_terminal_extension_panels(host: Arc<dyn TerminalExtensionPanelHost>, cx: &mut App) {
     cx.set_global(GlobalTerminalExtensionPanels(host));
 }

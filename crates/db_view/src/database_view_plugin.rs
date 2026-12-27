@@ -239,21 +239,6 @@ impl ManifestDatabaseViewPlugin {
 }
 
 impl ManifestDatabaseViewPlugin {
-    fn create_connection_form(
-        &self,
-        window: &mut Window,
-        cx: &mut App,
-    ) -> Entity<DbConnectionForm> {
-        let plugin = cx
-            .global::<db::GlobalDbState>()
-            .get_plugin(&self.database_type)
-            .expect("database plugin should exist");
-        let form = find_form(&self.manifest, DatabaseFormKind::Connection)
-            .expect("connection form manifest should exist");
-        let config = to_connection_form_config(self.database_type.clone(), &form, plugin.as_ref());
-        cx.new(|cx| DbConnectionForm::new(config, window, cx))
-    }
-
     fn create_database_editor_view(
         &self,
         _connection_id: String,
@@ -465,12 +450,19 @@ fn manifest_plugin(
     database_type: DatabaseType,
     cx: &impl AppContext,
 ) -> ManifestDatabaseViewPlugin {
-    let plugin = cx.read_global::<db::GlobalDbState, _>(|state, _| {
-        state
-            .get_plugin(&database_type)
-            .expect("database plugin should exist")
-    });
-    ManifestDatabaseViewPlugin::new(database_type, plugin.as_ref())
+    cx.read_global::<db::GlobalDbState, _>(|state, _| {
+        match state.get_plugin(&database_type) {
+            Ok(plugin) => ManifestDatabaseViewPlugin::new(database_type, plugin.as_ref()),
+            // An extension may have been removed while a saved connection was visible.
+            Err(_) => ManifestDatabaseViewPlugin {
+                database_type,
+                manifest: Default::default(),
+                capabilities: Default::default(),
+                external_driver: None,
+                supports_view_definition: false,
+            },
+        }
+    })
 }
 
 pub(crate) fn supports_database_action_for(
@@ -720,7 +712,7 @@ pub fn create_connection_form_for(
     database_type: DatabaseType,
     window: &mut Window,
     cx: &mut App,
-) -> Entity<DbConnectionForm> {
+) -> Option<Entity<DbConnectionForm>> {
     let registry = IpcDriverRegistry::load_default();
     create_connection_form_for_with_registry(database_type, &registry, window, cx)
 }
@@ -730,11 +722,40 @@ pub fn create_connection_form_for_with_registry(
     registry: &IpcDriverRegistry,
     window: &mut Window,
     cx: &mut App,
-) -> Entity<DbConnectionForm> {
-    if let Some(config) = duckdb_ipc_connection_form_config(&database_type, registry, cx) {
-        return cx.new(|cx| DbConnectionForm::new(config, window, cx));
+) -> Option<Entity<DbConnectionForm>> {
+    let config = duckdb_ipc_connection_form_config(&database_type, registry, cx).or_else(|| {
+        let plugin = cx.global::<db::GlobalDbState>().get_plugin(&database_type).ok();
+        connection_form_config(database_type, plugin.as_deref())
+    })?;
+    Some(cx.new(|cx| DbConnectionForm::new(config, window, cx)))
+}
+
+/// Use the driver's form if present. Native connection types can still be
+/// configured offline. Never guess fields for an uninstalled third-party driver.
+fn connection_form_config(
+    database_type: DatabaseType,
+    plugin: Option<&dyn DatabasePlugin>,
+) -> Option<DbFormConfig> {
+    if let Some(plugin) = plugin
+        && let Some(form) = find_form(&plugin.ui_manifest(), DatabaseFormKind::Connection)
+    {
+        return Some(to_connection_form_config(database_type, &form, plugin));
     }
-    manifest_plugin(database_type, cx).create_connection_form(window, cx)
+    builtin_connection_form(&database_type)
+}
+
+fn builtin_connection_form(database_type: &DatabaseType) -> Option<DbFormConfig> {
+    Some(match database_type {
+        DatabaseType::MySQL => DbFormConfig::mysql(),
+        DatabaseType::PostgreSQL => DbFormConfig::postgres(),
+        DatabaseType::SQLite => DbFormConfig::sqlite(),
+        DatabaseType::DuckDB => DbFormConfig::duckdb(),
+        DatabaseType::MSSQL => DbFormConfig::mssql(),
+        DatabaseType::Oracle => DbFormConfig::oracle(),
+        DatabaseType::ClickHouse => DbFormConfig::clickhouse(),
+        DatabaseType::TDengine => DbFormConfig::tdengine(),
+        DatabaseType::External { .. } => return None,
+    })
 }
 
 pub fn create_external_connection_form_for(
@@ -935,16 +956,9 @@ fn find_compatible_ssl_tab(driver: &IpcDriverManifest) -> Option<TabGroup> {
 }
 
 fn external_driver_compatible_host_form(driver: &IpcDriverManifest) -> DbFormConfig {
-    match driver.dialect.compatible_database_type.as_ref() {
-        Some(DatabaseType::PostgreSQL) => DbFormConfig::postgres(),
-        Some(DatabaseType::SQLite) => DbFormConfig::sqlite(),
-        Some(DatabaseType::DuckDB) => DbFormConfig::duckdb(),
-        Some(DatabaseType::MSSQL) => DbFormConfig::mssql(),
-        Some(DatabaseType::Oracle) => DbFormConfig::oracle(),
-        Some(DatabaseType::ClickHouse) => DbFormConfig::clickhouse(),
-        Some(DatabaseType::TDengine) => DbFormConfig::tdengine(),
-        _ => DbFormConfig::mysql(),
-    }
+    driver.dialect.compatible_database_type.as_ref()
+        .and_then(builtin_connection_form)
+        .unwrap_or_else(DbFormConfig::mysql)
 }
 
 fn find_tab(config: DbFormConfig, tab_name: &str) -> Option<TabGroup> {
@@ -1350,7 +1364,7 @@ fn append_compare_items(items: &mut Vec<ContextMenuItem>, node_id: &str, node_ty
 
     if can_compare_data {
         items.push(ContextMenuItem::item(
-            "数据比较",
+            "Compare data",
             DbTreeViewEvent::CompareData {
                 node_id: node_id.to_string(),
             },
@@ -1359,7 +1373,7 @@ fn append_compare_items(items: &mut Vec<ContextMenuItem>, node_id: &str, node_ty
 
     if can_compare_schema {
         items.push(ContextMenuItem::item(
-            "结构比较",
+            "Compare schemas",
             DbTreeViewEvent::CompareSchema {
                 node_id: node_id.to_string(),
             },
@@ -1566,6 +1580,21 @@ mod tests {
     };
     use gpui_component::IconNamed;
     use std::path::PathBuf;
+
+    #[test]
+    fn missing_driver_preserves_builtin_connection_forms() {
+        for (kind, port) in [
+            (DatabaseType::ClickHouse, "8123"),
+            (DatabaseType::TDengine, "6041"),
+        ] {
+            let config = connection_form_config(kind.clone(), None).expect("offline form");
+            assert_eq!(config.db_type, kind);
+            assert_eq!(config_field(&config, "port").default_value, port);
+        }
+        let duckdb = connection_form_config(DatabaseType::DuckDB, None).unwrap();
+        assert_eq!(duckdb.db_type, DatabaseType::DuckDB);
+        assert!(connection_form_config(DatabaseType::external("removed"), None).is_none());
+    }
 
     fn mysql_manifest_plugin() -> ManifestDatabaseViewPlugin {
         let plugin = MySqlPlugin::new();
@@ -2282,17 +2311,17 @@ driver:
     fn compare_context_menu_items_are_available() {
         let mut table_items = Vec::new();
         append_compare_items(&mut table_items, "table-1", DbNodeType::Table);
-        assert!(has_label(&table_items, "数据比较"));
+        assert!(has_label(&table_items, "Compare data"));
 
         let mut database_items = Vec::new();
         append_compare_items(&mut database_items, "database-1", DbNodeType::Database);
-        assert!(has_label(&database_items, "数据比较"));
-        assert!(has_label(&database_items, "结构比较"));
+        assert!(has_label(&database_items, "Compare data"));
+        assert!(has_label(&database_items, "Compare schemas"));
 
         let mut schema_items = Vec::new();
         append_compare_items(&mut schema_items, "schema-1", DbNodeType::Schema);
-        assert!(has_label(&schema_items, "数据比较"));
-        assert!(has_label(&schema_items, "结构比较"));
+        assert!(has_label(&schema_items, "Compare data"));
+        assert!(has_label(&schema_items, "Compare schemas"));
     }
 
     #[test]

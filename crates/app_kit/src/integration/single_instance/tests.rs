@@ -9,7 +9,7 @@ fn startup_request_round_trips_empty_and_unicode_paths() {
     for paths in [
         Vec::new(),
         vec![
-            PathBuf::from(r"C:\工作区\连接.navop"),
+            PathBuf::from(r"C:\工作区\连接.optinel"),
             PathBuf::from("/tmp/工作区/demo.onetcli"),
         ],
     ] {
@@ -48,17 +48,17 @@ mod unix_transport {
     /// 每个测试用独立 `app_id`，避免共享同一个 socket 互相干扰。
     fn unique_app_id(label: &str) -> String {
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        format!("navop-test-{label}-{}-{id}", std::process::id())
+        format!("optinel-test-{label}-{}-{id}", std::process::id())
     }
 
     #[test]
     fn socket_paths_are_scoped_to_the_product_and_are_safe_filenames() {
-        let app_ids = ["navop", "navop-shell", "navop-data"];
+        let app_ids = ["optinel", "optinel-shell", "optinel-data"];
         let paths = app_ids.map(unix::socket_path);
 
         assert!(paths.iter().all(|path| {
             path.file_name()
-                .is_some_and(|name| name.to_string_lossy().starts_with("navop-"))
+                .is_some_and(|name| name.to_string_lossy().starts_with("optinel-"))
         }));
         assert!(
             paths
@@ -74,10 +74,10 @@ mod unix_transport {
         );
 
         // 带路径分隔符 / 空格的 app_id 不能把 socket 带出运行时目录。
-        let tricky = unix::socket_path("navop/evil app");
+        let tricky = unix::socket_path("optinel/evil app");
         assert_eq!(
             tricky.parent(),
-            unix::socket_path("navop").parent(),
+            unix::socket_path("optinel").parent(),
             "带分隔符的 app_id 不能把 socket 带出运行时目录"
         );
     }
@@ -94,7 +94,7 @@ mod unix_transport {
         .expect("first launch must become primary");
         assert_eq!(primary, SingleInstanceOutcome::Primary);
 
-        let request = StartupRequest::new(vec![PathBuf::from("/tmp/工作区/再次启动.navop")]);
+        let request = StartupRequest::new(vec![PathBuf::from("/tmp/工作区/再次启动.optinel")]);
         let forwarded = super::super::acquire(&app_id, &request, |_| true)
             .expect("second launch must forward instead of starting a new instance");
         assert_eq!(forwarded, SingleInstanceOutcome::Forwarded);

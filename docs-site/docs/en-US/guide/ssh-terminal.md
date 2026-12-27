@@ -1,10 +1,10 @@
 # SSH and terminal workspaces
 
-Navop combines remote SSH and local Terminal sessions with tabs, splits, broadcast input, history, quick commands, highlighting, and shell integration. Every command acts on the current local machine or remote server, so keep the host and identity visible.
+Optinel combines remote SSH and local Terminal sessions with tabs, splits, broadcast input, history, quick commands, highlighting, and shell integration. Every command acts on the current local machine or remote server, so keep the host and identity visible.
 
 ## Create SSH and local profiles
 
-SSH authentication supports passwords, private-key files, inline private-key content, SSH Agent, default `~/.ssh` configuration, and no authentication (for trusted internal hosts). Interactive servers may request MFA, and the basic authentication section has a keyboard-interactive switch for servers that need challenge-response prompts. Configure proxy and timeout when necessary, and verify the host fingerprint on first connection. Navop can generate a key pair for you; the public key stays visible after generation so you can copy it into `authorized_keys` or a hosting console.
+SSH authentication supports passwords, private-key files, inline private-key content, SSH Agent, default `~/.ssh` configuration, and no authentication (for trusted internal hosts). Interactive servers may request MFA, and the basic authentication section has a keyboard-interactive switch for servers that need challenge-response prompts. Configure proxy and timeout when necessary, and verify the host fingerprint on first connection. Optinel can generate a key pair for you; the public key stays visible after generation so you can copy it into `authorized_keys` or a hosting console.
 
 The SSH connection's Advanced Settings include an "Allow Legacy SSH Algorithms" compatibility option (off by default). Enable it per connection only when a server supports only older algorithms such as DSA host keys, SHA-1 key exchange/MAC, or 1024-bit DH group negotiation; Windows also supports Pageant authentication. Enabling it lowers cryptographic strength, so do not keep it on for servers that can be upgraded.
 
@@ -16,7 +16,7 @@ The terminal AI sidebar works with both SSH and local sessions and uses the acti
 
 ## Manage known hosts
 
-The Known Hosts page lists every SSH host trusted by Navop with its host/port, route (direct, proxy, jump), key algorithm, and SHA-256 fingerprint, sorted by most recent use. The toolbar provides:
+The Known Hosts page lists every SSH host trusted by Optinel with its host/port, route (direct, proxy, jump), key algorithm, and SHA-256 fingerprint, sorted by most recent use. The toolbar provides:
 
 - **Scan System**: imports plain-text entries from the system OpenSSH `known_hosts` file (hashed names, wildcards, CAs, and revoked entries are skipped); already-trusted hosts are never overwritten.
 - **Copy host identity**: copies the full identity (host:port + route) to the clipboard for diagnostics or shared confirmation.
@@ -26,7 +26,7 @@ After removing a trust record, reconnect and confirm to restore trust if the ser
 
 ## Agent Hub: code, resources, and Git
 
-Agent Hub brings the terminal Agent, project file tree, Git branches, change list, and side-by-side diff into one workspace, keeping coding, resource navigation, and version control in context beside Navop's local terminals, SSH sessions, and connections.
+Agent Hub brings the terminal Agent, project file tree, Git branches, change list, and side-by-side diff into one workspace, keeping coding, resource navigation, and version control in context beside Optinel's local terminals, SSH sessions, and connections.
 
 ![Agent Hub workspace](/images/agent_hub.png)
 
@@ -47,7 +47,7 @@ An SSH connection can enable X11 forwarding so remote X11 applications render th
    - After installing XQuartz on macOS, run `xhost +local:` to grant local access.
 3. **X11 is checked in session details** — enable the "X11 forwarding" option in the SSH connection settings; it applies to newly opened terminal sessions.
 
-Navop auto-detects the local X server: it probes `127.0.0.1:6000` on Windows, and on macOS it resolves DISPLAY, launchctl, and Xauthority in turn. If XQuartz is not detected on macOS, checking the box or testing the connection prompts you to install and start XQuartz; when no usable X11 environment is available, Navop disables forwarding without blocking the regular SSH terminal.
+Optinel auto-detects the local X server: it probes `127.0.0.1:6000` on Windows, and on macOS it resolves DISPLAY, launchctl, and Xauthority in turn. If XQuartz is not detected on macOS, checking the box or testing the connection prompts you to install and start XQuartz; when no usable X11 environment is available, Optinel disables forwarding without blocking the regular SSH terminal.
 
 Recent versions improve detection of older XQuartz environments, sockets, and authentication data on Intel Macs. If forwarding still fails, verify that XQuartz is running, reconnect the SSH session, and then check the remote `sshd` configuration and account permissions.
 
@@ -61,13 +61,13 @@ Terminal search accepts case-sensitive, whole-word, and regular-expression optio
 
 ## tmux integration and panes
 
-Terminal settings include "Enable tmux integration", a global option that applies to local and SSH terminals. When enabled, Navop tracks panes and sessions through a tmux control channel; changing the toggle or the custom socket path rebuilds that channel. Leave the socket path empty to use the tmux default.
+Terminal settings include "Enable tmux integration", a global option that applies to local and SSH terminals. When enabled, Optinel tracks panes and sessions through a tmux control channel; changing the toggle or the custom socket path rebuilds that channel. Leave the socket path empty to use the tmux default.
 
 When the session runs tmux, the terminal sidebar shows a "tmux panes" panel where you can split the window or select a pane. Splits and selections go through the control channel instead of simulated keystrokes. tmux 3.2 or later is required. If tmux is missing or the channel drops, the panel reports it and the ordinary terminal keeps working.
 
 ## Terminal notifications
 
-Programs can emit OSC 9 or OSC 777 notifications — common for CLI approval prompts and task-completion messages from agent CLIs. Navop shows a dot on the tab and, depending on your settings, also a system notification.
+Programs can emit OSC 9 or OSC 777 notifications — common for CLI approval prompts and task-completion messages from agent CLIs. Optinel shows a dot on the tab and, depending on your settings, also a system notification.
 
 In "Settings → Terminal → System notifications" choose when to notify (when the window is unfocused or the tab is not active / only when the window is unfocused / always / off), the display duration, and the sound. "Send test notification" verifies that the platform actually delivers notifications: macOS uses Notification Center and asks for permission the first time, Linux goes through the freedesktop D-Bus service, and duration and sound options appear only where the platform supports them.
 
@@ -99,4 +99,4 @@ Server monitoring and privacy are covered in the remote-access chapter.
 
 ## Telnet connections
 
-Navop also supports Telnet connections with automatic login scripts, manual credential overrides, and a configurable backspace code for older devices. Telnet transmits credentials in cleartext by default, so prefer SSH in production environments.
+Optinel also supports Telnet connections with automatic login scripts, manual credential overrides, and a configurable backspace code for older devices. Telnet transmits credentials in cleartext by default, so prefer SSH in production environments.

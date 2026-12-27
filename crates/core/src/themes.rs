@@ -15,6 +15,11 @@ const ACCENT_HOVER_AMOUNT: f32 = 0.1;
 const ACCENT_ACTIVE_AMOUNT: f32 = 0.1;
 const CUSTOM_SELECTION_ALPHA: f32 = 0.25;
 
+/// Distinct command colors remain stable when the user changes the accent.
+pub(crate) fn caption_colors() -> [Hsla; 3] {
+    [0xff5f57, 0xfebc2e, 0x28c840].map(|color| gpui::rgb(color).into())
+}
+
 macro_rules! define_window_surfaces {
     ($($field:ident),+ $(,)?) => {
         #[derive(Clone, Copy)]
@@ -189,13 +194,35 @@ struct State {
 impl Default for State {
     fn default() -> Self {
         Self {
-            theme: "Navop Light".into(),
+            theme: "Optinel Light".into(),
             scrollbar_show: Some(ScrollbarMode::Hover),
         }
     }
 }
 
+fn load_interface_font(cx: &mut App) {
+    use crate::settings::{DEFAULT_UI_FONT_FAMILY, is_installed_font_family};
+    use std::borrow::Cow;
+
+    let text = cx.text_system();
+    if is_installed_font_family(DEFAULT_UI_FONT_FAMILY, &text.all_font_names()) {
+        return;
+    }
+    let faces: [&[u8]; 6] = [
+        include_bytes!("../assets/open-sans/OpenSans-Regular.ttf"),
+        include_bytes!("../assets/open-sans/OpenSans-Italic.ttf"),
+        include_bytes!("../assets/open-sans/OpenSans-SemiBold.ttf"),
+        include_bytes!("../assets/open-sans/OpenSans-SemiBoldItalic.ttf"),
+        include_bytes!("../assets/open-sans/OpenSans-Bold.ttf"),
+        include_bytes!("../assets/open-sans/OpenSans-BoldItalic.ttf"),
+    ];
+    if let Err(error) = text.add_fonts(faces.into_iter().map(Cow::Borrowed).collect()) {
+        tracing::warn!(%error, "Could not load bundled Open Sans");
+    }
+}
+
 pub fn load_bundled(cx: &mut App) {
+    load_interface_font(cx);
     let registry = ThemeRegistry::global_mut(cx);
     for source in BUNDLED_THEMES {
         if let Err(error) = registry.load_themes_from_str(source) {
@@ -240,7 +267,7 @@ pub fn import_theme_files(paths: &[std::path::PathBuf], cx: &mut App) -> Result<
         let file_stem = path
             .file_stem()
             .and_then(|name| name.to_str())
-            .ok_or_else(|| format!("无效主题文件名: {}", path.display()))?;
+            .ok_or_else(|| format!("Invalid theme file name: {}", path.display()))?;
         std::fs::write(directory.join(format!("{file_stem}.json")), normalized)
             .map_err(|error| error.to_string())?;
         imported += 1;
@@ -258,7 +285,7 @@ fn validate_theme_source(source: &str) -> Result<(), String> {
     let set = serde_json::from_str::<gpui_component::ThemeSet>(source)
         .map_err(|error| error.to_string())?;
     if set.themes.is_empty() {
-        return Err("主题文件中没有 themes 配置".to_string());
+        return Err("Missing themes section in the theme file".to_string());
     }
     Ok(())
 }
@@ -320,7 +347,7 @@ pub fn apply_appearance(settings: &AppSettings, cx: &mut App) {
     // 窗口右上角是新建连接、终端操作等高频控件；通知统一在顶部居中，
     // 避开右侧操作区，也不压住底部状态栏和被操作的内容。
     Theme::global_mut(cx).notification.placement = Anchor::TopCenter;
-    // Navop's dense desktop layouts use the focused border without an
+    // Optinel's dense desktop layouts use the focused border without an
     // additional ring outside the control bounds.
     Theme::global_mut(cx).focus_ring = false;
     apply_custom_accent(settings, cx);
@@ -391,10 +418,10 @@ fn window_surface_base(cx: &mut App) -> WindowSurfaceBase {
 fn resolve_theme_pair(settings: &AppSettings, cx: &App) -> (Rc<ThemeConfig>, Rc<ThemeConfig>) {
     let registry = ThemeRegistry::global(cx);
     let light = find_theme(&settings.light_theme, ThemeMode::Light, registry)
-        .or_else(|| find_theme("Navop Light", ThemeMode::Light, registry))
+        .or_else(|| find_theme("Optinel Light", ThemeMode::Light, registry))
         .unwrap_or_else(|| registry.default_light_theme().clone());
     let dark = find_theme(&settings.dark_theme, ThemeMode::Dark, registry)
-        .or_else(|| find_theme("Navop Dark", ThemeMode::Dark, registry))
+        .or_else(|| find_theme("Optinel Dark", ThemeMode::Dark, registry))
         .unwrap_or_else(|| registry.default_dark_theme().clone());
     (light, dark)
 }
@@ -480,8 +507,8 @@ mod tests {
             .flat_map(|source| serde_json::from_str::<ThemeSet>(source).unwrap().themes)
             .collect::<Vec<_>>();
 
-        assert!(themes.iter().any(|theme| theme.name == "Navop Light"));
-        assert!(themes.iter().any(|theme| theme.name == "Navop Dark"));
+        assert!(themes.iter().any(|theme| theme.name == "Optinel Light"));
+        assert!(themes.iter().any(|theme| theme.name == "Optinel Dark"));
         assert!(themes.iter().any(|theme| theme.name == "Tokyo Night"));
         assert!(themes.iter().any(|theme| theme.name == "Matrix"));
         assert!(themes.iter().any(|theme| theme.mode == ThemeMode::Light));
@@ -489,11 +516,11 @@ mod tests {
     }
 
     #[test]
-    fn navop_theme_is_the_application_default() {
+    fn optinel_theme_is_the_application_default() {
         let settings = crate::settings::AppSettings::default();
 
-        assert_eq!(settings.light_theme, "Navop Light");
-        assert_eq!(settings.dark_theme, "Navop Dark");
+        assert_eq!(settings.light_theme, "Optinel Light");
+        assert_eq!(settings.dark_theme, "Optinel Dark");
     }
 
     #[test]
@@ -530,7 +557,43 @@ mod tests {
     }
 
     #[gpui::test]
-    fn navop_appearance_uses_a_single_focused_border(cx: &mut gpui::TestAppContext) {
+    fn default_navigation_and_text_have_readable_contrast(cx: &mut gpui::TestAppContext) {
+        cx.update(|cx| {
+            gpui_component::init(cx);
+            super::load_bundled(cx);
+            for mode in ["light", "dark"] {
+                let settings = crate::settings::AppSettings {
+                    theme_mode: mode.to_owned(),
+                    ..Default::default()
+                };
+                super::apply_appearance(&settings, cx);
+                let theme = gpui_component::Theme::global(cx);
+                for (label, ink, surface, minimum) in [
+                    ("selection", theme.sidebar_accent, theme.tab_bar, 3.0),
+                    (
+                        "selected icon",
+                        theme.sidebar_accent_foreground,
+                        theme.sidebar_accent,
+                        4.5,
+                    ),
+                    ("subtitle", theme.muted_foreground, theme.muted, 4.5),
+                    ("sidebar label", theme.muted_foreground, theme.sidebar, 4.5),
+                    (
+                        "primary button",
+                        theme.primary_foreground,
+                        theme.primary,
+                        4.5,
+                    ),
+                ] {
+                    let ratio = super::contrast_ratio(ink, surface);
+                    assert!(ratio >= minimum, "{mode} {label} contrast was {ratio:.2}");
+                }
+            }
+        });
+    }
+
+    #[gpui::test]
+    fn optinel_appearance_uses_a_single_focused_border(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
             super::load_bundled(cx);
@@ -689,12 +752,12 @@ mod tests {
         });
     }
 
-    /// 外壳三处（应用菜单/Tab 栏/标题栏）必须同色 —— 这是产品对 Navop 主题的
+    /// 外壳三处（应用菜单/Tab 栏/标题栏）必须同色 —— 这是产品对 Optinel 主题的
     /// 硬性要求，浅色与深色都要成立；同时保持
     /// 「内容 > 画布 > 资源面板 > 外壳」的层次，否则面板会和画布糊成一片
     /// （深色下 active tab 也会消失）。
     #[gpui::test]
-    fn navop_surfaces_share_one_shell_and_keep_three_step_depth(cx: &mut gpui::TestAppContext) {
+    fn optinel_surfaces_share_one_shell_and_keep_three_step_depth(cx: &mut gpui::TestAppContext) {
         cx.update(|cx| {
             gpui_component::init(cx);
             super::load_bundled(cx);
@@ -774,11 +837,11 @@ mod tests {
 
             assert_eq!(
                 gpui_component::Theme::global(cx).light_theme.name,
-                "Navop Light"
+                "Optinel Light"
             );
             assert_eq!(
                 gpui_component::Theme::global(cx).dark_theme.name,
-                "Navop Dark"
+                "Optinel Dark"
             );
             assert!(
                 gpui_component::ThemeRegistry::global(cx)

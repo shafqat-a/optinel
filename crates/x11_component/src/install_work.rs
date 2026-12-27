@@ -87,7 +87,7 @@ fn backup_path(destination: &Path) -> PathBuf {
 }
 
 fn join_error(error: tokio::task::JoinError) -> X11ComponentError {
-    X11ComponentError::Install(format!("安装 blocking 阶段失败：{error}"))
+    X11ComponentError::Install(format!("Blocking installation step failed: {error}"))
 }
 
 fn install_error(error: std::io::Error) -> X11ComponentError {

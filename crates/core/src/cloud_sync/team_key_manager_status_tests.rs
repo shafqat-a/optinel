@@ -130,7 +130,7 @@ fn test_repo(label: &str) -> TeamKeyCacheRepository {
     static DB_COUNTER: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let counter = DB_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let path = std::env::temp_dir().join(format!(
-        "navop-team-key-manager-status-{label}-{}-{}-{counter}.db",
+        "optinel-team-key-manager-status-{label}-{}-{}-{counter}.db",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

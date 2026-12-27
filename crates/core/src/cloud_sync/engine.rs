@@ -157,7 +157,7 @@ impl SyncEngine {
                 let mut service_write = self
                     .crypto_service
                     .write()
-                    .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+                    .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
                 if !service_write.master_key_pinned() && !service_write.master_key_matches(&raw_key)
                 {
                     tracing::info!("[同步引擎] 主密钥已变更，重新注入同步服务");
@@ -169,7 +169,7 @@ impl SyncEngine {
         let service = self
             .crypto_service
             .read()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
         if !service.is_unlocked() {
             return Err(SyncError::NotUnlocked);
@@ -253,13 +253,13 @@ impl SyncEngine {
                     tracing::error!("[同步] {}同步失败: {}", handler.name(), e);
                     result
                         .errors
-                        .push(format!("{}同步失败: {}", handler.name(), e));
+                        .push(format!("{} sync failed: {}", handler.name(), e));
                 }
             }
         }
 
         tracing::info!(
-            "========== 同步完成: 上传 {} 个, 下载 {} 个, 错误 {} 个 ==========",
+            "========== Sync complete: uploaded {}, downloaded {}, errors {} ==========",
             result.uploaded,
             result.downloaded,
             result.errors.len()
@@ -272,7 +272,7 @@ impl SyncEngine {
         let mut service = self
             .crypto_service
             .write()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
         Ok(service.take_operation_queue(key))
     }
@@ -285,7 +285,7 @@ impl SyncEngine {
         let mut service = self
             .crypto_service
             .write()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
         service.store_operation_queue(key, queue);
         Ok(())
@@ -311,7 +311,7 @@ impl SyncEngine {
         let user_id = self
             .crypto_service
             .read()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?
             .user_id()
             .map(str::to_string)
             .ok_or(SyncError::NotLoggedIn)?;
@@ -342,7 +342,7 @@ impl SyncEngine {
         self.restore_cached_team_keys(&teams, &scope);
         self.cached_teams
             .write()
-            .map_err(|_| SyncError::StorageError("团队缓存锁获取失败".to_string()))?
+            .map_err(|_| SyncError::StorageError("Could not lock the team cache".to_string()))?
             .clone_from(&teams);
         Ok(cached_count)
     }
@@ -552,7 +552,7 @@ impl SyncEngine {
         }
         self.crypto_service
             .write()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?
             .remove_team_key(team_id);
         Ok(())
     }
@@ -612,7 +612,7 @@ impl SyncEngine {
             .iter()
             .find(|team| team.id == team_id)
             .cloned()
-            .ok_or_else(|| SyncError::StorageError("团队不存在或无权限".to_string()))?;
+            .ok_or_else(|| SyncError::StorageError("Team not found or access denied".to_string()))?;
         let records = self
             .cloud_client
             .list_sync_data(None, Some(team_id), None)
@@ -668,7 +668,7 @@ impl SyncEngine {
         let cache = repo
             .get(&scope, team_id)
             .map_err(|e| SyncError::StorageError(e.to_string()))?
-            .ok_or_else(|| SyncError::StorageError("团队缓存不存在".to_string()))?;
+            .ok_or_else(|| SyncError::StorageError("Team cache not found".to_string()))?;
         let manager = TeamKeyManager::new((*repo).clone(), self.crypto_service.clone(), scope);
         if cache.key_verification.is_some() {
             return manager
@@ -728,7 +728,7 @@ impl SyncEngine {
         let mut cache = self
             .cached_teams
             .write()
-            .map_err(|_| SyncError::StorageError("团队缓存锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the team cache".to_string()))?;
         if let Some(existing) = cache.iter_mut().find(|cached| cached.id == team.id) {
             *existing = team;
         } else {
@@ -752,7 +752,7 @@ impl SyncEngine {
             .create_team_with_owner(name, description)
             .await
             .map_err(team_admin_sync_error)?;
-        self.refresh_team_cache_best_effort("创建团队").await;
+        self.refresh_team_cache_best_effort("Create team").await;
         Ok(team_id)
     }
 
@@ -784,7 +784,7 @@ impl SyncEngine {
             .add_team_member_by_email(team_id, email, role)
             .await
             .map_err(team_admin_sync_error)?;
-        self.refresh_team_cache_best_effort("添加团队成员").await;
+        self.refresh_team_cache_best_effort("Add team member").await;
         Ok(())
     }
 
@@ -810,7 +810,7 @@ impl SyncEngine {
             .set_team_member_role(team_id, member_id, role)
             .await
             .map_err(team_admin_sync_error)?;
-        self.refresh_team_cache_best_effort("修改成员角色").await;
+        self.refresh_team_cache_best_effort("Change member role").await;
         Ok(())
     }
 
@@ -824,7 +824,7 @@ impl SyncEngine {
             .remove_team_member(team_id, member_id)
             .await
             .map_err(team_admin_sync_error)?;
-        self.refresh_team_cache_best_effort("移除团队成员").await;
+        self.refresh_team_cache_best_effort("Remove team member").await;
         Ok(())
     }
 
@@ -836,7 +836,7 @@ impl SyncEngine {
             .leave_team(team_id)
             .await
             .map_err(team_admin_sync_error)?;
-        self.refresh_team_cache_best_effort("退出团队").await;
+        self.refresh_team_cache_best_effort("Leave team").await;
         Ok(())
     }
 
@@ -844,7 +844,7 @@ impl SyncEngine {
     async fn refresh_team_cache_best_effort(&self, action: &str) {
         if let Err(error) = self.refresh_team_key_cache().await {
             tracing::warn!(
-                "[团队管理] {}后刷新团队缓存失败（不影响主操作）: {}",
+                "[Teams] Could not refresh the team cache after {}. The action succeeded: {}",
                 action,
                 error
             );
@@ -875,7 +875,7 @@ impl SyncEngine {
             let resolved_action = self.create_resolved_action(conflict, strategy);
 
             if let Err(e) = self.apply_single_conflict(&resolved_action).await {
-                result.errors.push(format!("应用冲突解决失败: {}", e));
+                result.errors.push(format!("Could not apply conflict resolution: {}", e));
             }
         }
 
@@ -907,7 +907,7 @@ impl SyncEngine {
                 copy.cloud_id = None;
                 copy.last_synced_at = None;
                 let timestamp = Self::current_timestamp();
-                copy.name = format!("{} (冲突副本 {})", copy.name, timestamp);
+                copy.name = format!("{} (conflict copy {})", copy.name, timestamp);
 
                 ResolvedConflictAction {
                     conflict: conflict.clone(),
@@ -937,7 +937,7 @@ impl SyncEngine {
                 let service = self
                     .crypto_service
                     .read()
-                    .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+                    .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
                 let (mut updated, workspace_cloud_id) = service
                     .decrypt_sync_data_connection_with_workspace_cloud_id(
@@ -989,7 +989,7 @@ impl SyncEngine {
                 let service = self
                     .crypto_service
                     .read()
-                    .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+                    .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
                 let (mut updated, workspace_cloud_id) = service
                     .decrypt_sync_data_connection_with_workspace_cloud_id(

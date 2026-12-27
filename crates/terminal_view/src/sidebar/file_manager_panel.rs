@@ -2353,7 +2353,7 @@ impl FileManagerPanel {
     ///
     /// 返回 `(是否接受这条上报, 提示态是否变化)`。跨主机时必须返回
     /// `false`：内层 shell 的路径属于另一台机器，套到当前远程会话上只会
-    /// 读到无关目录（旧版本 navop 会把集成写进远端 rc，这些机器仍会发
+    /// 读到无关目录（旧版本 optinel 会把集成写进远端 rc，这些机器仍会发
     /// OSC 7，因此这条守卫是必需的）。
     fn observe_reported_host(&mut self, reported: &ReportedWorkingDir) -> (bool, bool) {
         let previous_foreign = self.reported_host_tracker.foreign_host.clone();
@@ -7138,6 +7138,7 @@ mod tests {
         let mut connection = one_core::storage::models::StoredConnection::new_ssh(
             "Terminal file manager test".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -7182,6 +7183,7 @@ mod tests {
         let mut connection = one_core::storage::models::StoredConnection::new_ssh(
             "Terminal file manager ftp test".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: Some(one_core::storage::models::RemoteFileParams {
@@ -7240,6 +7242,7 @@ mod tests {
         let mut connection = one_core::storage::models::StoredConnection::new_ssh(
             "主机 B".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,
@@ -9331,16 +9334,16 @@ mod default_open_wiring_tests {
 
     #[test]
     fn path_breadcrumb_collapses_long_paths_into_root_ellipsis_and_tail() {
-        let segments = super::path_breadcrumb_segments("/home/navop/projects/navop/crates");
+        let segments = super::path_breadcrumb_segments("/home/optinel/projects/optinel/crates");
         let labels: Vec<&str> = segments
             .iter()
             .map(|segment| segment.label.as_str())
             .collect();
-        assert_eq!(vec!["/", "...", "navop", "crates"], labels);
+        assert_eq!(vec!["/", "...", "optinel", "crates"], labels);
         assert_eq!(Some("/"), segments[0].target.as_deref());
         assert_eq!(None, segments[1].target, "省略号不可点击");
         assert_eq!(
-            Some("/home/navop/projects/navop/crates"),
+            Some("/home/optinel/projects/optinel/crates"),
             segments[3].target.as_deref()
         );
         assert!(segments[3].is_current, "最后一段是当前目录");

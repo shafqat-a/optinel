@@ -5,6 +5,7 @@ publish.workspace = true
 edition.workspace = true
 
 [dependencies]
+optinel_vpn.workspace = true
 serde.workspace = true
 ssh.workspace = true
 thiserror.workspace = true

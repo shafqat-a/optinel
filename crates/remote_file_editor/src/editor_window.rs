@@ -435,7 +435,7 @@ fn is_markdown_remote_path(remote_path: &str) -> bool {
 }
 
 fn write_markdown_temp_file(tab_id: u64, remote_path: &str, text: &str) -> anyhow::Result<PathBuf> {
-    let dir = std::env::temp_dir().join("navop-remote-markdown");
+    let dir = std::env::temp_dir().join("optinel-remote-markdown");
     std::fs::create_dir_all(&dir)?;
     let safe_name = display_name_from_path(remote_path)
         .chars()

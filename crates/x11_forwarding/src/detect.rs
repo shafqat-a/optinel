@@ -387,7 +387,7 @@ mod tests {
     #[test]
     fn discovers_xquartz_server_authority_files() {
         let home = std::env::temp_dir().join(format!(
-            "navop-x11-authority-test-{}-{:?}",
+            "optinel-x11-authority-test-{}-{:?}",
             std::process::id(),
             std::thread::current().id()
         ));

@@ -13,17 +13,18 @@ permissions:
   contents: read
 
 env:
-  CNB_REPOSITORY: "navop-dev/navop"
+  CNB_REPOSITORY: ${{ vars.OPTINEL_UPDATE_CNB_REPO }}
   # CNB 只当国内镜像，旧版本没有保留价值：每次同步新版本后清掉更旧的 Release。
   CNB_RELEASE_RETENTION: "5"
 
 concurrency:
-  group: navop-cnb-release
+  group: optinel-cnb-release
   cancel-in-progress: false
 
 jobs:
   sync-release-to-cnb:
     name: Sync release to CNB
+    if: vars.OPTINEL_UPDATE_CNB_REPO != ''
     runs-on: ubuntu-latest
     steps:
       - name: Checkout release tag
@@ -43,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           if [[ ! "$TAG_NAME" =~ ^v[0-9]+(\.[0-9]+){2}([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Invalid Navop release tag: ${TAG_NAME}"
+            echo "::error::Invalid Optinel release tag: ${TAG_NAME}"
             exit 1
           fi
           if [ -z "$CNB_TOKEN" ]; then

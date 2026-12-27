@@ -20,7 +20,7 @@ pub fn encode_xauth(
         cookie.bytes().as_slice(),
     ] {
         let length = u16::try_from(field.len())
-            .map_err(|_| X11ComponentError::Config("Xauthority 字段过长".into()))?;
+            .map_err(|_| X11ComponentError::Config("Xauthority field is too long".into()))?;
         push_u16(&mut output, length);
         output.extend_from_slice(field);
     }
@@ -57,7 +57,7 @@ fn authority_address(
         ServerEndpoint::Inet { host, port } => {
             if host != "127.0.0.1" || *port < 6000 {
                 return Err(X11ComponentError::Config(
-                    "Xauthority 仅接受回环 TCP".into(),
+                    "Xauthority only accepts loopback TCP addresses".into(),
                 ));
             }
             Ok((0, vec![127, 0, 0, 1], (*port - 6000).to_string()))
@@ -68,7 +68,7 @@ fn authority_address(
                 .and_then(|name| name.to_str())
                 .and_then(|name| name.strip_prefix('X'))
                 .filter(|number| number.chars().all(|ch| ch.is_ascii_digit()))
-                .ok_or_else(|| X11ComponentError::Config("Unix socket 缺少显示号".into()))?;
+                .ok_or_else(|| X11ComponentError::Config("Missing display number in Unix socket path".into()))?;
             Ok((256, local_hostname()?, display.into()))
         }
     }
@@ -87,7 +87,7 @@ fn local_hostname() -> Result<Vec<u8>, X11ComponentError> {
         .position(|byte| *byte == 0)
         .unwrap_or(buffer.len());
     if length == 0 {
-        return Err(X11ComponentError::Config("本机 hostname 为空".into()));
+        return Err(X11ComponentError::Config("Local hostname is empty".into()));
     }
     Ok(buffer[..length].iter().map(|byte| *byte as u8).collect())
 }

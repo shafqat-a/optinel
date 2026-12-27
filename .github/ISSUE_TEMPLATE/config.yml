@@ -1,8 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: 下载最新版本 / Download the latest release
-    url: https://github.com/feigeCode/navop/releases/latest
-    about: 提交问题前请先升级到最新版本并确认问题仍然存在。Please update to the latest release before reporting an issue.
+  - name: Optinel 源码 / Optinel source code
+    url: https://github.com/shafqat-a/optinel
+    about: Optinel was forked from NavOps. Optinel 是从 NavOps 派生的项目。
+  - name: 上游项目 / NavOps
+    url: https://github.com/feigeCode/navop
+    about: 查看原版代码和发布记录。See the original source and release history.
   - name: QQ 用户群 / QQ user group
     url: https://qm.qq.com/cgi-bin/qm/qr?group_code=860670605
     about: 适合快速交流、使用咨询和复现确认。For quick questions, usage help, and reproduction checks.

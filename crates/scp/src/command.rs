@@ -15,14 +15,14 @@ use std::time::{Duration, UNIX_EPOCH};
 /// 远端 `ls` 家族差异很大：GNU coreutils / busybox 支持 `--time-style`，
 /// BSD/macOS 用 `-D`，两者都不支持时退回 `--full-time` 的 ISO 时间。
 /// 命令先打印标记行，再由调用方按标记选择解析方式。
-pub(crate) const LS_MARKER_EPOCH: &str = "@@navop-ls=epoch";
-pub(crate) const LS_MARKER_ISO: &str = "@@navop-ls=iso";
-pub(crate) const LS_MARKER_UNSUPPORTED: &str = "@@navop-ls=unsupported";
+pub(crate) const LS_MARKER_EPOCH: &str = "@@optinel-ls=epoch";
+pub(crate) const LS_MARKER_ISO: &str = "@@optinel-ls=iso";
+pub(crate) const LS_MARKER_UNSUPPORTED: &str = "@@optinel-ls=unsupported";
 
 /// 远端 `scp` 能力探测结果的标记行。
-pub(crate) const SCP_MARKER_MODERN: &str = "@@navop-scp=modern";
-pub(crate) const SCP_MARKER_LEGACY: &str = "@@navop-scp=legacy";
-pub(crate) const SCP_MARKER_MISSING: &str = "@@navop-scp=missing";
+pub(crate) const SCP_MARKER_MODERN: &str = "@@optinel-scp=modern";
+pub(crate) const SCP_MARKER_LEGACY: &str = "@@optinel-scp=legacy";
+pub(crate) const SCP_MARKER_MISSING: &str = "@@optinel-scp=missing";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LsFormat {
@@ -397,7 +397,7 @@ pub(crate) fn realpath_command(path: &str) -> String {
     format!(
         "target={quoted}\n\
          if [ ! -e \"$target\" ] && [ ! -L \"$target\" ]; then\n\
-         \x20 printf '%s\\n' '@@navop-missing'\n\
+         \x20 printf '%s\\n' '@@optinel-missing'\n\
          \x20 exit 1\n\
          fi\n\
          if [ -d \"$target\" ]; then\n\
@@ -459,7 +459,7 @@ pub(crate) fn parse_realpath(stdout: &str) -> Option<String> {
     if line.contains('\0') {
         return None;
     }
-    if line.starts_with("@@navop-missing") {
+    if line.starts_with("@@optinel-missing") {
         return None;
     }
     if line.starts_with('/') {
@@ -649,7 +649,7 @@ mod tests {
     #[test]
     fn realpath_output_is_cleaned() {
         assert_eq!(parse_realpath("/srv/real\n"), Some("/srv/real".to_string()));
-        assert_eq!(parse_realpath("@@navop-missing\n"), None);
+        assert_eq!(parse_realpath("@@optinel-missing\n"), None);
         assert_eq!(parse_realpath("relative/path\n"), None);
     }
 }

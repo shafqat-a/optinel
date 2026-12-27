@@ -454,7 +454,7 @@ mod tests {
         let items = vec![
             item("New session", None),
             item("budget review", Some("codex")),
-            item("release notes", Some("navop-wt-ai-workbench")),
+            item("release notes", Some("optinel-wt-ai-workbench")),
         ];
 
         assert_eq!(
@@ -557,8 +557,8 @@ mod tests {
     #[test]
     fn workspace_label_keeps_only_the_last_segment() {
         assert_eq!(
-            Some("navop-wt-ai-workbench".to_string()),
-            workspace_label("/Users/hufei/RustroverProjects/navop-wt-ai-workbench")
+            Some("optinel-wt-ai-workbench".to_string()),
+            workspace_label("/Users/hufei/RustroverProjects/optinel-wt-ai-workbench")
         );
         // 尾随分隔符不该变成空名字。
         assert_eq!(Some("repo".to_string()), workspace_label("/home/me/repo/"));

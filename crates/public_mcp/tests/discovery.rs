@@ -18,7 +18,7 @@ fn discovery_round_trips_and_remove_is_idempotent() {
     write_discovery(&path, &document).unwrap();
 
     let loaded = read_discovery(&path).unwrap();
-    assert_eq!("navop", loaded.app);
+    assert_eq!("optinel", loaded.app);
     assert_eq!(document.version, loaded.version);
     assert_eq!(document.app, loaded.app);
     assert_eq!(document.pid, loaded.pid);
@@ -33,7 +33,7 @@ fn discovery_round_trips_and_remove_is_idempotent() {
 }
 
 #[test]
-fn discovery_validation_accepts_navop_and_legacy_onetcli_apps() {
+fn discovery_validation_accepts_optinel_and_legacy_onetcli_apps() {
     let mut document = DiscoveryDocument::new(
         1,
         SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 49152),
@@ -63,10 +63,10 @@ fn legacy_compatible_discovery_preserves_endpoint_and_token() {
 }
 
 #[test]
-fn discovery_paths_prefer_new_navop_brand_and_retain_legacy_path() {
+fn discovery_paths_prefer_new_optinel_brand_and_retain_legacy_path() {
     let root = std::path::Path::new("/tmp/config");
     assert_eq!(
-        root.join("navop/public-mcp.json"),
+        root.join("optinel/public-mcp.json"),
         public_mcp_discovery_path_from(root)
     );
     assert_eq!(
@@ -79,9 +79,9 @@ fn discovery_paths_prefer_new_navop_brand_and_retain_legacy_path() {
 fn discovery_paths_follow_the_run_mode_data_dir() {
     use public_mcp::discovery::public_mcp_discovery_paths_in;
 
-    // 正式安装态：数据目录是 `~/Library/Application Support/navop`，
+    // 正式安装态：数据目录是 `~/Library/Application Support/optinel`，
     // 推导结果必须与历史位置逐字一致，避免升级后客户端找不到文件。
-    let installed = std::path::Path::new("/Users/example/Library/Application Support/navop");
+    let installed = std::path::Path::new("/Users/example/Library/Application Support/optinel");
     let (canonical, legacy) = public_mcp_discovery_paths_in(installed);
     assert_eq!(
         installed.join("public-mcp.json"),
@@ -95,11 +95,11 @@ fn discovery_paths_follow_the_run_mode_data_dir() {
     );
 
     // 开发/便携态：数据根不同，两个文件都必须落在自己的根下。
-    let dev = std::path::Path::new("/Users/example/.navop-dev/state");
+    let dev = std::path::Path::new("/Users/example/.optinel-dev/state");
     let (dev_canonical, dev_legacy) = public_mcp_discovery_paths_in(dev);
     assert_eq!(dev.join("public-mcp.json"), dev_canonical);
     assert_eq!(
-        std::path::Path::new("/Users/example/.navop-dev/onetcli/public-mcp.json"),
+        std::path::Path::new("/Users/example/.optinel-dev/onetcli/public-mcp.json"),
         dev_legacy
     );
     assert_ne!(

@@ -4,7 +4,7 @@ use super::{atomic_replace, rewrite_macos_icd};
 
 fn fixture(name: &str) -> (PathBuf, PathBuf) {
     let root = std::env::temp_dir().join(format!(
-        "navop-x11-icd-{name}-{}-{}",
+        "optinel-x11-icd-{name}-{}-{}",
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -90,7 +90,7 @@ fn failed_atomic_write_preserves_the_previous_complete_icd() {
     std::fs::create_dir(&temporary_directory).unwrap();
 
     let error = atomic_replace(&icd, b"{\"partial\":", &temporary_directory).unwrap_err();
-    assert!(error.to_string().contains("安装失败"));
+    assert!(error.to_string().contains("installation failed"));
     assert_eq!(std::fs::read(&icd).unwrap(), original);
     rewrite_macos_icd(&executable).unwrap();
     std::fs::remove_dir_all(root).unwrap();

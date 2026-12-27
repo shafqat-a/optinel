@@ -58,6 +58,6 @@ pub(crate) fn ops(cx: &App) -> Option<Rc<DevOps>> {
 
 /// 取某一个操作；未注入时报一句能看懂的错。
 pub(crate) fn op<T>(cx: &App, pick: impl FnOnce(&DevOps) -> Option<T>) -> Result<T, String> {
-    let ops = ops(cx).ok_or_else(|| "dev 能力尚未注入".to_string())?;
-    pick(&ops).ok_or_else(|| "这个 dev 操作没有接上".to_string())
+    let ops = ops(cx).ok_or_else(|| "The dev capability is not available yet".to_string())?;
+    pick(&ops).ok_or_else(|| "This development action is not connected".to_string())
 }

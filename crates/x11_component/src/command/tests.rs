@@ -90,8 +90,8 @@ fn manual_upstream_tcp_all_interfaces_is_rejected() {
         PathBuf::from("auth"),
     );
     let error = spec.validate_secure_endpoint().unwrap_err().to_string();
-    assert!(error.contains("手动"));
-    assert!(error.contains("不支持 TCP"));
+    assert!(error.contains("manually configured"));
+    assert!(error.contains("does not support TCP"));
     let mut expected = vec![":10", "-auth", "auth"];
     #[cfg(target_os = "macos")]
     expected.push("--rootless");

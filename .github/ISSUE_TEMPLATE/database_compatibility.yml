@@ -31,4 +31,4 @@ body:
     id: context
     attributes:
       label: 补充信息 / Additional context
-      description: 可选：数据库版本、Navop 版本、官方文档、截图或错误信息。Optional versions, official documentation, screenshots, or errors.
+      description: 可选：数据库版本、Optinel 版本、官方文档、截图或错误信息。Optional versions, official documentation, screenshots, or errors.

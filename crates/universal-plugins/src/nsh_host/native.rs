@@ -5,7 +5,7 @@
 //! GPUI 视图。
 //!
 //! 注入方向刻意做成**注册表在宿主、实现在宿主上层**：本 crate 不认识
-//! `terminal_view`（扩展宿主不该依赖应用层 UI），由 `navop_app` 在启动时
+//! `terminal_view`（扩展宿主不该依赖应用层 UI），由 `optinel_app` 在启动时
 //! 调 [`register_native_component`] 注册真正的实现。这样：
 //!
 //! - 每视图一份注册表（`AppOptions.components`），不是进程级全局；

@@ -3,10 +3,10 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-SOURCE_PNG="${1:-${PROJECT_DIR}/resources/navop-icon.png}"
-OUTPUT_ICNS="${2:-${PROJECT_DIR}/resources/macos/Navop.icns}"
+SOURCE_PNG="${1:-${PROJECT_DIR}/resources/optinel-icon.png}"
+OUTPUT_ICNS="${2:-${PROJECT_DIR}/resources/macos/Optinel.icns}"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/onetcli-icon.XXXXXX")"
-ICONSET_DIR="${WORK_DIR}/Navop.iconset"
+ICONSET_DIR="${WORK_DIR}/Optinel.iconset"
 SWIFT_SCRIPT="${WORK_DIR}/generate-iconset.swift"
 TARGET_MASTER_SIZE=1024
 # Keep the rounded-square artwork visually aligned with standard macOS app

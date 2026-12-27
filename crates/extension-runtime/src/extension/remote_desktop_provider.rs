@@ -25,7 +25,7 @@ impl ExtensionProvider for RemoteDesktopProviderExtensionProvider {
 
     fn install_from_dir(&self, dir: &Path) -> Result<ExtensionSummary> {
         let manifest = RemoteDesktopProviderRegistry::load_provider_from_dir(dir)?
-            .ok_or_else(|| anyhow!("未在 {} 找到 remote_desktop_provider.json", dir.display()))?;
+            .ok_or_else(|| anyhow!("No remote_desktop_provider.json found in {}", dir.display()))?;
         Ok(to_summary(&manifest))
     }
 
@@ -34,7 +34,7 @@ impl ExtensionProvider for RemoteDesktopProviderExtensionProvider {
             .file_name()
             .and_then(|name| name.to_str())
             .map(String::from)
-            .ok_or_else(|| anyhow!("无效的远程桌面插件目录名: {}", dir.display()))?;
+            .ok_or_else(|| anyhow!("Invalid remote desktop plugin directory name: {}", dir.display()))?;
         std::fs::remove_dir_all(dir)?;
         Ok(name)
     }

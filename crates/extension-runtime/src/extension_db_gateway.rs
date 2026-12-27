@@ -115,7 +115,7 @@ impl ExtensionDbGateway {
             .or_else(|| self.configured_database(connection_id))
             .ok_or_else(|| {
                 DbError::invalid_resource(format!(
-                    "连接 {connection_id} 没有默认库，请显式传 database"
+                    "Connection {connection_id} has no default database. Specify database explicitly."
                 ))
             })
     }

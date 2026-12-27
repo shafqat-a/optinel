@@ -289,6 +289,7 @@ pub struct SshFormWindow {
     key_path_input: Entity<InputState>,
     private_key_content_input: Entity<TextareaState>,
     passphrase_input: Entity<InputState>,
+    network_route: Entity<connection_form::vpn::RouteField>,
     credential_picker: Entity<CredentialReferencePicker>,
 
     auth_method: AuthMethodSelection,
@@ -922,6 +923,7 @@ impl KeyPathTarget {
 
 impl SshFormWindow {
     pub fn new(config: SshFormWindowConfig, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let network_route = connection_form::vpn::RouteField::new(config.connection_to_load(), window, cx);
         let is_editing = config.is_editing();
         let on_saved = config.on_saved.clone();
         let editing_id = config.editing_connection.as_ref().and_then(|c| c.id);
@@ -1552,6 +1554,7 @@ impl SshFormWindow {
             key_path_input,
             private_key_content_input,
             passphrase_input,
+            network_route,
             credential_picker,
             auth_method_select,
             auth_method,
@@ -2071,6 +2074,7 @@ impl SshFormWindow {
         };
 
         Some(SshParams {
+            network_route: self.network_route.read(cx).value(cx),
             otp: self.otp_secret.clone(),
             remote_file,
             sftp_account,
@@ -2157,7 +2161,10 @@ impl SshFormWindow {
         // 构建跳板机配置（统一映射入口，与终端/端口转发/SFTP 工具一致）
         let jump_server = params.jump_server.as_ref().map(jump_connect_config);
         // 构建代理配置
-        let proxy = params.proxy.as_ref().map(proxy_connect_config);
+        let proxy = ssh::ProxyConnectConfig::routed(
+            params.network_route,
+            params.proxy.as_ref().map(proxy_connect_config),
+        );
 
         SshConnectConfig {
             host: params.host.clone(),
@@ -2250,6 +2257,30 @@ impl SshFormWindow {
             cx.notify();
             return;
         };
+        if !params.network_route.is_system() {
+            let connection = StoredConnection::new_ssh(
+                format!("Test SSH · {}", params.host), params.clone(), None,
+            );
+            let form = cx.weak_entity();
+            connection_form::vpn::launch(
+                &connection,
+                std::rc::Rc::new(move |routed, window, cx| {
+                    let Ok(route) = routed.network_route() else { return };
+                    let mut request = params.clone();
+                    request.network_route = route;
+                    let _ = form.update(cx, |form, cx| {
+                        form.test_approved_route(request, window, cx);
+                    });
+                }),
+                window,
+                cx,
+            );
+            return;
+        }
+        self.test_approved_route(params, window, cx);
+    }
+
+    fn test_approved_route(&mut self, params: SshParams, window: &mut Window, cx: &mut Context<Self>) {
         let params = match resolve_ssh_for_runtime(params, cx) {
             Ok(params) => params,
             Err(error) => {
@@ -2265,7 +2296,9 @@ impl SshFormWindow {
         self.test_result = None;
         cx.notify();
 
-        let signature = build_connection_test_signature(&params);
+        let mut saved = params.clone();
+        saved.network_route = params.network_route.saved();
+        let signature = build_connection_test_signature(&saved);
         self.start_connection_test(params, signature, HostKeyVerifier::default(), window, cx);
     }
 
@@ -2410,7 +2443,7 @@ impl SshFormWindow {
         cx: &mut Context<Self>,
     ) {
         let form = cx.entity().downgrade();
-        let identity = request.identity.to_string();
+        let identity = crate::host_key_dialog::host_key_server_label(&request.identity);
         let presentation = host_key_dialog_presentation(&request.reason);
 
         window.open_dialog(cx, move |dialog, _window, cx| {
@@ -2629,6 +2662,19 @@ impl SshFormWindow {
             cx.notify();
             return;
         };
+
+        let form = cx.weak_entity();
+        if connection_form::vpn::RouteField::confirm_change(
+            &self.network_route,
+            self.editing_id,
+            std::rc::Rc::new(move |window, cx| {
+                let _ = form.update(cx, |form, cx| form.save(window, cx));
+            }),
+            window,
+            cx,
+        ) {
+            return;
+        }
 
         let name = self.name_input.read(cx).text().to_string();
         let name = if name.is_empty() && self.save_username {
@@ -3381,6 +3427,7 @@ impl SshFormWindow {
             .gap_2()
             .child(self.render_form_row(&t!("SSH.name"), self.render_form_input(&self.name_input)))
             .child(self.render_form_row(&t!("SSH.icon"), self.render_icon_picker(cx)))
+            .child(self.render_form_row("Network route", self.network_route.clone()))
             .child(
                 self.render_form_row(
                     &t!("SSH.connection_mode"),
@@ -4887,6 +4934,7 @@ mod tests {
 
     fn sample_params() -> SshParams {
         SshParams {
+            network_route: Default::default(),
             otp: None,
             remote_file: None,
             sftp_account: None,
@@ -5372,7 +5420,7 @@ mod tests {
             assert!(form.otp_secret.is_none(), "非法密钥不能进入保存参数");
 
             form.apply_otp_input(
-                "otpauth://totp/Navop:root?secret=GEZDGNBVGY3TQOJQ&period=60&digits=8",
+                "otpauth://totp/Optinel:root?secret=GEZDGNBVGY3TQOJQ&period=60&digits=8",
                 cx,
             );
             let secret = form

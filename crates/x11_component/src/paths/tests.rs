@@ -67,6 +67,6 @@ fn installing_older_version_preserves_current_and_installed_version() {
 
 #[test]
 fn injected_product_data_dir_is_not_nested() {
-    let root = component_root(std::path::Path::new("/tmp/navop"));
-    assert_eq!(root, std::path::Path::new("/tmp/navop/components/x11"));
+    let root = component_root(std::path::Path::new("/tmp/optinel"));
+    assert_eq!(root, std::path::Path::new("/tmp/optinel/components/x11"));
 }

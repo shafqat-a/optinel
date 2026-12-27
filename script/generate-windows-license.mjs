@@ -43,6 +43,11 @@ const chineseSupplementary = supplementary
 const englishSupplementary = supplementary.slice(englishIndex + 2);
 
 const license = [
+  "Optinel was forked from NavOps.",
+  "Optinel 是从 NavOps 派生的项目。",
+  "Optinel on GitHub  https://github.com/shafqat-a/optinel",
+  "NavOps on GitHub  https://github.com/feigeCode/navop",
+  "",
   "Navop Software License Agreement / Navop 软件许可协议",
   "",
   "Installing or using Navop means that you accept all terms below.",

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Optinel
+Comment=Manage SSH, remote desktops, VPNs and databases. Optinel was forked from NavOps.
+Exec=optinel %U
+Icon=optinel
+Type=Application
+X-Optinel-GitHub=https://github.com/shafqat-a/optinel
+X-Optinel-Upstream=https://github.com/feigeCode/navop
+Categories=Development;Database;
+Terminal=false
+StartupWMClass=optinel
+MimeType=application/vnd.sqlite3;application/x-sqlite3;application/x-duckdb;application/vnd.duckdb;text/markdown;application/x-asciicast;x-scheme-handler/jms;
+Keywords=database;ssh;sftp;rdp;vpn;terminal;redis;mongodb;postgresql;mysql;

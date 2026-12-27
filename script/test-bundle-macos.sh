@@ -4,8 +4,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 TARGET="bundle-test-target"
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/navop-app-bundle-test.XXXXXX")"
-FAKE_BINARY="${TEST_ROOT}/navop"
+TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/optinel-app-bundle-test.XXXXXX")"
+FAKE_BINARY="${TEST_ROOT}/optinel"
 CODESIGN_LOG="${TEST_ROOT}/codesign.log"
 
 cleanup() {
@@ -73,9 +73,9 @@ bundle_product() {
     fi
 }
 
-bundle_product navop "Navop" "navop" "com.onetcli.app" 1
-bundle_product navop-shell "Navop Shell" "navop-shell" "com.navop.shell" 0
-bundle_product navop-data "Navop Data" "navop-data" "com.navop.data" 0
+bundle_product optinel "Optinel" "optinel" "com.optinel.app" 1
+bundle_product optinel-shell "Optinel Shell" "optinel-shell" "com.optinel.shell" 0
+bundle_product optinel-data "Optinel Data" "optinel-data" "com.optinel.data" 0
 
-grep -q -- "--sign - .*Navop.app" "$CODESIGN_LOG"
-grep -q -- "--verify --deep --strict --verbose=2 .*Navop.app" "$CODESIGN_LOG"
+grep -q -- "--sign - .*Optinel.app" "$CODESIGN_LOG"
+grep -q -- "--verify --deep --strict --verbose=2 .*Optinel.app" "$CODESIGN_LOG"

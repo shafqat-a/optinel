@@ -3,7 +3,7 @@
 //! 页面侧入口（要求清单声明 `modules: ["db"]` + 对应 `db:*` 权限）：
 //!
 //! ```ts
-//! const db = nativeModule<{ Db: NavopDb }>("navop").Db;
+//! const db = nativeModule<{ Db: OptinelDb }>("navop").Db;
 //! await db.listConnections();                              // { connections: [...] }
 //! await db.openSession({ connectionId, database? });       // { sessionId }
 //! await db.execute({ sessionId, sql, maxRows? });          // { columns, rows, nextCursor }
@@ -147,7 +147,7 @@ pub(crate) fn batch_json(batch: extension_component::protocol::RowBatch) -> Valu
         "nextCursor": batch.next_cursor,
     })
 }
-/// 宿主注入的“刷新已打开的 DB 树”实现（navop app 在 init 里注入）。
+/// 宿主注入的“刷新已打开的 DB 树”实现（optinel app 在 init 里注入）。
 ///
 /// 树属于 `db_view`，而本 crate 不依赖它：这里只留一个函数指针，真正的
 /// 枚举与刷新由宿主提供（返回实际刷新了几个连接根）。
@@ -173,7 +173,7 @@ pub(crate) fn refresh_db_trees(cx: &mut gpui::App, connection_id: Option<&str>) 
 /// 静态槽（[`set_db_state`]）。
 static DB_STATE: Mutex<Option<GlobalDbState>> = Mutex::new(None);
 
-/// 宿主 init 时注入数据库状态（navop app 的 app_init 调一次）。
+/// 宿主 init 时注入数据库状态（optinel app 的 app_init 调一次）。
 pub fn set_db_state(state: GlobalDbState) {
     *DB_STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(state);
 }

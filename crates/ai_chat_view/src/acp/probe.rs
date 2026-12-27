@@ -18,7 +18,7 @@ use super::{AcpConnectOutcome, AcpConnection};
 #[cfg_attr(test, allow(dead_code))]
 const PROBE_TIMEOUT: Duration = Duration::from_secs(12);
 /// 探测进程的临时工作目录名。
-const PROBE_DIRECTORY: &str = "navop-acp-probe";
+const PROBE_DIRECTORY: &str = "optinel-acp-probe";
 
 /// agent 广告的一个模型候选。
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -215,7 +215,7 @@ mod tests {
         let config = AcpAgentConfig::new(
             "probe-test",
             "Probe Test",
-            "/nonexistent/navop-acp-probe-test",
+            "/nonexistent/optinel-acp-probe-test",
         );
 
         let probe = block_on_without_reactor(probe_agent(&config, runtime.handle().clone()));
@@ -259,7 +259,7 @@ mod tests {
     fn concurrent_probes_keep_runtime_guards_on_their_own_threads() {
         let runtime = tokio::runtime::Runtime::new().expect("tokio runtime");
         let config =
-            AcpAgentConfig::new("probe-mt", "Probe MT", "/nonexistent/navop-acp-probe-test");
+            AcpAgentConfig::new("probe-mt", "Probe MT", "/nonexistent/optinel-acp-probe-test");
 
         let joins: Vec<_> = (0..3)
             .map(|_| {

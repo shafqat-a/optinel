@@ -177,7 +177,7 @@ impl AgentChatView {
         cx: &mut Context<Self>,
     ) -> AcpClientProviders {
         let providers = self.start_acp_client_session(cx);
-        // 本地那段对话归 navop 所有，切走前必须先落进缓存：下面这句 `transcript.clear()`
+        // 本地那段对话归 optinel 所有，切走前必须先落进缓存：下面这句 `transcript.clear()`
         // 是为了腾出屏幕显示 ACP 会话，不该顺手把本地转录销毁。
         // 返回值还说明本地到底有没有内容——有内容才需要提示上下文边界。
         let local_had_content = self.stash_current_transcript();

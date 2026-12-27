@@ -84,6 +84,38 @@ impl RemoteDesktopFormWindow {
                 return;
             }
         };
+        if !params.network_route.is_system() {
+            let connection = StoredConnection::new_remote_desktop(
+                self.connection_name(&params, cx), params, None,
+            );
+            let form = cx.weak_entity();
+            connection_form::vpn::launch(
+                &connection,
+                std::rc::Rc::new(move |routed, window, cx| {
+                    let _ = form.update(cx, |form, cx| {
+                        match routed.to_remote_desktop_params() {
+                            Ok(request) => form.test_approved_route(request, window, cx),
+                            Err(error) => {
+                                form.connection_test.fail_validation(error.to_string());
+                                cx.notify();
+                            }
+                        }
+                    });
+                }),
+                window,
+                cx,
+            );
+            return;
+        }
+        self.test_approved_route(params, window, cx);
+    }
+
+    fn test_approved_route(
+        &mut self,
+        params: one_core::storage::RemoteDesktopParams,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let raw_options =
             remote_desktop::RemoteDesktopConnectionOptions::from_storage_params(params.clone());
         let uses_native_test = should_use_native_connection_test(&raw_options);
@@ -320,6 +352,7 @@ mod tests {
     ) -> remote_desktop::RemoteDesktopConnectionOptions {
         remote_desktop::RemoteDesktopConnectionOptions::from_storage_params(
             one_core::storage::RemoteDesktopParams {
+                network_route: Default::default(),
                 protocol: one_core::storage::RemoteDesktopProtocol::Rdp,
                 host: "127.0.0.1".to_string(),
                 port: 3389,

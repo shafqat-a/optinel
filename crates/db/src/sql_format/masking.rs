@@ -87,7 +87,7 @@ fn push_char(remaining: &str, masked: &mut String, cursor: &mut usize) {
 }
 
 fn unique_marker_prefix(sql: &str) -> String {
-    const BASE: &str = "__navop_sql_parameter_";
+    const BASE: &str = "__optinel_sql_parameter_";
     let mut prefix = BASE.to_owned();
 
     while sql.contains(&prefix) {

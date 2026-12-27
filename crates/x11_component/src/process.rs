@@ -38,9 +38,9 @@ impl PidFile {
         version: &str,
     ) -> Result<Self, X11ComponentError> {
         let identity = process_identity(pid)
-            .ok_or_else(|| X11ComponentError::Process("无法读取 yserver 进程身份".into()))?;
+            .ok_or_else(|| X11ComponentError::Process("Could not read the yserver process identity".into()))?;
         let owner = process_identity(std::process::id())
-            .ok_or_else(|| X11ComponentError::Process("无法读取 Navop 进程身份".into()))?;
+            .ok_or_else(|| X11ComponentError::Process("Could not read the Optinel process identity".into()))?;
         Ok(Self {
             pid,
             started_at: identity.0,
@@ -103,7 +103,7 @@ pub fn cleanup_orphan(path: &Path) -> Result<(), X11ComponentError> {
     Ok(())
 }
 
-/// 活跃记录可能属于另一 Navop 实例；只有确认 stale 后才删除文件，绝不杀它。
+/// 活跃记录可能属于另一 Optinel 实例；只有确认 stale 后才删除文件，绝不杀它。
 fn cleanup_record(path: &Path) -> Result<(), X11ComponentError> {
     if !path.exists() {
         return Ok(());
@@ -116,7 +116,7 @@ fn cleanup_record(path: &Path) -> Result<(), X11ComponentError> {
     let owner = process_identity(record.owner_pid).map(|identity| (identity.0, ()));
     match orphan_state(&record, process_identity(record.pid), owner) {
         OrphanState::Active => Err(X11ComponentError::ActiveOtherInstance(
-            "pidfile 属于另一活跃 Navop 实例；拒绝清理".into(),
+            "The PID file belongs to another active Optinel instance. Cleanup refused.".into(),
         )),
         OrphanState::Orphan => {
             // 身份已匹配的子进程可能恰好退出；无论 kill 结果都移除该实例记录。
@@ -210,7 +210,7 @@ extern "C" fn cleanup_at_exit() {
 pub fn install_exit_handler() -> Result<(), X11ComponentError> {
     // SAFETY：注册只执行一次，回调在进程正常退出时清理自己的 yserver。
     if unsafe { libc::atexit(cleanup_at_exit) } != 0 {
-        return Err(X11ComponentError::Process("注册退出清理失败".into()));
+        return Err(X11ComponentError::Process("Could not register cleanup on exit".into()));
     }
     Ok(())
 }

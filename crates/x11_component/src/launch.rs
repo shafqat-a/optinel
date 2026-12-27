@@ -138,7 +138,7 @@ pub async fn spawn_once(spec: &LaunchSpec) -> Result<LaunchedChild, X11Component
     let mut child = command.spawn().map_err(process_error)?;
     let child_id = child
         .id()
-        .ok_or_else(|| X11ComponentError::Process("yserver 缺少 pid".into()))?;
+        .ok_or_else(|| X11ComponentError::Process("Missing yserver process ID".into()))?;
     let pid = match PidFile::capture(child_id, &spec.executable, &spec.version) {
         Ok(pid) => pid,
         Err(error) => {
@@ -183,7 +183,7 @@ fn tokio_command(spec: &LaunchSpec) -> Result<Command, X11ComponentError> {
         let runtime = spec
             .executable
             .parent()
-            .ok_or_else(|| X11ComponentError::Process("yserver 缺少运行目录".into()))?;
+            .ok_or_else(|| X11ComponentError::Process("Missing yserver runtime directory".into()))?;
         command
             .env("XKB_CONFIG_ROOT", runtime.join("xkb"))
             .env(
@@ -201,7 +201,7 @@ fn tokio_command(spec: &LaunchSpec) -> Result<Command, X11ComponentError> {
         .stdout(Stdio::null())
         .stderr(
             if cfg!(target_os = "macos")
-                && (spec.version != "manual" || std::env::var_os("NAVOP_X11_YSERVER_LOG").is_some())
+                && (spec.version != "manual" || std::env::var_os("OPTINEL_X11_YSERVER_LOG").is_some())
             {
                 Stdio::from(
                     std::fs::File::create(spec.root.join("yserver-macos.log"))

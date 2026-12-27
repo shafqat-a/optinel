@@ -1,9 +1,10 @@
 use crate::ServerCopyItem;
 use crate::server_copy::DirectCopyStrategy;
+use crate::server_copy_auth::validate_identity_file_name;
 use anyhow::{Result, bail};
 use ssh::SshConnectConfig;
 
-pub(crate) const DIRECT_COPY_HOST_KEY_ALIAS: &str = "navop-direct-copy-target";
+pub(crate) const DIRECT_COPY_HOST_KEY_ALIAS: &str = "optinel-direct-copy-target";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct DirectCopyPayloadLengths {
@@ -46,7 +47,7 @@ pub(crate) fn target_ssh_command(
 
 pub(crate) fn source_ssh_options_probe_command(port: u16) -> String {
     format!(
-        "ssh -F /dev/null -G {} navop@navop.invalid >/dev/null 2>&1",
+        "ssh -F /dev/null -G {} optinel@optinel.invalid >/dev/null 2>&1",
         ssh_options("-p", port, AuthPathStyle::Probe)
     )
 }
@@ -62,25 +63,25 @@ pub(crate) fn build_direct_copy_wrapper(
     let mut wrapper = String::from(
         "set -eu\n\
 umask 077\n\
-[ -n \"${HOME:-}\" ] || { echo 'Navop could not determine the source home directory' >&2; exit 72; }\n\
-navop_tmp=$(mktemp -d /tmp/navop-direct-copy.XXXXXX)\n\
-navop_cleanup() {\n\
-  navop_status=$?\n\
+[ -n \"${HOME:-}\" ] || { echo 'Optinel could not determine the source home directory' >&2; exit 72; }\n\
+optinel_tmp=$(mktemp -d /tmp/optinel-direct-copy.XXXXXX)\n\
+optinel_cleanup() {\n\
+  optinel_status=$?\n\
   trap - EXIT HUP INT TERM\n\
-  rm -rf -- \"$navop_tmp\"\n\
-  exit \"$navop_status\"\n\
+  rm -rf -- \"$optinel_tmp\"\n\
+  exit \"$optinel_status\"\n\
 }\n\
-trap navop_cleanup EXIT HUP INT TERM\n",
+trap optinel_cleanup EXIT HUP INT TERM\n",
     );
     wrapper.push_str(&format!(
-        "navop_identity=\"$HOME/.ssh/{identity_file_name}\"\n\
-[ -f \"$navop_identity\" ] && [ ! -L \"$navop_identity\" ] || {{ \
-echo 'Navop dedicated SSH key is unavailable on the source server' >&2; exit 73; }}\n\
-chmod 600 \"$navop_identity\"\n"
+        "optinel_identity=\"$HOME/.ssh/{identity_file_name}\"\n\
+[ -f \"$optinel_identity\" ] && [ ! -L \"$optinel_identity\" ] || {{ \
+echo 'Optinel dedicated SSH key is unavailable on the source server' >&2; exit 73; }}\n\
+chmod 600 \"$optinel_identity\"\n"
     ));
     append_payload_file(
         &mut wrapper,
-        "navop_known_hosts",
+        "optinel_known_hosts",
         "known_hosts",
         lengths.known_hosts,
     );
@@ -89,9 +90,9 @@ chmod 600 \"$navop_identity\"\n"
     wrapper.push_str(command);
     wrapper.push_str(
         " </dev/null\n\
-navop_status=$?\n\
+optinel_status=$?\n\
 set -e\n\
-exit \"$navop_status\"\n",
+exit \"$optinel_status\"\n",
     );
     Ok(wrapper)
 }
@@ -190,17 +191,17 @@ fn ssh_options(port_flag: &str, port: u16, path_style: AuthPathStyle) -> String 
 -o ServerAliveInterval=5 -o ServerAliveCountMax=3";
     let host_key = match path_style {
         AuthPathStyle::ShellArguments => {
-            "-o UserKnownHostsFile=\"$navop_known_hosts\" \
--o HostKeyAlias=navop-direct-copy-target -i \"$navop_identity\""
+            "-o UserKnownHostsFile=\"$optinel_known_hosts\" \
+-o HostKeyAlias=optinel-direct-copy-target -i \"$optinel_identity\""
         }
         AuthPathStyle::RsyncRemoteShell => {
-            "-o UserKnownHostsFile='$navop_known_hosts' \
--o HostKeyAlias=navop-direct-copy-target -i '$navop_identity'"
+            "-o UserKnownHostsFile='$optinel_known_hosts' \
+-o HostKeyAlias=optinel-direct-copy-target -i '$optinel_identity'"
         }
         AuthPathStyle::Probe => {
-            "-o UserKnownHostsFile=/tmp/navop-direct-copy-probe-known-hosts \
--o HostKeyAlias=navop-direct-copy-target \
--i /tmp/navop-direct-copy-probe-identity"
+            "-o UserKnownHostsFile=/tmp/optinel-direct-copy-probe-known-hosts \
+-o HostKeyAlias=optinel-direct-copy-target \
+-i /tmp/optinel-direct-copy-probe-identity"
         }
     };
     let auth = "-o BatchMode=yes -o NumberOfPasswordPrompts=0 -o IdentitiesOnly=yes \
@@ -216,19 +217,8 @@ fn validate_payload_lengths(lengths: DirectCopyPayloadLengths) -> Result<()> {
     Ok(())
 }
 
-fn validate_identity_file_name(file_name: &str) -> Result<()> {
-    if !file_name.starts_with("navop_direct_copy_")
-        || !file_name
-            .chars()
-            .all(|character| character.is_ascii_alphanumeric() || character == '_')
-    {
-        bail!("invalid dedicated SSH key file name");
-    }
-    Ok(())
-}
-
 fn append_payload_file(wrapper: &mut String, variable: &str, name: &str, length: usize) {
-    wrapper.push_str(&format!("{variable}=\"$navop_tmp/{name}\"\n"));
+    wrapper.push_str(&format!("{variable}=\"$optinel_tmp/{name}\"\n"));
     if length == 0 {
         wrapper.push_str(&format!(": > \"${variable}\"\n"));
     } else {
@@ -238,7 +228,7 @@ fn append_payload_file(wrapper: &mut String, variable: &str, name: &str, length:
     }
     wrapper.push_str(&format!(
         "[ \"$(wc -c < \"${variable}\")\" -eq {length} ] || {{ \
-echo 'Navop host-key payload was incomplete' >&2; exit 125; }}\n\
+echo 'Optinel host-key payload was incomplete' >&2; exit 125; }}\n\
 chmod 600 \"${variable}\"\n"
     ));
 }
@@ -285,8 +275,8 @@ fn shell_double_quote_with_internal_variable_expansion(value: &str) -> Result<St
         bail!("value contains control characters");
     }
     let without_allowed_variables = value
-        .replace("$navop_known_hosts", "")
-        .replace("$navop_identity", "");
+        .replace("$optinel_known_hosts", "")
+        .replace("$optinel_identity", "");
     if without_allowed_variables.contains('$') {
         bail!("unexpected shell variable in rsync remote shell");
     }

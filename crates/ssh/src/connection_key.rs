@@ -318,7 +318,7 @@ impl JumpKey {
 
 #[derive(Clone, Eq, Hash, PartialEq)]
 struct ProxyKey {
-    proxy_type: ProxyKind,
+    proxy_type: ProxyType,
     host: String,
     port: u16,
     username: Option<String>,
@@ -328,26 +328,11 @@ struct ProxyKey {
 impl ProxyKey {
     fn new(config: &ProxyConnectConfig, credential: Option<CredentialRevision>) -> Self {
         Self {
-            proxy_type: config.proxy_type.into(),
+            proxy_type: config.proxy_type,
             host: normalize_host(&config.host),
             port: config.port,
             username: config.username.clone(),
             credential,
-        }
-    }
-}
-
-#[derive(Clone, Copy, Eq, Hash, PartialEq)]
-enum ProxyKind {
-    Socks5,
-    Http,
-}
-
-impl From<ProxyType> for ProxyKind {
-    fn from(value: ProxyType) -> Self {
-        match value {
-            ProxyType::Socks5 => Self::Socks5,
-            ProxyType::Http => Self::Http,
         }
     }
 }

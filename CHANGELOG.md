@@ -1,8 +1,10 @@
 # Changelog
 
-Navop user-facing release notes. Generate and review each bilingual version entry before creating the release tag.
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
 
-<!-- NAVOP_RELEASES -->
+The release history through v0.28.2 belongs to the upstream project.
+
+<!-- OPTINEL_RELEASES -->
 
 ## [v0.28.2] - 2026-12-17
 

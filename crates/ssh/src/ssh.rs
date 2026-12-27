@@ -11,7 +11,7 @@ use russh::keys::*;
 use russh::*;
 use rust_i18n::t;
 use tokio::io::{AsyncRead, AsyncWrite, copy_bidirectional};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpListener;
 use tokio::sync::{Mutex, Semaphore, oneshot};
 use x11_forwarding::{
     ForwardRequest, X11ForwardingStatus, X11Proxy, X11ProxyHandle, X11Resolution,
@@ -267,6 +267,9 @@ fn host_key_proxy_type(proxy_type: ProxyType) -> HostKeyProxyType {
     match proxy_type {
         ProxyType::Socks5 => HostKeyProxyType::Socks5,
         ProxyType::Http => HostKeyProxyType::Http,
+        ProxyType::Vpn(route) => HostKeyProxyType::Vpn(route.context().unwrap_or_default()),
+        ProxyType::VpnHttp(route) => HostKeyProxyType::VpnHttp(route.context().unwrap_or_default()),
+        ProxyType::VpnSocks5(route) => HostKeyProxyType::VpnSocks5(route.context().unwrap_or_default()),
     }
 }
 
@@ -329,10 +332,13 @@ impl JumpServerConnectConfig {
 }
 
 /// 代理类型
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ProxyType {
     Socks5,
     Http,
+    Vpn(optinel_vpn::Route),
+    VpnSocks5(optinel_vpn::Route),
+    VpnHttp(optinel_vpn::Route),
 }
 
 /// 代理连接配置
@@ -2349,7 +2355,7 @@ mod tests {
             .join("src/ppk_fixtures/ed25519_v3_aes.ppk");
         let line = public_key_line_for_file(&path, None).expect("读取公钥");
         assert!(line.starts_with("ssh-ed25519 AAAA"), "unexpected: {line}");
-        assert!(line.ends_with("navop-ed25519-aes"), "unexpected: {line}");
+        assert!(line.ends_with("optinel-ed25519-aes"), "unexpected: {line}");
     }
 
     #[test]
@@ -2643,126 +2649,7 @@ fn spawn_proxy_command(command: &str, host: &str, port: u16) -> Result<ProxyComm
     })
 }
 
-pub async fn connect_via_proxy(
-    proxy: &ProxyConnectConfig,
-    target_host: &str,
-    target_port: u16,
-) -> Result<TcpStream> {
-    let proxy_addr = format!("{}:{}", proxy.host, proxy.port);
-
-    match proxy.proxy_type {
-        ProxyType::Socks5 => {
-            use tokio_socks::tcp::Socks5Stream;
-
-            let stream = if let Some(username) = &proxy.username {
-                let password = proxy.password.as_deref().unwrap_or_default();
-                Socks5Stream::connect_with_password(
-                    proxy_addr.as_str(),
-                    (target_host, target_port),
-                    username,
-                    password,
-                )
-                .await
-                .map_err(|e| {
-                    anyhow::anyhow!(t!("Ssh.socks5_proxy_connect_failed", error = e).to_string())
-                })?
-            } else {
-                Socks5Stream::connect(proxy_addr.as_str(), (target_host, target_port))
-                    .await
-                    .map_err(|e| {
-                        anyhow::anyhow!(
-                            t!("Ssh.socks5_proxy_connect_failed", error = e).to_string()
-                        )
-                    })?
-            };
-
-            Ok(stream.into_inner())
-        }
-        ProxyType::Http => {
-            // HTTP CONNECT代理实现
-            let stream = TcpStream::connect(&proxy_addr).await.map_err(|e| {
-                anyhow::anyhow!(t!("Ssh.http_proxy_connect_failed", error = e).to_string())
-            })?;
-
-            // 发送CONNECT请求
-            let connect_request = if let Some(username) = &proxy.username {
-                let password = proxy.password.as_deref().unwrap_or_default();
-                let credentials = format!("{}:{}", username, password);
-                let encoded = base64_encode(&credentials);
-                format!(
-                    "CONNECT {}:{} HTTP/1.1\r\nHost: {}:{}\r\nProxy-Authorization: Basic {}\r\n\r\n",
-                    target_host, target_port, target_host, target_port, encoded
-                )
-            } else {
-                format!(
-                    "CONNECT {}:{} HTTP/1.1\r\nHost: {}:{}\r\n\r\n",
-                    target_host, target_port, target_host, target_port
-                )
-            };
-
-            use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-
-            let (reader, mut writer) = stream.into_split();
-            writer.write_all(connect_request.as_bytes()).await?;
-
-            let mut reader = BufReader::new(reader);
-            let mut response_line = String::new();
-            reader.read_line(&mut response_line).await?;
-
-            if !response_line.contains("200") {
-                anyhow::bail!(t!(
-                    "Ssh.http_proxy_connection_failed",
-                    response = response_line.trim()
-                ));
-            }
-
-            // 读取剩余的响应头
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).await?;
-                if line == "\r\n" || line.is_empty() {
-                    break;
-                }
-            }
-
-            // 重新组合stream
-            Ok(reader.into_inner().reunite(writer)?)
-        }
-    }
-}
-
-/// 简单的Base64编码
-fn base64_encode(input: &str) -> String {
-    const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-
-    let bytes = input.as_bytes();
-    let mut result = Vec::new();
-
-    for chunk in bytes.chunks(3) {
-        let b0 = chunk[0] as u32;
-        let b1 = chunk.get(1).copied().unwrap_or(0) as u32;
-        let b2 = chunk.get(2).copied().unwrap_or(0) as u32;
-
-        let n = (b0 << 16) | (b1 << 8) | b2;
-
-        result.push(ALPHABET[((n >> 18) & 0x3F) as usize]);
-        result.push(ALPHABET[((n >> 12) & 0x3F) as usize]);
-
-        if chunk.len() > 1 {
-            result.push(ALPHABET[((n >> 6) & 0x3F) as usize]);
-        } else {
-            result.push(b'=');
-        }
-
-        if chunk.len() > 2 {
-            result.push(ALPHABET[(n & 0x3F) as usize]);
-        } else {
-            result.push(b'=');
-        }
-    }
-
-    String::from_utf8(result).unwrap()
-}
+pub use crate::proxy::connect_via_proxy;
 
 impl RusshClient {
     pub async fn open_direct_tcpip_channel(
@@ -2947,6 +2834,12 @@ impl SshClient for RusshClient {
     type Channel = RusshChannel;
 
     async fn connect(config: SshConnectConfig) -> Result<Self> {
+        if config.proxy.as_ref().is_some_and(|p| p.proxy_type.vpn().is_some()) {
+            anyhow::ensure!(
+                config.proxy_command.as_ref().is_none_or(|cmd| cmd.trim().is_empty()),
+                "External ProxyCommand cannot enforce a VPN route."
+            );
+        }
         let connect_timeout = config.timeout;
         let target_host_key_identity = config.target_host_key_identity();
         let jump_host_key_identity = config.jump_host_key_identity();
@@ -3476,6 +3369,20 @@ mod port_forward_tests {
         assert_eq!(identity.port(), 2200);
         assert_eq!(identity.route(), &HostKeyRoute::Direct);
         assert!(config.jump_host_key_identity().is_none());
+    }
+
+    #[tokio::test]
+    async fn vpn_needs_authorization_and_separates_host_trust() {
+        let mut config = identity_test_config();
+        let direct = config.target_host_key_identity();
+        let route = optinel_vpn::Route::Require(optinel_vpn::Uuid::new_v4());
+        config.proxy = ProxyConnectConfig::routed(route, None);
+        let first = config.target_host_key_identity();
+        assert_ne!(direct, first);
+        let proxy = config.proxy.as_ref().unwrap();
+        assert!(super::connect_via_proxy(proxy, "127.0.0.1", 22).await.is_err());
+        config.proxy = ProxyConnectConfig::routed(optinel_vpn::Route::Require(optinel_vpn::Uuid::new_v4()), None);
+        assert_ne!(config.target_host_key_identity(), first);
     }
 
     #[test]

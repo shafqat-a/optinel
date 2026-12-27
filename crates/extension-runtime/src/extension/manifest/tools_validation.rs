@@ -15,7 +15,7 @@ pub(crate) fn validate_tools(manifest: &Manifest) -> Result<(), ToolsValidationE
     let Some(app) = manifest.contributes.shell_app.as_ref() else {
         return Err(error(
             "/contributes/tools",
-            "声明工具的扩展必须同时声明 shellApp（工具是 app 的能力，不允许只有工具没有 UI）",
+            "Extensions that declare tools must also declare a shellApp with a user interface",
         ));
     };
     let mut seen_ids = HashSet::new();
@@ -36,35 +36,35 @@ fn validate_tool(
     if !is_valid_tool_id(&tool.id) {
         return Err(error(
             field("id"),
-            "id 只能包含小写字母、数字、点、下划线、连字符，长度 1–64，且不能以 .-_ 开头或结尾",
+            "Use 1–64 lowercase letters, digits, periods, underscores or hyphens. The ID must start and end with a letter or digit.",
         ));
     }
     if !seen_ids.insert(tool.id.clone()) {
-        return Err(error(field("id"), "同一扩展内的工具 id 不能重复"));
+        return Err(error(field("id"), "Tool IDs must be unique within an extension"));
     }
     if tool.title.trim().is_empty() {
-        return Err(error(field("title"), "title 不能为空"));
+        return Err(error(field("title"), "title is required"));
     }
     if tool.title.chars().count() > 40 {
-        return Err(error(field("title"), "title 长度不能超过 40"));
+        return Err(error(field("title"), "title cannot exceed 40 characters"));
     }
     if tool.description.trim().is_empty() {
-        return Err(error(field("description"), "description 不能为空"));
+        return Err(error(field("description"), "description is required"));
     }
     if tool.description.chars().count() > 1024 {
-        return Err(error(field("description"), "description 长度不能超过 1024"));
+        return Err(error(field("description"), "description cannot exceed 1024 characters"));
     }
     if tool.method.trim().is_empty() {
-        return Err(error(field("method"), "method 不能为空"));
+        return Err(error(field("method"), "method is required"));
     }
     if tool.method.chars().count() > 128 {
-        return Err(error(field("method"), "method 长度不能超过 128"));
+        return Err(error(field("method"), "method cannot exceed 128 characters"));
     }
     let Some(backend_runtime) = app.backends.get(&tool.backend) else {
         return Err(error(
             field("backend"),
             format!(
-                "backend `{}` 必须是 shellApp.backends 里声明的别名",
+                "Backend `{}` must be an alias declared in shellApp.backends",
                 tool.backend
             ),
         ));
@@ -76,13 +76,13 @@ fn validate_tool(
     if !(1000..=300_000).contains(&tool.timeout_ms) {
         return Err(error(
             field("timeoutMs"),
-            "timeoutMs 必须在 1000–300000 之间",
+            "timeoutMs must be between 1000 and 300000",
         ));
     }
     if !(4096..=1_048_576).contains(&tool.max_result_bytes) {
         return Err(error(
             field("maxResultBytes"),
-            "maxResultBytes 必须在 4096–1048576 之间",
+            "maxResultBytes must be between 4096 and 1048576",
         ));
     }
     Ok(())
@@ -107,8 +107,7 @@ fn validate_connection_target(
         return Err(error(
             field("connection"),
             format!(
-                "connection=true 的工具 `{}` 要求扩展至少有一条非 terminal 连接，\
-                 且该连接的 runtimeId 能被 backend `{}` 指向",
+                "Tool `{}` with connection=true needs a non-terminal connection whose runtimeId is referenced by backend `{}`.",
                 tool.id, tool.backend
             ),
         ));
@@ -123,7 +122,7 @@ fn validate_input_schema(
     field: &dyn Fn(&str) -> String,
 ) -> Result<(), ToolsValidationError> {
     let Some(obj) = schema.as_object() else {
-        return Err(error(field("inputSchema"), "inputSchema 必须是对象"));
+        return Err(error(field("inputSchema"), "inputSchema must be an object"));
     };
     for key in obj.keys() {
         if !matches!(
@@ -133,7 +132,7 @@ fn validate_input_schema(
             return Err(error(
                 field("inputSchema"),
                 format!(
-                    "inputSchema 顶层不支持 `{key}`；只允许 type/properties/required/title/description"
+                    "Unsupported top-level inputSchema key `{key}`. Allowed keys: type, properties, required, title and description."
                 ),
             ));
         }
@@ -142,16 +141,16 @@ fn validate_input_schema(
         if ty.as_str() != Some("object") {
             return Err(error(
                 field("inputSchema"),
-                "inputSchema.type 必须是 \"object\"",
+                "inputSchema.type must be \"object\"",
             ));
         }
     }
     if let Some(required) = obj.get("required") {
         let Some(items) = required.as_array() else {
-            return Err(error(field("inputSchema"), "required 必须是字符串数组"));
+            return Err(error(field("inputSchema"), "required must be an array of strings"));
         };
         if items.iter().any(|item| !item.is_string()) {
-            return Err(error(field("inputSchema"), "required 必须是字符串数组"));
+            return Err(error(field("inputSchema"), "required must be an array of strings"));
         }
     }
     let Some(properties) = obj.get("properties").and_then(Value::as_object) else {
@@ -194,7 +193,7 @@ fn validate_property(
     if !prop.is_object() {
         return Err(error(
             prop_field(""),
-            format!("属性 `{name}` 必须是对象"),
+            format!("Property `{name}` must be an object"),
         ));
     }
     let obj = prop.as_object().expect("checked above");
@@ -203,7 +202,7 @@ fn validate_property(
             return Err(error(
                 prop_field(key),
                 format!(
-                    "属性 `{name}` 不支持 `{key}`；只允许 {}（嵌套对象/组合关键词在 v1 不支持）",
+                    "Property `{name}` does not support `{key}`. Allowed keys: {}. Version 1 does not support nested objects or composition.",
                     ALLOWED_PROPERTY_KEYS.join("/")
                 ),
             ));
@@ -213,15 +212,14 @@ fn validate_property(
     let Some(ty) = obj.get("type").and_then(Value::as_str) else {
         return Err(error(
             prop_field("type"),
-            format!("属性 `{name}` 必须声明 type"),
+            format!("Property `{name}` must declare a type"),
         ));
     };
     if !PRIMITIVE_TYPES.contains(&ty) && ty != "array" {
         return Err(error(
             prop_field("type"),
             format!(
-                "属性 `{name}` 的 type 只能是 string/number/integer/boolean/array；\
-                 嵌套 object 在 v1 不支持，复杂数据请让模型传字符串或数组"
+                "Property `{name}` must be a string, number, integer, boolean or array. Version 1 does not support nested objects. Use strings or arrays for complex data."
             ),
         ));
     }
@@ -229,7 +227,7 @@ fn validate_property(
         if !ALLOWED_FORMATS.contains(&format) {
             return Err(error(
                 prop_field("format"),
-                format!("format 只支持 date-time/uri/email"),
+                format!("Supported formats: date-time, uri and email"),
             ));
         }
     }
@@ -238,27 +236,27 @@ fn validate_property(
             None => {
                 return Err(error(
                     prop_field("items"),
-                    format!("数组属性 `{name}` 必须声明 items（仅原始类型）"),
+                    format!("Array property `{name}` must declare items with a primitive type"),
                 ));
             }
             Some(items) => {
                 let Some(item_ty) = items.get("type").and_then(Value::as_str) else {
                     return Err(error(
                         prop_field("items"),
-                        format!("属性 `{name}` 的 items 必须声明原始类型的 type"),
+                        format!("The items for property `{name}` must declare a primitive type"),
                     ));
                 };
                 if !PRIMITIVE_TYPES.contains(&item_ty) {
                     return Err(error(
                         prop_field("items"),
-                        format!("属性 `{name}` 的 items.type 只能是 string/number/integer/boolean"),
+                        format!("The items.type for property `{name}` must be string, number, integer or boolean"),
                     ));
                 }
                 for key in items.as_object().map(|o| o.keys().cloned().collect::<Vec<_>>()).unwrap_or_default() {
                     if !matches!(key.as_str(), "type" | "description") {
                         return Err(error(
                             prop_field("items"),
-                            format!("属性 `{name}` 的 items 只支持 type/description"),
+                            format!("The items for property `{name}` only support type and description"),
                         ));
                     }
                 }
@@ -384,7 +382,7 @@ mod tests {    use serde_json::json;
         let manifest = manifest_with(json!([valid_tool(), valid_tool()]), non_terminal_connection());
         let error = validate_error(&manifest);
         assert_eq!("/contributes/tools/containers.list/id", error.field);
-        assert!(error.reason.contains("重复"), "{}", error.reason);
+        assert!(error.reason.contains("unique"), "{}", error.reason);
     }
 
     #[test]

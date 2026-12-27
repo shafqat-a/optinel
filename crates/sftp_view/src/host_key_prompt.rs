@@ -6,7 +6,7 @@ use gpui_component::{
     ActiveTheme, StyledExt, WindowExt,
     button::{Button, ButtonVariants},
     dialog::DialogFooter,
-    h_flex, v_flex,
+    v_flex,
 };
 use rust_i18n::t;
 use ssh::{HostKeyDetails, HostKeyIdentity, HostKeyRejection, HostKeyVerifier};
@@ -302,17 +302,11 @@ fn render_host_key_details_card(
 ) -> AnyElement {
     let label_color = cx.theme().muted_foreground;
     let detail_row = |label: String, value: AnyElement| {
-        h_flex()
-            .gap_2()
-            .items_start()
-            .child(
-                div()
-                    .w(px(170.))
-                    .flex_shrink_0()
-                    .text_color(label_color)
-                    .child(label),
-            )
-            .child(div().min_w_0().flex_1().child(value))
+        v_flex()
+            .w_full()
+            .gap_1()
+            .child(div().text_sm().text_color(label_color).child(label))
+            .child(div().w_full().min_w_0().child(value))
     };
     let section_title = |title: String| div().mt_1().text_sm().font_semibold().child(title);
 

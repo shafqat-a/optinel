@@ -26,7 +26,7 @@ const CLAIM_DEADLINE: Duration = Duration::from_secs(2);
 const DECISION_TIMEOUT: Duration = Duration::from_secs(10);
 const CONNECT_RETRY_DELAY: Duration = Duration::from_millis(20);
 
-/// 产品专属管道名：三个产品（`navop` / `navop-shell` / `navop-data`）的 `app_id`
+/// 产品专属管道名：三个产品（`optinel` / `optinel-shell` / `optinel-data`）的 `app_id`
 /// 不同，因此派生出的名称互不相同，天然互不干扰。
 pub fn pipe_name(app_id: &str) -> String {
     format!(r"\\.\pipe\{}", instance_name(app_id))
@@ -47,7 +47,7 @@ fn instance_name(seed: &str) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>();
-    format!("navop-single-instance-{suffix}")
+    format!("optinel-single-instance-{suffix}")
 }
 
 /// 首个管道实例建好即 `Primary`；连上已有实例并投递成功即 `Forwarded`。
@@ -94,7 +94,7 @@ pub(super) fn claim_or_forward_named(
     let (outcome_tx, outcome_rx) = std::sync::mpsc::sync_channel(1);
 
     std::thread::Builder::new()
-        .name("navop-single-instance".to_string())
+        .name("optinel-single-instance".to_string())
         .spawn(move || {
             let runtime = match tokio::runtime::Builder::new_current_thread()
                 .enable_all()

@@ -104,7 +104,7 @@ impl Plan {
     /// 生成供模型阅读的计划清单。
     pub fn describe(&self) -> String {
         if self.steps.is_empty() {
-            return "（计划暂无步骤）".to_string();
+            return "(No steps in this plan yet.)".to_string();
         }
         let mut out = String::new();
         for (i, step) in self.steps.iter().enumerate() {

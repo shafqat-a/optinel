@@ -6,23 +6,19 @@ use serde::Deserialize;
 
 use super::UpdateDialogInfo;
 
-const GITHUB_OWNER: &str = "feigeCode";
-const GITHUB_REPO: &str = "navop";
-pub const GITHUB_API_URL: &str = "https://api.github.com/repos/feigeCode/navop/releases/latest";
-pub const GITHUB_LATEST_RELEASE_URL: &str = "https://github.com/feigeCode/navop/releases/latest";
-const GITHUB_USER_AGENT: &str = "onetcli-updater";
+const GITHUB_USER_AGENT: &str = "optinel-updater";
 
 const EXPECTED_ARCHIVE_NAME: &str =
     expected_archive_name_for(std::env::consts::OS, std::env::consts::ARCH);
 
 pub(crate) const fn expected_archive_name_for(os: &str, arch: &str) -> &'static str {
     match (os.as_bytes(), arch.as_bytes()) {
-        (b"macos", b"aarch64") => "navop-aarch64-apple-darwin.tar.gz",
-        (b"macos", b"x86_64") => "navop-x86_64-apple-darwin.tar.gz",
-        (b"linux", b"x86_64") => "navop-x86_64-unknown-linux-gnu.tar.gz",
-        (b"linux", b"aarch64") => "navop-aarch64-unknown-linux-gnu.tar.gz",
-        (b"windows", b"x86_64") => "navop-x86_64-pc-windows-msvc.zip",
-        (b"windows", b"x86") => "navop-i686-pc-windows-msvc.zip",
+        (b"macos", b"aarch64") => "optinel-aarch64-apple-darwin.tar.gz",
+        (b"macos", b"x86_64") => "optinel-x86_64-apple-darwin.tar.gz",
+        (b"linux", b"x86_64") => "optinel-x86_64-unknown-linux-gnu.tar.gz",
+        (b"linux", b"aarch64") => "optinel-aarch64-unknown-linux-gnu.tar.gz",
+        (b"windows", b"x86_64") => "optinel-x86_64-pc-windows-msvc.zip",
+        (b"windows", b"x86") => "optinel-i686-pc-windows-msvc.zip",
         _ => "",
     }
 }
@@ -44,35 +40,36 @@ pub(crate) struct GithubRelease {
 pub(crate) async fn fetch_github_release(
     http_client: Arc<dyn HttpClient>,
 ) -> Result<GithubRelease, String> {
+    let repo = super::mirror::github_repository()
+        .ok_or_else(|| "No GitHub update repository configured".to_string())?;
     let request = Request::builder()
         .method(Method::GET)
-        .uri(GITHUB_API_URL)
+        .uri(format!("https://api.github.com/repos/{repo}/releases/latest"))
         .header("Accept", "application/vnd.github+json")
         .header("User-Agent", GITHUB_USER_AGENT)
         .body(AsyncBody::empty())
-        .map_err(|err| format!("构建 GitHub Release 请求失败: {}", err))?;
+        .map_err(|err| format!("Could not build GitHub Release request: {}", err))?;
 
     let response = http_client
         .send(request)
         .await
-        .map_err(|err| format!("发送 GitHub Release 请求失败: {}", err))?;
+        .map_err(|err| format!("Could not send GitHub Release request: {}", err))?;
 
     let status = response.status();
     let mut body = response.into_body();
     let mut bytes = Vec::new();
     body.read_to_end(&mut bytes)
         .await
-        .map_err(|err| format!("读取 GitHub Release 响应失败: {}", err))?;
+        .map_err(|err| format!("Could not read GitHub Release response: {}", err))?;
 
     if !status.is_success() {
         return Err(format!(
-            "GitHub Release 接口返回异常状态码: {} ({}/{})",
-            status, GITHUB_OWNER, GITHUB_REPO
+            "Unexpected GitHub Release HTTP status: {status} ({repo})"
         ));
     }
 
     serde_json::from_slice::<GithubRelease>(&bytes)
-        .map_err(|err| format!("解析 GitHub Release 响应失败: {}", err))
+        .map_err(|err| format!("Could not parse GitHub Release response: {}", err))
 }
 
 pub(crate) fn select_github_asset(release: &GithubRelease) -> Option<&GithubReleaseAsset> {
@@ -99,7 +96,7 @@ pub(crate) fn github_release_to_dialog_info(
     is_prerelease: bool,
 ) -> Result<UpdateDialogInfo, String> {
     let asset = select_github_asset(release)
-        .ok_or_else(|| format!("未找到当前平台的发布资产: {}", EXPECTED_ARCHIVE_NAME))?;
+        .ok_or_else(|| format!("No release asset for this platform: {}", EXPECTED_ARCHIVE_NAME))?;
 
     Ok(UpdateDialogInfo {
         current_version: current_version.to_string(),
@@ -119,7 +116,7 @@ pub(crate) fn github_release_to_appimage_dialog_info(
     is_prerelease: bool,
 ) -> Result<UpdateDialogInfo, String> {
     let asset = select_github_appimage_asset(release)
-        .ok_or_else(|| format!("未找到当前平台的 AppImage 发布资产: {}", release.tag_name))?;
+        .ok_or_else(|| format!("No AppImage release asset for this platform: {}", release.tag_name))?;
 
     Ok(UpdateDialogInfo {
         current_version: current_version.to_string(),
@@ -165,7 +162,10 @@ mod tests {
         let requests = client.take_requests();
         assert_eq!(requests.len(), 1);
         assert_eq!(requests[0].method, Method::GET);
-        assert_eq!(requests[0].uri, GITHUB_API_URL);
+        assert_eq!(
+            requests[0].uri,
+            "https://api.github.com/repos/example/optinel/releases/latest"
+        );
         assert_eq!(requests[0].user_agent.as_deref(), Some(GITHUB_USER_AGENT));
     }
 
@@ -206,18 +206,18 @@ mod tests {
             body: None,
             assets: vec![
                 GithubReleaseAsset {
-                    name: "navop-x86_64-unknown-linux-gnu.tar.gz".to_string(),
+                    name: "optinel-x86_64-unknown-linux-gnu.tar.gz".to_string(),
                     browser_download_url: "https://github.example.test/updater.tar.gz".to_string(),
                 },
                 GithubReleaseAsset {
-                    name: "navop_1.2.3_amd64.AppImage".to_string(),
-                    browser_download_url: "https://github.example.test/navop.AppImage".to_string(),
+                    name: "optinel_1.2.3_amd64.AppImage".to_string(),
+                    browser_download_url: "https://github.example.test/optinel.AppImage".to_string(),
                 },
             ],
         };
 
         assert_eq!(
-            Some("https://github.example.test/navop.AppImage"),
+            Some("https://github.example.test/optinel.AppImage"),
             select_github_appimage_asset(&release).map(|asset| asset.browser_download_url.as_str())
         );
     }
@@ -225,7 +225,7 @@ mod tests {
     #[test]
     fn expected_archive_name_includes_linux_arm64() {
         assert_eq!(
-            "navop-aarch64-unknown-linux-gnu.tar.gz",
+            "optinel-aarch64-unknown-linux-gnu.tar.gz",
             expected_archive_name_for("linux", "aarch64")
         );
     }
@@ -233,15 +233,15 @@ mod tests {
     #[test]
     fn expected_archive_name_includes_windows_x86() {
         assert_eq!(
-            "navop-i686-pc-windows-msvc.zip",
+            "optinel-i686-pc-windows-msvc.zip",
             expected_archive_name_for("windows", "x86")
         );
     }
 
     #[test]
-    fn expected_archive_name_uses_navop_brand() {
+    fn expected_archive_name_uses_optinel_brand() {
         assert_eq!(
-            "navop-aarch64-apple-darwin.tar.gz",
+            "optinel-aarch64-apple-darwin.tar.gz",
             expected_archive_name_for("macos", "aarch64")
         );
     }
@@ -255,6 +255,6 @@ mod tests {
             .await
             .expect_err("传输失败应返回错误");
 
-        assert!(err.contains("发送 GitHub Release 请求失败"));
+        assert!(err.contains("Could not send GitHub Release request"));
     }
 }

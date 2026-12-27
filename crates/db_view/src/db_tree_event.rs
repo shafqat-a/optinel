@@ -2735,7 +2735,7 @@ impl DatabaseEventHandler {
                     let tree = tree.clone();
                     let state = state.clone();
 
-                    // 只清树不够：必须先断开 Navop 自己持有的该库会话，
+                    // 只清树不够：必须先断开 Optinel 自己持有的该库会话，
                     // 否则数据库会被这些连接持续占用，DROP DATABASE 报 55006。
                     cx.spawn(async move |cx: &mut AsyncApp| {
                         let result = state

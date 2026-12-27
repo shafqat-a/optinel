@@ -191,28 +191,28 @@ mod tests {
 pub(super) const RESET_SCOPE_ROWS: &[(&str, &str, &str)] = &[
     (
         "reset-scope-team-data",
-        "云端团队数据",
-        "云端共享的团队连接数据（由团队密钥加密）",
+        "Team data in the cloud",
+        "Shared team connections encrypted with the team key",
     ),
     (
         "reset-scope-query-history",
-        "查询历史",
-        "保存在本机的 SQL 执行历史",
+        "Query history",
+        "SQL execution history on this device",
     ),
     (
         "reset-scope-command-history",
-        "命令历史与快捷命令",
-        "终端命令历史与已保存的快捷命令",
+        "Command history and shortcuts",
+        "Terminal history and saved commands",
     ),
     (
         "reset-scope-notes",
-        "笔记文件",
-        "笔记目录中的 Markdown 文件（从磁盘删除）",
+        "Note files",
+        "Deletes Markdown files from the notes folder on disk",
     ),
     (
         "reset-scope-cloud-sync",
-        "云同步数据与版本信息",
-        "Navop Cloud 或已配置同步目标中的同步记录与版本信息",
+        "Cloud sync data and version history",
+        "Sync records and versions in Optinel Cloud or your configured sync destination",
     ),
 ];
 

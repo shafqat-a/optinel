@@ -39,6 +39,8 @@ pub(super) struct HelperDisconnect {
     pub(super) failure: Option<RdpFailureKind>,
 }
 
+mod vpn_sandbox;
+
 pub struct RdpBackend {
     options: RemoteDesktopConnectionOptions,
     helper: HelperProcessConfig,
@@ -96,7 +98,12 @@ impl RemoteDesktopBackend for RdpBackend {
             crate::backend::resolve_proxy_options(self.options.clone())?;
         let (input_tx, input_rx) = tokio::sync::mpsc::unbounded_channel();
         let (output_tx, output_rx) = output_mailbox();
-        let helper = self.helper.clone();
+        let mut helper = self.helper.clone();
+        if let Some(connection_tunnel::TunnelGuard::Proxy(proxy)) = &proxy_guard
+            && let Some(dir) = proxy.private_dir()
+        {
+            helper = vpn_sandbox::wrap(&helper, dir, proxy.local_addr().port(), &options)?;
+        }
         let diagnostic_tx = self.diagnostic_tx.clone();
         let connect = HelperRequest::connect_from_options_with_relay(&options, initial_size, relay);
         let protocol = options.protocol;

@@ -157,7 +157,7 @@ async fn assert_connection_result_encoding(connection: &(dyn DbConnection + Send
 }
 
 pub(crate) fn unique_database(slug: &str) -> String {
-    format!("navop_real_mysql_{}_{slug}", std::process::id())
+    format!("optinel_real_mysql_{}_{slug}", std::process::id())
 }
 
 pub(crate) async fn execute(

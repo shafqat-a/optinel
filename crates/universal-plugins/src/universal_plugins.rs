@@ -602,7 +602,7 @@ pub fn init(cx: &mut gpui::App) {
         .expect("universal plugin service must have exactly one application owner");
     let startup_service = service.clone();
     let quit_service = service.clone();
-    // 扩展页面的 UI 平面就是 nsh：页面以 nsh 程序运行、画在 navop 的
+    // 扩展页面的 UI 平面就是 nsh：页面以 nsh 程序运行、画在 optinel 的
     // GPUI 窗口里。这里装的是宿主本体（信任库、tab 登记、主线程桥）与
     // 两个注入点：`ShellViewOpener`（打开页面）和 `CustomPageHost`（把页面
     // 嵌进资源工作台）。

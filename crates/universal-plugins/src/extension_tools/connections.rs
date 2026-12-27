@@ -2,7 +2,7 @@
 
 use one_core::storage::StoredConnection;
 
-/// 连接仓库句柄：由注册方（navop_app）注入，避免 extension_tools 直接
+/// 连接仓库句柄：由注册方（optinel_app）注入，避免 extension_tools 直接
 /// 依赖 GPUI 全局状态。
 pub type ConnectionStore = std::sync::Arc<dyn ConnectionSource + Send + Sync>;
 
@@ -49,9 +49,9 @@ pub(crate) fn load_stored_connection(
     connection_id: &str,
 ) -> Result<StoredConnection, String> {
     let Ok(id) = connection_id.parse::<i64>() else {
-        return Err(format!("连接资源 id `{connection_id}` 不是有效的存储 id"));
+        return Err(format!("Connection resource ID `{connection_id}` is not a valid storage ID"));
     };
     store
         .load(id)
-        .ok_or_else(|| format!("找不到 id 为 {id} 的连接"))
+        .ok_or_else(|| format!("No connection found with ID {id}"))
 }

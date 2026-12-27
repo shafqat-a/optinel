@@ -136,23 +136,23 @@ mod tests {
 
     #[test]
     fn queries_dir_falls_back_to_config_dir_when_unset() {
-        let config_dir = Path::new("/tmp/navop-config");
+        let config_dir = Path::new("/tmp/optinel-config");
         assert_eq!(
             resolve_queries_dir(config_dir, ""),
-            PathBuf::from("/tmp/navop-config/queries")
+            PathBuf::from("/tmp/optinel-config/queries")
         );
         assert_eq!(
             resolve_queries_dir(config_dir, "   "),
-            PathBuf::from("/tmp/navop-config/queries")
+            PathBuf::from("/tmp/optinel-config/queries")
         );
     }
 
     #[test]
     fn queries_dir_uses_the_configured_root() {
-        let config_dir = Path::new("/tmp/navop-config");
+        let config_dir = Path::new("/tmp/optinel-config");
         assert_eq!(
-            resolve_queries_dir(config_dir, " /data/navop/queries "),
-            PathBuf::from("/data/navop/queries")
+            resolve_queries_dir(config_dir, " /data/optinel/queries "),
+            PathBuf::from("/data/optinel/queries")
         );
     }
 }

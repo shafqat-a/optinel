@@ -1,16 +1,26 @@
 use gpui::{
-    AnyElement, App, FontWeight, Hsla, IntoElement, ParentElement, Pixels, Styled, div, px,
+    AnyElement, App, FontWeight, Hsla, IntoElement, ParentElement, Pixels, Rems, Styled, div, rems,
 };
 use gpui_component::{ActiveTheme, Icon, Sizable, Size};
 use one_assets::IconName;
 
-pub(super) const WORKSPACE_TOOLBAR_HEIGHT: Pixels = px(72.0);
-pub(super) const WORKSPACE_TOOLBAR_ITEM_WIDTH: Pixels = px(76.0);
-pub(super) const WORKSPACE_TOOLBAR_ITEM_HEIGHT: Pixels = px(58.0);
-pub(super) const WORKSPACE_TOOLBAR_ICON_SIZE: Pixels = px(34.0);
-pub(super) const WORKSPACE_TOOLBAR_ITEM_RADIUS: Pixels = px(8.0);
-pub(super) const WORKSPACE_TOOLBAR_HOVER_ALPHA: f32 = 0.55;
-pub(super) const WORKSPACE_TOOLBAR_ICON_BG_ALPHA: f32 = 0.12;
+pub(super) const COMPACT_TOOLBAR_HEIGHT: Rems = rems(3.);
+pub(super) const COMPACT_TOOLBAR_ITEM_SIZE: Rems = rems(2.25);
+pub(super) const WORKSPACE_TOOLBAR_HEIGHT: Rems = rems(3.75);
+pub(super) const WORKSPACE_TOOLBAR_MIN_ITEM_WIDTH: Rems = rems(3.5);
+pub(super) const WORKSPACE_TOOLBAR_ITEM_HEIGHT: Rems = rems(3.125);
+
+/// Leave room for translated labels and for the outer padding and item gaps.
+/// Use the toolbar's own width so opening either sidebar can change the mode.
+pub(super) fn compact_toolbar(width: Pixels, item_count: usize, rem: Pixels) -> bool {
+    // The longer comparison commands share space with short labels like BI.
+    const LABEL_BUDGET: f32 = 5.0;
+    const PADDING: f32 = 1.5;
+    const GAP: f32 = 0.25;
+    let item = rem * LABEL_BUDGET;
+    width
+        < rem * PADDING + item * item_count as f32 + rem * GAP * item_count.saturating_sub(1) as f32
+}
 
 #[derive(Clone, Copy)]
 pub(super) enum DatabaseToolbarAction {
@@ -144,21 +154,15 @@ pub(super) fn toolbar_tone_color(tone: DatabaseToolbarTone, cx: &App) -> Hsla {
 }
 
 pub(super) fn toolbar_item_icon(icon: IconName, color: Hsla) -> AnyElement {
-    div()
-        .w(WORKSPACE_TOOLBAR_ICON_SIZE)
-        .h(WORKSPACE_TOOLBAR_ICON_SIZE)
-        .flex()
-        .items_center()
-        .justify_center()
-        .rounded(WORKSPACE_TOOLBAR_ITEM_RADIUS)
-        .bg(color.opacity(WORKSPACE_TOOLBAR_ICON_BG_ALPHA))
-        .child(Icon::new(icon).with_size(Size::Large).text_color(color))
+    Icon::new(icon)
+        .mono()
+        .with_size(Size::Large)
+        .text_color(color)
         .into_any_element()
 }
 
 pub(super) fn toolbar_item_label(label: String, cx: &App) -> AnyElement {
     div()
-        .w_full()
         .text_center()
         .text_xs()
         .font_weight(FontWeight::MEDIUM)
@@ -171,6 +175,18 @@ pub(super) fn toolbar_item_label(label: String, cx: &App) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use gpui::px;
+
+    #[test]
+    fn command_labels_adapt_to_the_space_between_sidebars() {
+        let standard = px(16.);
+        assert!(compact_toolbar(px(544.), 9, standard));
+        assert!(!compact_toolbar(px(796.), 9, standard));
+        assert!(!compact_toolbar(px(924.), 9, standard));
+        assert!(compact_toolbar(px(924.), 9, standard * 1.25));
+        assert!(!compact_toolbar(px(850.), 9, standard));
+        assert!(compact_toolbar(px(850.), 10, standard));
+    }
 
     #[test]
     fn command_bar_items_keep_stable_order_and_ids() {

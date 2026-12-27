@@ -230,7 +230,7 @@ fn database_driver_provider_install_from_dir_reports_invalid_driver_manifest() {
     let err = provider.install_from_dir(&driver_dir).unwrap_err();
     let message = err.to_string();
 
-    assert!(message.contains("解析 driver manifest 失败"));
+    assert!(message.contains("Failed to parse the driver manifest"));
     assert!(
         message.contains("invalid driver manifest") || message.contains("missing field `entry`")
     );
@@ -257,7 +257,7 @@ fn database_driver_provider_install_rejects_missing_packaged_entry() {
         .install_from_dir(&driver_dir)
         .unwrap_err();
 
-    assert!(error.to_string().contains("驱动入口不存在"));
+    assert!(error.to_string().contains("Driver entry point does not exist"));
 }
 
 #[test]

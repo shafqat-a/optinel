@@ -81,7 +81,7 @@ pub(super) fn unique_temp_suffix() -> String {
 /// 生成远端临时路径（上传均先写临时目标，成功后再改名）。
 pub(super) fn temp_path(path: &str) -> String {
     format!(
-        "{}.navop-tmp-{}",
+        "{}.optinel-tmp-{}",
         path.trim_end_matches('/'),
         unique_temp_suffix()
     )
@@ -362,7 +362,7 @@ impl crate::FtpClient {
         if cancelled.load(Ordering::Relaxed) {
             return Err(TransferCancelled.into());
         }
-        let temp_local = format!("{}.navop-tmp-{}", local_path, unique_temp_suffix());
+        let temp_local = format!("{}.optinel-tmp-{}", local_path, unique_temp_suffix());
         let result = self
             .download_to_file(remote_path, &temp_local, total, cancelled, &progress)
             .await;
@@ -1491,7 +1491,7 @@ mod tests {
     async fn unique_temp_dir(label: &str) -> PathBuf {
         static SEQUENCE: AtomicU64 = AtomicU64::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "navop-ftp-{label}-{}-{}",
+            "optinel-ftp-{label}-{}-{}",
             std::process::id(),
             SEQUENCE.fetch_add(1, Ordering::Relaxed)
         ));
@@ -1609,7 +1609,7 @@ mod tests {
         let mut client = connect_to_fake_server(addr.port()).await;
 
         let cancelled = Arc::new(AtomicBool::new(false));
-        let dir = std::env::temp_dir().join(format!("navop-ftp-426-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("optinel-ftp-426-test-{}", std::process::id()));
         tokio::fs::create_dir_all(&dir).await.unwrap();
         let target = dir.join("out.bin");
         let result = client
@@ -1929,7 +1929,7 @@ mod tests {
                 cancelled.store(true, Ordering::Relaxed);
             })
         };
-        let dir = std::env::temp_dir().join(format!("navop-ftp-final-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("optinel-ftp-final-test-{}", std::process::id()));
         tokio::fs::create_dir_all(&dir).await.unwrap();
         let target = dir.join("out.bin");
         let start = std::time::Instant::now();
@@ -2250,7 +2250,7 @@ mod tests {
             .iter()
             .position(|command| {
                 let path = command.trim_start_matches("RNFR ");
-                command.starts_with("RNFR /remote.navop-tmp-")
+                command.starts_with("RNFR /remote.optinel-tmp-")
                     && !path.trim_start_matches('/').contains('/')
             })
             .expect("staged directory must be published through RNFR");
@@ -2311,7 +2311,7 @@ mod tests {
             .iter()
             .position(|command| {
                 let path = command.trim_start_matches("RNFR ");
-                command.starts_with("RNFR /remote.navop-tmp-")
+                command.starts_with("RNFR /remote.optinel-tmp-")
                     && !path.trim_start_matches('/').contains('/')
             })
             .expect("staged directory publish attempt must be recorded");

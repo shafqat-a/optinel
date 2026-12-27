@@ -1,6 +1,8 @@
 # x11_component
 
-> **当前状态（2026-11-22 更新）**：Navop 产品已统一走外置 X server
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
+> **当前状态（2026-11-22 更新）**：Optinel 产品已统一走外置 X server
 > （XQuartz / 本地 X.org），本 crate 不再被任何产品 crate 依赖，发布与 CI
 > 也不准备、不内嵌组件。下面的安装/进程管理说明保留给独立验证使用。
 
@@ -12,7 +14,7 @@
 - 调用 `set_navop_version(env!("CARGO_PKG_VERSION").parse()?)`，清单的 `pinned_for_navop` 校验应用版本，而不是 yserver 版本。
 - 使用 `resolve_server(mode)` 获取共享代理；设置变化时调用 `set_configured_mode`。
 - `Auto` 优先选择通过真实 X11 setup 握手的外置服务，失败后尝试内置；`External` 只使用外置服务，不会静默切换；`Embedded` 只使用内置服务。（产品侧已只走外置，见顶部状态说明。）
-- `NAVOP_X11_YSERVER_PATH` 仅供开发/验收注入手动二进制，仍执行相同的 xauth、握手和进程生命周期检查。上游原版会监听所有网卡，因此 TCP 手动入口会 fail-closed；macOS 手动入口使用 Unix socket。
+- `OPTINEL_X11_YSERVER_PATH` 仅供开发/验收注入手动二进制，仍执行相同的 xauth、握手和进程生命周期检查。上游原版会监听所有网卡，因此 TCP 手动入口会 fail-closed；macOS 手动入口使用 Unix socket。
 
 ## 内嵌构建（`bundled` 特性，默认关闭）
 
@@ -20,12 +22,12 @@
 
 ```bash
 python3 script/prepare-x11-component.py \
-  --target macos-aarch64 --output "$PWD/target/navop-x11-component.zip"
-NAVOP_X11_BUNDLED_ARCHIVE="$PWD/target/navop-x11-component.zip" \
+  --target macos-aarch64 --output "$PWD/target/optinel-x11-component.zip"
+OPTINEL_X11_BUNDLED_ARCHIVE="$PWD/target/optinel-x11-component.zip" \
   cargo test -p x11_component --features bundled --lib
 ```
 
-未开启特性时即使 `NAVOP_X11_BUNDLED_ARCHIVE` 存在也只打印一条 `cargo:warning` 并忽略，避免流水线残留的环境变量把组件意外塞进产物。Navop 的 CI 与发布流程不再涉及该特性。
+未开启特性时即使 `OPTINEL_X11_BUNDLED_ARCHIVE` 存在也只打印一条 `cargo:warning` 并忽略，避免流水线残留的环境变量把组件意外塞进产物。Optinel 的 CI 与发布流程不再涉及该特性。
 
 准备脚本只接受仓库内固定清单的版本和构建脚本中的固定 URL，在构建前执行 SHA-256、Ed25519 验签和包结构检查；`build.rs` 不联网。支持的目标为 `windows-x86_64`、`windows-aarch64`、`macos-aarch64`，路径必须是绝对路径。
 

@@ -18,7 +18,7 @@ Ask 適合問答、解釋和草稿；Plan 先整理步驟供審閱；Auto 可在
 
 使用 `@` 引用連線、查詢結果、檔案或資源池內容，也可附加圖片。只提供解決問題所需的最少資料，名稱、結果列和畫面都可能敏感。
 
-Skill 提供特定工作流程與規則。Navop Skill 能讓 Codex 等終端型 AI Agent 透過 `navop ... --json` 按需操作 Navop 資源，只在任務需要時探索命令與 Schema，不必在每輪上下文攜帶完整 MCP 工具目錄，因此可減少重複工具定義帶來的 Token 開銷。CLI 底層仍連接 Navop 的本機 Public MCP runtime，不能繞過 Tool Exposure、權限或審批。匯入前閱讀來源和權限，更新後重新評估行為。
+Skill 提供特定工作流程與規則。Optinel Skill 能讓 Codex 等終端型 AI Agent 透過 `npx -y @navop/cli@latest ... --json` 按需操作 Optinel 資源，只在任務需要時探索命令與 Schema，不必在每輪上下文攜帶完整 MCP 工具目錄，因此可減少重複工具定義帶來的 Token 開銷。CLI 底層仍連接 Optinel 的本機 Public MCP runtime，不能繞過 Tool Exposure、權限或審批。匯入前閱讀來源和權限，更新後重新評估行為。
 
 ## 會話、任務與審批
 
@@ -30,6 +30,6 @@ Agent 可使用計畫或子代理，但結果仍須驗證。長任務執行前�
 
 ## ACP 與 HTML 預覽
 
-ACP 擴充接入外部 Agent，可能要求登入和權限；外部管理的任務不一定由 Navop 保存。即使 ACP 已授權，Public MCP 呼叫仍可能再次要求 Navop 審批，這是預期的宿主安全邊界。
+ACP 擴充接入外部 Agent，可能要求登入和權限；外部管理的任務不一定由 Optinel 保存。即使 ACP 已授權，Public MCP 呼叫仍可能再次要求 Optinel 審批，這是預期的宿主安全邊界。
 
 HTML 程式碼區塊可複製、下載、在瀏覽器開啟或應用程式內預覽。WebView 不可用時保留原始碼。未知 HTML 可能載入外部資源或執行腳本，預覽不是絕對沙箱。

@@ -634,8 +634,8 @@ impl TerminalView {
         let theme = cx.theme();
         let kind = prompt.kind;
         let kind_label = match kind {
-            PromptKind::Username => "用户名",
-            PromptKind::Password => "密码",
+            PromptKind::Username => "username",
+            PromptKind::Password => "password",
         };
         let subtitle = prompt
             .resource
@@ -692,7 +692,7 @@ impl TerminalView {
                                         div()
                                             .text_size(px(10.0))
                                             .text_color(theme.primary)
-                                            .child(format!("填入{kind_label}")),
+                                            .child(format!("Fill in {kind_label}")),
                                     )
                                     .into_any_element(),
                             )
@@ -741,7 +741,7 @@ impl TerminalView {
                                             div()
                                                 .text_xs()
                                                 .text_color(theme.foreground)
-                                                .child(format!("选择{kind_label}  ↑↓  Enter  Esc")),
+                                                .child(format!("Choose {kind_label}  ↑↓  Enter  Esc")),
                                         )
                                         .child(
                                             div()

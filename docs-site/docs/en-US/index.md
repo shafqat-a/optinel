@@ -1,16 +1,22 @@
-# Navop Usage Guide
+# Optinel Usage Guide
 
-Navop is a desktop workspace **built natively with Rust and GPUI** — no WebView, no Electron. The interface, terminals, tables, and charts are GPU-rendered. It brings databases, servers, remote desktops, and AI agents into one window, covering connection management, SQL development, file transfer, and remote troubleshooting.
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
 
-## Why Navop
+Optinel is a desktop workspace **built natively with Rust and GPUI** — no WebView, no Electron. The interface, terminals, tables, and charts are GPU-rendered. It brings databases, servers, remote desktops, and AI agents into one window, covering connection management, SQL development, file transfer, and remote troubleshooting.
+
+[VPN routes for SSH and RDP](./guide/vpn)
+
+![Optinel](/images/optinel-home.png)
+
+## Why Optinel
 
 - **Native performance.** GPUI paints the interface directly, so many live connections, split terminals, and large result sets stay responsive instead of waiting on browser layout.
 - **Rust end to end.** Database drivers, SSH/SFTP, terminal emulation, the AI runtime, and the UI share one Rust codebase.
 - **One window for the work.** Keep SQL workspaces, terminals, file managers, remote desktops, and the AI sidebar side by side instead of switching tools.
 - **Extensible.** Database drivers, remote desktop providers, document renderers, and resource workbenches install as WASM extensions without restarting the app.
-- **Consistent across platforms.** macOS (arm64/x64), Windows (x64/win32), and Linux (x64/arm64) share the same interface and capabilities.
+- **Platform support.** The workspace supports macOS, Windows and Linux. Per-session VPN routing currently requires Linux.
 
-## What Navop supports
+## What Optinel supports
 
 - **Databases:** MySQL, PostgreSQL, MariaDB, SQLite, DuckDB, SQL Server, Oracle, ClickHouse, TDengine, plus extension drivers for Dameng, KingbaseES, GBase, OceanBase, openGauss, IoTDB, Oscar, and more.
 - **Data tools:** object browsing, SQL editor with execution plans, import/export, schema and data comparison, ER diagrams, batch table editing.
@@ -23,9 +29,9 @@ Navop is a desktop workspace **built natively with Rust and GPUI** — no WebVie
 
 ## Install and versions
 
-Get the latest builds from the [official Download Center](https://navop.dev/en-US/extensions), [GitHub Releases](https://github.com/feigeCode/navop/releases), or [CNB](https://cnb.cool/navop-dev/navop/-/releases). Packages follow `navop-<version>-<label>.<ext>` and cover macOS, Windows, and Linux; every release includes checksums.
+Build Optinel from source. Upstream downloads contain the original Navop distribution. For Optinel packages and data directories, see [Install and update](./guide/install-update).
 
-The same source also builds two smaller editions: **Navop Shell** (SSH, terminals, and remote desktop) and **Navop Data** (databases and data browsing). They share Navop's native shell, AI, sync, and extension system and are intended for narrower workflows; most users can start with Navop itself.
+The same source also builds two smaller editions: **Optinel Shell** (SSH, terminals, and remote desktop) and **Optinel Data** (databases and data browsing). They share Optinel's native shell, AI, sync, and extension system and are intended for narrower workflows; most users can start with Optinel itself.
 
 See [Installation and updates](./guide/install-update) for the package matrix, platform differences, and upgrade notes.
 
@@ -44,8 +50,8 @@ See [Installation and updates](./guide/install-update) for the package matrix, p
 - Remote desktop, serial, and server monitoring: [Remote access](./guide/remote-access)
 - Native resource workbench such as Docker: [Resource workbench](./guide/resource-workbench)
 - Notes Markdown preview and source editing: [Notes](./guide/notes)
-- AI Workbench, Navop Skill, and Public MCP: [AI and MCP](./guide/ai-workbench)
+- AI Workbench, Optinel Skill, and Public MCP: [AI and MCP](./guide/ai-workbench)
 - Team sync and security: [Team sync](./guide/teams-sync-security)
 - Settings and troubleshooting: [Settings and troubleshooting](./guide/settings-shortcuts)
 
-This guide is updated as Navop evolves. Before working with production databases, remote servers, write SQL, file overwrites, or bulk sync, confirm the current environment and scope.
+This guide is updated as Optinel evolves. Before working with production databases, remote servers, write SQL, file overwrites, or bulk sync, confirm the current environment and scope.

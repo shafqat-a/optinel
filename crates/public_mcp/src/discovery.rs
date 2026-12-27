@@ -23,7 +23,7 @@ pub struct DiscoveryIdentity {
 }
 
 impl DiscoveryIdentity {
-    pub const NAVOP: Self = Self {
+    pub const OPTINEL: Self = Self {
         app: APP_NAME,
         legacy: Some(LEGACY_APP_NAME),
         file_name: DISCOVERY_FILE_NAME,
@@ -45,7 +45,7 @@ fn discovery_identity() -> DiscoveryIdentity {
     DISCOVERY_IDENTITY
         .get()
         .copied()
-        .unwrap_or(DiscoveryIdentity::NAVOP)
+        .unwrap_or(DiscoveryIdentity::OPTINEL)
 }
 
 /// 宿主注入的发现文件路径（正式、开发、便携必须各自落在自己的目录里）。
@@ -154,7 +154,7 @@ pub fn legacy_public_mcp_discovery_path() -> PathBuf {
 
 /// 由运行模式的数据目录推导发现文件位置。
 ///
-/// 正式版的数据目录是 `~/Library/Application Support/navop`，推导结果与历史
+/// 正式版的数据目录是 `~/Library/Application Support/optinel`，推导结果与历史
 /// 安装位置完全一致（`.../navop/public-mcp.json` 与 `.../onetcli/public-mcp.json`）；
 /// 开发/便携版的数据根不同，推导结果自然落到各自的目录，不会碰到正式版。
 pub fn public_mcp_discovery_paths_in(data_dir: &Path) -> (PathBuf, PathBuf) {
@@ -255,8 +255,8 @@ mod tests {
 
     #[test]
     fn full_identity_keeps_legacy_onetcli_compatibility() {
-        assert!(DiscoveryIdentity::NAVOP.accepts("navop"));
-        assert!(DiscoveryIdentity::NAVOP.accepts("onetcli"));
-        assert!(!DiscoveryIdentity::NAVOP.accepts("navop-data"));
+        assert!(DiscoveryIdentity::OPTINEL.accepts("navop"));
+        assert!(DiscoveryIdentity::OPTINEL.accepts("onetcli"));
+        assert!(!DiscoveryIdentity::OPTINEL.accepts("navop-data"));
     }
 }

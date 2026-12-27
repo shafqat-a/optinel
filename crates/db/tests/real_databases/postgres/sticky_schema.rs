@@ -23,7 +23,7 @@ async fn postgres_real_sticky_session_resolves_unqualified_tables_in_selected_sc
     };
     let config = optional_database(&config, "postgres");
     let connection_id = config.id.clone();
-    let schema = format!("navop_real_pg_sticky_{}", std::process::id());
+    let schema = format!("optinel_real_pg_sticky_{}", std::process::id());
 
     let mut state = GlobalDbState::new();
     state.register_connection(config);
@@ -38,16 +38,16 @@ async fn postgres_real_sticky_session_resolves_unqualified_tables_in_selected_sc
     let setup = format!(
         "DROP SCHEMA IF EXISTS \"{schema}\" CASCADE;\n\
          CREATE SCHEMA \"{schema}\";\n\
-         CREATE TABLE \"{schema}\".navop_sticky_probe (id INT);\n\
-         INSERT INTO \"{schema}\".navop_sticky_probe VALUES (42);\n\
-         DROP TABLE IF EXISTS public.navop_sticky_probe;\n\
-         CREATE TABLE public.navop_sticky_probe (id INT);\n\
-         INSERT INTO public.navop_sticky_probe VALUES (7);"
+         CREATE TABLE \"{schema}\".optinel_sticky_probe (id INT);\n\
+         INSERT INTO \"{schema}\".optinel_sticky_probe VALUES (42);\n\
+         DROP TABLE IF EXISTS public.optinel_sticky_probe;\n\
+         CREATE TABLE public.optinel_sticky_probe (id INT);\n\
+         INSERT INTO public.optinel_sticky_probe VALUES (7);"
     );
     execute_script(&state, &session_id, &setup).await;
 
     // 2. 对齐 schema 之前（等价 #433 修复前的行为）：未限定表名落到 public。
-    let fallback = session_query(&state, &session_id, "SELECT id FROM navop_sticky_probe").await;
+    let fallback = session_query(&state, &session_id, "SELECT id FROM optinel_sticky_probe").await;
     assert_cell(&fallback, 0, 0, "7");
 
     // 3. 对齐 schema 之后：同一条会话、同样未限定表名，解析到目标 schema。
@@ -55,11 +55,11 @@ async fn postgres_real_sticky_session_resolves_unqualified_tables_in_selected_sc
         .switch_session_schema(session_id.clone(), schema.clone())
         .await
         .expect("session should switch to the selected schema");
-    let scoped = session_query(&state, &session_id, "SELECT id FROM navop_sticky_probe").await;
+    let scoped = session_query(&state, &session_id, "SELECT id FROM optinel_sticky_probe").await;
     assert_cell(&scoped, 0, 0, "42");
 
     // 4. 会话级设置跨执行存活（粘性 = 同一条物理连接），后续执行仍在目标 schema。
-    let again = session_query(&state, &session_id, "SELECT id FROM navop_sticky_probe").await;
+    let again = session_query(&state, &session_id, "SELECT id FROM optinel_sticky_probe").await;
     assert_cell(&again, 0, 0, "42");
 
     // 5. 切回 public：证明切换是会话级 search_path，而不是查询改写。
@@ -67,7 +67,7 @@ async fn postgres_real_sticky_session_resolves_unqualified_tables_in_selected_sc
         .switch_session_schema(session_id.clone(), "public".to_string())
         .await
         .expect("session should switch back to public");
-    let back = session_query(&state, &session_id, "SELECT id FROM navop_sticky_probe").await;
+    let back = session_query(&state, &session_id, "SELECT id FROM optinel_sticky_probe").await;
     assert_cell(&back, 0, 0, "7");
 
     // 6. 收尾：清理 fixture 并关闭会话。
@@ -76,7 +76,7 @@ async fn postgres_real_sticky_session_resolves_unqualified_tables_in_selected_sc
         &session_id,
         &format!(
             "DROP SCHEMA IF EXISTS \"{schema}\" CASCADE;\n\
-             DROP TABLE IF EXISTS public.navop_sticky_probe;"
+             DROP TABLE IF EXISTS public.optinel_sticky_probe;"
         ),
     )
     .await;

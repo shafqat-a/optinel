@@ -177,12 +177,12 @@ fn native_presentation_does_not_touch_the_os_cursor() {
     assert_eq!(
         0,
         count(Call::Hide) + count(Call::Restore),
-        "a Windows native session owns the OS cursor; navop must not call SetCursor"
+        "a Windows native session owns the OS cursor; optinel must not call SetCursor"
     );
 }
 
 #[test]
-fn handing_the_os_cursor_back_only_undoes_a_hide_navop_applied() {
+fn handing_the_os_cursor_back_only_undoes_a_hide_optinel_applied() {
     use crate::native_cursor::probe::{Call, count, reset};
 
     // Nothing was hidden, so giving the cursor up must not touch it. Taking

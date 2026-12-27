@@ -1,4 +1,4 @@
-# Navop 端到端测试用 SSH 服务器（密码 + TOTP + sudo/su 提权）。
+# Optinel 端到端测试用 SSH 服务器（密码 + TOTP + sudo/su 提权）。
 #
 #   docker compose up -d --build      # 启动，监听 127.0.0.1:2222
 #   docker compose logs -f            # 查看 sshd 认证日志
@@ -8,8 +8,8 @@
 services:
   ssh:
     build: .
-    image: navop-ssh-test:latest
-    container_name: navop-ssh-test
+    image: optinel-ssh-test:latest
+    container_name: optinel-ssh-test
     ports:
       - "127.0.0.1:2222:2222"
       - "127.0.0.1:2223:2223"

@@ -49,8 +49,8 @@ mod tests {
 
     use super::ComponentLock;
 
-    const ROOT_ENV: &str = "NAVOP_X11_LOCK_TEST_ROOT";
-    const ID_ENV: &str = "NAVOP_X11_LOCK_TEST_ID";
+    const ROOT_ENV: &str = "OPTINEL_X11_LOCK_TEST_ROOT";
+    const ID_ENV: &str = "OPTINEL_X11_LOCK_TEST_ID";
 
     #[test]
     fn cross_process_worker() {

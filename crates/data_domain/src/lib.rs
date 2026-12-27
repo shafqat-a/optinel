@@ -1,6 +1,6 @@
-//! `navopData` 的领域实现（骨架）。
+//! `optinelData` 的领域实现（骨架）。
 //!
-//! 首个迁入的是 Redis 单连接打开路径；工作区分组仍留在 `navop_app`，
+//! 首个迁入的是 Redis 单连接打开路径；工作区分组仍留在 `optinel_app`，
 //! 等 `HomeContext` 暴露当前工作区后再迁。Database/Mongo 随后加入。
 
 use db_view::database_tab::DatabaseTabView;
@@ -78,7 +78,7 @@ fn register_mcp_toolsets() {
             };
             let workspaces = mcp_host::workspace_repository(cx);
             vec![mcp_host::runtime_provider(
-                navop_runtime::connections::connection_tool_registry_with_workspaces(
+                optinel_runtime::connections::connection_tool_registry_with_workspaces(
                     repo, workspaces,
                 ),
             )]

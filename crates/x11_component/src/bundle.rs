@@ -11,7 +11,7 @@ pub const PINNED_MANIFEST: &str = include_str!(concat!(
 ));
 
 #[cfg(feature = "bundled")]
-static ARCHIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/navop-x11-bundled.zip"));
+static ARCHIVE: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/optinel-x11-bundled.zip"));
 
 #[derive(Clone, Copy)]
 pub struct EmbeddedArchive {
@@ -24,7 +24,7 @@ pub fn archive() -> Option<EmbeddedArchive> {
     #[cfg(feature = "bundled")]
     {
         return (!ARCHIVE.is_empty()).then_some(EmbeddedArchive {
-            target: env!("NAVOP_X11_BUNDLED_TARGET"),
+            target: env!("OPTINEL_X11_BUNDLED_TARGET"),
             bytes: ARCHIVE,
         });
     }
@@ -50,7 +50,7 @@ mod tests {
     fn bundled_feature_controls_the_archive() {
         #[cfg(feature = "bundled")]
         {
-            if option_env!("NAVOP_X11_BUNDLED_ARCHIVE").is_some() {
+            if option_env!("OPTINEL_X11_BUNDLED_ARCHIVE").is_some() {
                 assert!(
                     archive().is_some(),
                     "提供归档后启用 bundled 特性必须内嵌组件"
@@ -112,7 +112,7 @@ mod tests {
             return;
         };
         let root = std::env::temp_dir().join(format!(
-            "navop-x11-real-bundle-{}-{}",
+            "optinel-x11-real-bundle-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -172,7 +172,7 @@ mod tests {
         // GitHub 的 Apple Silicon runner 可能没有 Metal 设备。CI 先用随包
         // loader/ICD 独立运行 vulkaninfo，确认设备存在后才设置这个门禁；
         // 探测成功后若 yserver 启动失败，测试仍然失败，不能掩盖生产回归。
-        let gpu_test_enabled = std::env::var("NAVOP_X11_REAL_GPU_TEST")
+        let gpu_test_enabled = std::env::var("OPTINEL_X11_REAL_GPU_TEST")
             .map(|value| matches!(value.as_str(), "1" | "true"))
             .unwrap_or(false);
         let in_ci =
@@ -182,7 +182,7 @@ mod tests {
             return;
         }
         let root = std::env::temp_dir().join(format!(
-            "navop-x11-real-launch-{}-{}",
+            "optinel-x11-real-launch-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

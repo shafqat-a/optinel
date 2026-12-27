@@ -31,17 +31,17 @@ impl Tool for LoadSkillTool {
     fn spec(&self, _resources: &ResourceContext) -> ToolSpec {
         ToolSpec::new(
             "load_skill",
-            "读取当前 Skill 目录中某个 SKILL.md 的完整说明。只能按目录中已有的 name 或 path 精确加载,不能读取任意文件。",
+            "Read the full SKILL.md instructions for a skill in the current catalog. Use an exact catalog name or path. Arbitrary files are inaccessible.",
             json!({
                 "type": "object",
                 "properties": {
                     "name": {
                         "type": "string",
-                        "description": "Skill 名称,必须与 Skill catalog 中的 name 完全一致"
+                        "description": "Skill name, exactly as listed in the skill catalog"
                     },
                     "path": {
                         "type": "string",
-                        "description": "Skill catalog 中列出的 SKILL.md 完整路径"
+                        "description": "Full path to SKILL.md as listed in the skill catalog"
                     }
                 }
             }),
@@ -52,12 +52,12 @@ impl Tool for LoadSkillTool {
         let args: LoadSkillArgs = invocation.parse_arguments()?;
         let skill = resolve_skill(&invocation.skills.catalog(), &args)?;
         let contents = fs::read_to_string(&skill.path)
-            .map_err(|err| ToolError::Execution(format!("读取 Skill 失败: {err}")))?;
+            .map_err(|err| ToolError::Execution(format!("Could not load the skill: {err}")))?;
         let body = format_skill(&skill, &contents);
         Ok(ToolObservation::success(
             invocation.call_id,
             invocation.tool_name,
-            format!("已加载 Skill `{}`", skill.name),
+            format!("Loaded skill `{}`", skill.name),
             ObservationData::Text(body),
         ))
     }
@@ -77,7 +77,7 @@ fn resolve_skill(
         .filter(|v| !v.is_empty())
     else {
         return Err(ToolError::InvalidArguments(
-            "必须提供 name 或 path".to_string(),
+            "Provide either name or path.".to_string(),
         ));
     };
     find_by_name(catalog, name)
@@ -89,7 +89,7 @@ fn find_by_path(catalog: &[SkillSummary], path: &Path) -> Result<SkillSummary, T
         .find(|skill| skill.path == path)
         .cloned()
         .ok_or_else(|| {
-            ToolError::InvalidArguments(format!("Skill path 不在当前目录中: {}", path.display()))
+            ToolError::InvalidArguments(format!("Skill path not found in this catalog: {}", path.display()))
         })
 }
 
@@ -102,10 +102,10 @@ fn find_by_name(catalog: &[SkillSummary], name: &str) -> Result<SkillSummary, To
     match matches.as_slice() {
         [skill] => Ok(skill.clone()),
         [] => Err(ToolError::InvalidArguments(format!(
-            "Skill name 不在当前目录中: {name}"
+            "Skill name not found in this catalog: {name}"
         ))),
         _ => Err(ToolError::InvalidArguments(format!(
-            "Skill name `{name}` 不唯一,请改用 path"
+            "Multiple skills have the name `{name}`. Use the path instead."
         ))),
     }
 }

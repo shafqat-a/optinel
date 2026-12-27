@@ -110,6 +110,9 @@ impl HostKeyRoute {
 pub enum HostKeyProxyType {
     Socks5,
     Http,
+    Vpn(optinel_vpn::Uuid),
+    VpnHttp(optinel_vpn::Uuid),
+    VpnSocks5(optinel_vpn::Uuid),
 }
 
 /// Canonical identity of a server host key.
@@ -173,11 +176,20 @@ impl fmt::Display for RouteDisplay<'_> {
         match self.0 {
             HostKeyRoute::Direct => formatter.write_str("direct"),
             HostKeyRoute::Proxy {
+                proxy_type: vpn @ HostKeyProxyType::Vpn(_), ..
+            } => write!(formatter, "{vpn}"),
+            HostKeyRoute::Proxy {
                 proxy_type,
                 host,
                 port,
             } => write!(formatter, "{} proxy {}:{}", proxy_type, host, port),
             HostKeyRoute::Jump { host, port } => write!(formatter, "jump {}:{}", host, port),
+            HostKeyRoute::JumpViaProxy {
+                jump_host,
+                jump_port,
+                proxy_type: vpn @ HostKeyProxyType::Vpn(_),
+                ..
+            } => write!(formatter, "jump {jump_host}:{jump_port} via {vpn}"),
             HostKeyRoute::JumpViaProxy {
                 jump_host,
                 jump_port,
@@ -198,6 +210,9 @@ impl fmt::Display for HostKeyProxyType {
         formatter.write_str(match self {
             Self::Socks5 => "socks5",
             Self::Http => "http",
+            Self::Vpn(id) => return write!(formatter, "VPN {id}"),
+            Self::VpnHttp(id) => return write!(formatter, "VPN {id} + HTTP"),
+            Self::VpnSocks5(id) => return write!(formatter, "VPN {id} + SOCKS5"),
         })
     }
 }
@@ -938,6 +953,12 @@ impl HostKeyVerifier {
             }
         };
 
+        // OpenSSH entries have no per-VPN identity. Respect revocations
+        // but never import positive trust across sites with overlapping IPs.
+        let vpn = matches!(identity.route(),
+            HostKeyRoute::Proxy { proxy_type, .. } | HostKeyRoute::JumpViaProxy { proxy_type, .. }
+                if !matches!(proxy_type, HostKeyProxyType::Http | HostKeyProxyType::Socks5)
+        );
         let candidate = identity.openssh_host();
         let mut entries = Vec::new();
         for parsed in ssh_key::known_hosts::KnownHosts::new(&input) {
@@ -950,6 +971,9 @@ impl HostKeyVerifier {
                     continue;
                 }
             };
+            if vpn && entry.marker() != Some(&ssh_key::known_hosts::Marker::Revoked) {
+                continue;
+            }
             if !known_hosts_match(entry.host_patterns(), &candidate) {
                 continue;
             }
@@ -1067,9 +1091,13 @@ pub(crate) fn normalize_host(host: &str) -> String {
 
 fn default_trust_store_path() -> Option<PathBuf> {
     dirs::home_dir().map(|home| {
-        home.join(".config")
-            .join("navop")
-            .join(TRUST_STORE_FILE_NAME)
+        let root = home.join(".config");
+        let current = root.join("optinel");
+        if current.is_dir() || !root.join("navop").is_dir() {
+            current.join(TRUST_STORE_FILE_NAME)
+        } else {
+            root.join("navop").join(TRUST_STORE_FILE_NAME)
+        }
     })
 }
 

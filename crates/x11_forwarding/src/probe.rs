@@ -54,7 +54,7 @@ async fn probe_inner(endpoint: &ServerEndpoint, packet: Vec<u8>) -> X11Result<()
     match header[0] {
         1 => Ok(()),
         0 | 2 => Err(X11Error::ProbeRejected(reply_reason(&header, &body))),
-        status => Err(X11Error::ProbeRejected(format!("未知 setup 状态 {status}"))),
+        status => Err(X11Error::ProbeRejected(format!("Unknown setup status {status}"))),
     }
 }
 
@@ -75,7 +75,7 @@ async fn connect(endpoint: &ServerEndpoint) -> X11Result<Box<dyn ProbeStream>> {
         }
         #[cfg(not(unix))]
         ServerEndpoint::Unix(path) => Err(X11Error::ProbeIo(format!(
-            "当前平台不支持 Unix socket：{}",
+            "Unix sockets are unsupported on this platform: {}",
             path.display()
         ))),
     }
@@ -88,7 +88,7 @@ async fn read_reply_body(
     let body_len = u16::from_le_bytes([header[6], header[7]]) as usize * 4;
     if body_len > MAX_REPLY_BODY_LEN {
         return Err(X11Error::ProbeRejected(format!(
-            "setup 应答超过 {MAX_REPLY_BODY_LEN} 字节"
+            "Setup response exceeds {MAX_REPLY_BODY_LEN} bytes"
         )));
     }
     let mut body = vec![0; body_len];

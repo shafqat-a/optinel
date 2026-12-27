@@ -409,7 +409,7 @@ fn derive_title(snapshot: &SessionSnapshot) -> String {
             _ => None,
         })
         .map(|text| truncate_title(&text))
-        .unwrap_or_else(|| "新 Agent 会话".to_string())
+        .unwrap_or_else(|| "New agent session".to_string())
 }
 
 /// 取首行并按字符数截断,作为会话标题。
@@ -582,7 +582,7 @@ mod tests {
             context_tokens: None,
             acp: None,
         };
-        assert_eq!(derive_title(&snap), "新 Agent 会话");
+        assert_eq!(derive_title(&snap), "New agent session");
     }
 
     #[gpui::test]
@@ -1023,7 +1023,7 @@ mod tests {
                 cx,
                 uid,
                 "第一句话",
-                Some("/tmp/navop-ws"),
+                Some("/tmp/optinel-ws"),
                 acp_ref("agent-1", "acp-1"),
                 false,
             )
@@ -1039,7 +1039,7 @@ mod tests {
             .update(|cx| load_snapshot(cx, uid))
             .expect("被动保存的内容仍要写进快照");
         assert_eq!(
-            Some("/tmp/navop-ws".to_string()),
+            Some("/tmp/optinel-ws".to_string()),
             saved.workspace_root,
             "内容照写，只是不动时间"
         );

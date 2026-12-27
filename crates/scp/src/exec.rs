@@ -35,7 +35,7 @@ impl CommandOutput {
             } else {
                 stderr.to_string()
             };
-            bail!("{what} 失败（退出码 {}）：{detail}", self.exit_status);
+            bail!("{what} failed (exit code {}): {detail}", self.exit_status);
         }
         Ok(self)
     }
@@ -126,7 +126,7 @@ async fn drive_command<C: SshChannel + ?Sized>(
             ChannelEvent::ExtendedData { .. } => {}
             ChannelEvent::ExitStatus(status) => exit_status = Some(status),
             ChannelEvent::ExitSignal { signal_name, .. } => {
-                bail!("远端命令被信号中断：{signal_name}");
+                bail!("Remote command interrupted by signal {signal_name}");
             }
             ChannelEvent::Eof => {}
             ChannelEvent::Close => break,

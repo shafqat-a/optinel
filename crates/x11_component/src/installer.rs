@@ -56,7 +56,7 @@ async fn prepare_locked(
     purpose: InstallPurpose,
 ) -> Result<InstalledComponent, X11ComponentError> {
     let archive = crate::bundle::archive()
-        .ok_or_else(|| X11ComponentError::Config("当前构建未内嵌 X11 组件，无法离线安装".into()))?;
+        .ok_or_else(|| X11ComponentError::Config("This build does not include the X11 component. Offline installation is unavailable.".into()))?;
     install_embedded_manifest(&config, purpose, crate::bundle::PINNED_MANIFEST, archive).await
 }
 
@@ -86,7 +86,7 @@ async fn install_embedded_manifest(
 ) -> Result<InstalledComponent, X11ComponentError> {
     if archive.target != config.target {
         return Err(X11ComponentError::MissingArtifact(format!(
-            "内嵌组件目标 {} 与当前目标 {} 不一致",
+            "Bundled component target {} does not match the current target {}",
             archive.target, config.target
         )));
     }
@@ -102,14 +102,14 @@ async fn install_selected_artifact(
 ) -> Result<InstalledComponent, X11ComponentError> {
     if config.public_key_base64.is_empty() {
         return Err(X11ComponentError::Config(
-            "X11 组件发布公钥尚未配置，已 fail-closed".into(),
+            "No X11 component release public key is configured. Installation blocked.".into(),
         ));
     }
     let artifact = manifest.artifact(&config.target)?;
     let root = component_root(&config.data_dir);
     if !should_use_embedded(&root, purpose.mode(), manifest.rollout_percent())? {
         return Err(X11ComponentError::EmbeddedDisabled(
-            "当前持久灰度编号未纳入 Auto 发布范围".into(),
+            "This installation is outside the automatic rollout group".into(),
         ));
     }
     if !purpose.force() {
@@ -146,7 +146,7 @@ fn preserve_untrusted_disable_reason(result: &Result<InstalledComponent, X11Comp
     if let Some(reason) = reason {
         let reason = disable_embedded(reason);
         update_status(crate::X11ForwardingStatus::Disabled {
-            reason: format!("{reason}；本次运行禁用内置"),
+            reason: format!("{reason}. The built-in server is disabled for this session."),
         });
     }
 }
@@ -232,7 +232,7 @@ pub(crate) fn commit_sync(
 fn ensure_replacement_allowed(root: &Path, version: &str) -> Result<(), X11ComponentError> {
     if active_version().as_deref() == Some(version) || active_versions(root)?.contains(version) {
         return Err(X11ComponentError::Install(
-            "内置组件正在运行，请重启应用后再重新安装".into(),
+            "The built-in component is running. Restart Optinel before reinstalling.".into(),
         ));
     }
     Ok(())

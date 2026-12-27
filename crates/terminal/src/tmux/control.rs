@@ -286,9 +286,9 @@ async fn initialize_control(
 async fn synchronize_control(
     transport: &mut impl TmuxControlTransport,
 ) -> Result<(), TmuxControlError> {
-    const SENTINEL: &str = "__NAVOP_TMUX_CONTROL_SYNC__";
+    const SENTINEL: &str = "__OPTINEL_TMUX_CONTROL_SYNC__";
     transport
-        .write_line("display-message -p '__NAVOP_TMUX_CONTROL_SYNC__'")
+        .write_line("display-message -p '__OPTINEL_TMUX_CONTROL_SYNC__'")
         .await
         .map_err(|_| TmuxControlError::Disconnected)?;
     let mut in_block = false;
@@ -335,7 +335,7 @@ async fn subscribe_to_pane_changes(
         return Ok(());
     }
     let subscription = format!(
-        "refresh-client -B 'navop-panes:%*:#{{session_id}}|#{{window_id}}|#{{pane_id}}|#{{pane_current_path}}|#{{pane_current_command}}|#{{pane_in_mode}}'"
+        "refresh-client -B 'optinel-panes:%*:#{{session_id}}|#{{window_id}}|#{{pane_id}}|#{{pane_current_path}}|#{{pane_current_command}}|#{{pane_in_mode}}'"
     );
     run_command(transport, &subscription).await?;
     Ok(())
@@ -347,7 +347,7 @@ async fn refresh_state(
 ) -> anyhow::Result<bool> {
     // `list-panes -s` without `-t` follows the server's most recently used
     // session, not necessarily the control client's attached session. Always
-    // target the discovered session id so a Navop terminal never absorbs panes
+    // target the discovered session id so a Optinel terminal never absorbs panes
     // from unrelated tmux sessions on the same server.
     let session_id = quote_tmux_arg(&state.session_id);
     let windows_output = run_command(
@@ -529,7 +529,7 @@ mod tests {
     async fn actor_initializes_without_pane_output_and_emits_attached_snapshot() {
         let transport = FakeTransport::new([
             "%begin 1 0 1\n",
-            "__NAVOP_TMUX_CONTROL_SYNC__\n",
+            "__OPTINEL_TMUX_CONTROL_SYNC__\n",
             "%end 1 0 1\n",
             "%begin 1 1 1\n",
             "%end 1 1 1\n",

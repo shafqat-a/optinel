@@ -186,6 +186,7 @@ mod tests {
         StoredConnection::new_ssh(
             "source".to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,

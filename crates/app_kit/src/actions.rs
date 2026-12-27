@@ -30,85 +30,85 @@ impl ShortcutEntry {
 const ENTRIES: &[ShortcutEntry] = &[
     ShortcutEntry {
         action_id: action_id::HOME_NEW_CONNECTION,
-        title: "新建连接",
-        description: "打开新建连接向导",
+        title: "New connection",
+        description: "Open the new connection wizard",
         mac_defaults: &["cmd-n"],
         other_defaults: &["ctrl-n"],
     },
     ShortcutEntry {
         action_id: "app.open_settings",
-        title: "打开设置",
-        description: "打开本产品的设置页",
+        title: "Open settings",
+        description: "Open settings for this edition",
         mac_defaults: &["cmd-,"],
         other_defaults: &["ctrl-,"],
     },
     ShortcutEntry {
         action_id: action_id::APP_CLOSE_ACTIVE_TAB,
-        title: "关闭当前标签",
-        description: "关闭当前激活的标签",
+        title: "Close tab",
+        description: "Close the active tab",
         mac_defaults: &["cmd-shift-w", "alt-shift-w"],
         other_defaults: &["alt-shift-w"],
     },
     ShortcutEntry {
         action_id: action_id::APP_SWITCH_NEXT_TAB,
-        title: "下一个标签",
-        description: "循环切换到右侧标签",
+        title: "Next tab",
+        description: "Cycle through tabs to the right",
         mac_defaults: &["ctrl-tab"],
         other_defaults: &["ctrl-tab"],
     },
     ShortcutEntry {
         action_id: action_id::APP_SWITCH_PREVIOUS_TAB,
-        title: "上一个标签",
-        description: "循环切换到左侧标签",
+        title: "Previous tab",
+        description: "Cycle through tabs to the left",
         mac_defaults: &["ctrl-shift-tab"],
         other_defaults: &["ctrl-shift-tab"],
     },
     ShortcutEntry {
         action_id: action_id::APP_MOVE_TAB_LEFT,
-        title: "向左移动标签",
-        description: "将当前标签向左移动一位",
+        title: "Move tab left",
+        description: "Move the active tab one place to the left",
         mac_defaults: &["ctrl-shift-pageup"],
         other_defaults: &["ctrl-shift-pageup"],
     },
     ShortcutEntry {
         action_id: action_id::APP_MOVE_TAB_RIGHT,
-        title: "向右移动标签",
-        description: "将当前标签向右移动一位",
+        title: "Move tab right",
+        description: "Move the active tab one place to the right",
         mac_defaults: &["ctrl-shift-pagedown"],
         other_defaults: &["ctrl-shift-pagedown"],
     },
     ShortcutEntry {
         action_id: action_id::APP_RENAME_TAB,
-        title: "重命名标签",
-        description: "重命名当前活动标签页",
+        title: "Rename tab",
+        description: "Rename the active tab",
         mac_defaults: &["alt-shift-r"],
         other_defaults: &["alt-shift-r"],
     },
     ShortcutEntry {
         action_id: action_id::APP_DUPLICATE_TAB,
-        title: "复制当前标签",
-        description: "为当前标签打开一个相同内容的副本",
+        title: "Duplicate tab",
+        description: "Open a copy of the active tab",
         mac_defaults: &["cmd-shift-t"],
         other_defaults: &["alt-shift-t"],
     },
     ShortcutEntry {
         action_id: action_id::APP_OPEN_TAB_SWITCHER,
-        title: "标签切换器",
-        description: "打开标签快速切换面板",
+        title: "Tab switcher",
+        description: "Open the quick tab switcher",
         mac_defaults: &["cmd-j"],
         other_defaults: &["ctrl-shift-j"],
     },
     ShortcutEntry {
         action_id: action_id::WINDOW_TOGGLE_ZOOM,
-        title: "缩放面板",
-        description: "最大化/还原当前面板",
+        title: "Zoom pane",
+        description: "Maximize or restore the active pane",
         mac_defaults: &["shift-escape"],
         other_defaults: &["shift-escape"],
     },
     ShortcutEntry {
         action_id: action_id::APP_QUIT,
-        title: "退出应用",
-        description: "关闭所有窗口并退出",
+        title: "Quit",
+        description: "Close all windows and quit",
         mac_defaults: &["cmd-q"],
         other_defaults: &["alt-f4"],
     },
@@ -128,7 +128,7 @@ pub fn current(cx: &App, entry: &ShortcutEntry) -> Vec<String> {
 pub fn display(cx: &App, entry: &ShortcutEntry) -> SharedString {
     let shortcuts = current(cx, entry);
     if shortcuts.is_empty() {
-        return SharedString::new_static("未设置");
+        return SharedString::new_static("Not set");
     }
     SharedString::from(shortcuts.join(", "))
 }
@@ -205,7 +205,7 @@ mod tests {
 
     #[test]
     fn lookup_by_action_id_works() {
-        assert_eq!(entry(action_id::HOME_NEW_CONNECTION).title, "新建连接");
+        assert_eq!(entry(action_id::HOME_NEW_CONNECTION).title, "New connection");
         assert!(
             entries()
                 .iter()

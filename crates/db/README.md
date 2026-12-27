@@ -1,5 +1,7 @@
 # Database Abstraction Layer
 
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
 这个 crate 提供了一个统一的数据库抽象层，支持多种数据库类型。
 
 ## 架构

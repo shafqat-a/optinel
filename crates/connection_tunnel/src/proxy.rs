@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use thiserror::Error;
 use tokio::io::AsyncWriteExt;
-use tokio::net::{TcpListener, TcpStream};
+use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 
 use ssh::ProxyConnectConfig;
@@ -38,12 +38,17 @@ pub struct ProxyTunnelConfig {
 }
 
 pub struct ProxyTunnel {
+    private_dir: Option<std::path::PathBuf>,
     local_addr: SocketAddr,
     shutdown_tx: Option<oneshot::Sender<()>>,
     worker: Option<JoinHandle<()>>,
 }
 
 impl ProxyTunnel {
+    pub fn private_dir(&self) -> Option<&std::path::Path> {
+        self.private_dir.as_deref()
+    }
+
     pub fn local_addr(&self) -> SocketAddr {
         self.local_addr
     }
@@ -57,11 +62,29 @@ impl Drop for ProxyTunnel {
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
         }
+        if let Some(dir) = &self.private_dir {
+            let _ = std::fs::remove_file(dir.join("relay"));
+            let _ = std::fs::remove_dir(dir);
+        }
     }
 }
 
 impl ProxyTunnelConfig {
+    pub fn routed(route: optinel_vpn::Route, proxy: Option<Self>) -> Option<Self> {
+        let config = ProxyConnectConfig::routed(route, proxy.map(|proxy| ProxyConnectConfig {
+            proxy_type: proxy.proxy_type, host: proxy.host, port: proxy.port,
+            username: proxy.username, password: proxy.password,
+        }))?;
+        Some(Self {
+            proxy_type: config.proxy_type, host: config.host, port: config.port,
+            username: config.username, password: config.password,
+        })
+    }
+
     pub fn validate(&self) -> Result<(), ProxyTunnelError> {
+        if matches!(self.proxy_type, ProxyTunnelType::Vpn(_)) {
+            return Ok(());
+        }
         if self.host.trim().is_empty() {
             return Err(ProxyTunnelError::MissingField("host"));
         }
@@ -100,6 +123,20 @@ pub fn start_proxy_tunnel(
         return Err(ProxyTunnelError::MissingField("target_port"));
     }
 
+    if let Some(route) = proxy.proxy_type.vpn() {
+        let (host, port) = if matches!(proxy.proxy_type, ProxyTunnelType::Vpn(_)) {
+            (target_host.as_str(), target_port)
+        } else {
+            (proxy.host.as_str(), proxy.port)
+        };
+        route.check_target(host, port).and_then(|tunnel| tunnel.verify())
+            .map_err(|e| ProxyTunnelError::Establish(e.to_string()))?;
+        #[cfg(target_os = "linux")]
+        return private_relay::start(proxy, target_host, target_port)
+            .map_err(|e| ProxyTunnelError::Establish(e.to_string()));
+        #[cfg(not(target_os = "linux"))]
+        return Err(ProxyTunnelError::Establish("VPN desktop isolation requires Linux.".into()));
+    }
     let (shutdown_tx, shutdown_rx) = oneshot::channel();
     let (ready_tx, ready_rx) = sync_channel(1);
     let worker = std::thread::Builder::new()
@@ -111,6 +148,7 @@ pub fn start_proxy_tunnel(
         .map_err(|error| ProxyTunnelError::Establish(error.to_string()))??;
 
     Ok(ProxyTunnel {
+        private_dir: None,
         local_addr,
         shutdown_tx: Some(shutdown_tx),
         worker: Some(worker),
@@ -222,8 +260,11 @@ async fn run_proxy_listener(
     }
 }
 
+#[cfg(target_os = "linux")]
+mod private_relay;
+
 async fn forward_connection(
-    mut inbound: TcpStream,
+    mut inbound: impl tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin,
     proxy: ProxyConnectConfig,
     target_host: String,
     target_port: u16,

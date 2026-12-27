@@ -159,7 +159,7 @@ fn read_recording_inner(
                 "timestamp moved backwards",
             ));
         }
-        if matches!(event.kind, RecordingEventKind::Input(_)) && !header.navop.capture_input {
+        if matches!(event.kind, RecordingEventKind::Input(_)) && !header.optinel.capture_input {
             return Err(RecordingFileError::invalid_event(
                 line_number,
                 "input event is present while capture_input is disabled",

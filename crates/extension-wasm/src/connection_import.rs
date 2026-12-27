@@ -187,7 +187,7 @@ where
             host,
             permissions,
             wasi_ctx: WasiCtxBuilder::new()
-                .env("NAVOP_IMPORT_CAPABILITIES", "keybinding")
+                .env("OPTINEL_IMPORT_CAPABILITIES", "keybinding")
                 .build(),
             table: ResourceTable::new(),
         }

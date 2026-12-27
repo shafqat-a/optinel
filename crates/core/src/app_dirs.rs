@@ -2,10 +2,10 @@ use anyhow::{Context, Result};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-const CURRENT_APP_DIR_NAME: &str = "navop";
+const CURRENT_APP_DIR_NAME: &str = "optinel";
 const LEGACY_APP_DIR_NAME: &str = "one-hub";
 const MIGRATION_MARKER: &str = ".one-hub-migration-complete";
-const COPY_TEMP_SUFFIX: &str = ".navop-migration-tmp";
+const COPY_TEMP_SUFFIX: &str = ".optinel-migration-tmp";
 
 #[derive(Clone, Copy, Debug)]
 struct AppDirNames {
@@ -24,19 +24,38 @@ static APP_DIR_NAMES: OnceLock<AppDirNames> = OnceLock::new();
 
 /// 在 `initialize_app_paths` 之前按产品身份覆盖目录名。
 ///
-/// 默认值保持 Navop 全量版的历史目录，确保老用户升级后仍能找到数据。
-/// 独立产品（navop-shell / navop-data）必须在任何目录访问前调用本函数，
+/// 默认值保持 Optinel 全量版的历史目录，确保老用户升级后仍能找到数据。
+/// 独立产品（optinel-shell / optinel-data）必须在任何目录访问前调用本函数，
 /// 否则会读写全量版的配置与数据目录。
 pub fn configure_app_dir_names(
     current: &'static str,
     legacy: &'static [&'static str],
     migration_marker: &'static str,
 ) {
+    // Keep a single profile name for config and state. Never rename, merge or
+    // copy an existing installation merely because the display name changed.
+    let current = config_root()
+        .map(|root| installed_profile(&root, current))
+        .unwrap_or(current);
     let _ = APP_DIR_NAMES.set(AppDirNames {
         current,
         legacy,
         migration_marker,
     });
+}
+
+fn installed_profile(root: &Path, product: &'static str) -> &'static str {
+    let previous = match product {
+        "optinel" => "navop",
+        "optinel-shell" => "navop-shell",
+        "optinel-data" => "navop-data",
+        _ => return product,
+    };
+    if !root.join(product).is_dir() && root.join(previous).is_dir() {
+        previous
+    } else {
+        product
+    }
 }
 
 fn app_dir_names() -> &'static AppDirNames {
@@ -82,16 +101,16 @@ pub(crate) fn installed_data_dir() -> Option<PathBuf> {
 /// 全量产品数据库文件名，与 [`storage`](crate::storage) 里 `get_db_path` 的拼法一致。
 pub const DATABASE_FILE_NAME: &str = "one-hub.db";
 
-/// 与当前运行身份无关的**全量产品**（navop）配置目录候选，顺序即优先级。
+/// 与当前运行身份无关的**全量产品**（optinel）配置目录候选，顺序即优先级。
 ///
-/// 独立产品（`navop-shell` / `navop-data`）启动时把目录名换成了
-/// `.navop-data-dev` 之类，[`config_dir`] 只对它自己的数据有效；迁移入口要按全量
+/// 独立产品（`optinel-shell` / `optinel-data`）启动时把目录名换成了
+/// `.optinel-data-dev` 之类，[`config_dir`] 只对它自己的数据有效；迁移入口要按全量
 /// 产品自己的目录规则去找它的 `one-hub.db`，所以这里始终按全量产品的目录名
-/// （现行 `navop` + 迁移前的 `one-hub`）解析：
+/// （现行 `optinel` + 迁移前的 `one-hub`）解析：
 ///
 /// 1. 安装态配置根：Windows `%APPDATA%`，其它平台 `~/.config`（与
 ///    [`config_root`] 一致，即全量产品自己的首选位置）；
-/// 2. 开发构建：`~/.navop-dev/config`（`cargo run -p navop` 的目录）；
+/// 2. 开发构建：`~/.optinel-dev/config`（`cargo run -p optinel` 的目录）；
 /// 3. 数据目录根：旧版本把配置放这里（macOS `~/Library/Application Support`、
 ///    Linux `~/.local/share`）。
 ///
@@ -103,6 +122,7 @@ pub fn full_product_config_dirs() -> Vec<PathBuf> {
 
     if let Ok(root) = config_root() {
         push_unique_dir(&mut dirs, root.join(CURRENT_APP_DIR_NAME));
+        push_unique_dir(&mut dirs, root.join("navop"));
         push_unique_dir(&mut dirs, root.join(LEGACY_APP_DIR_NAME));
     }
 
@@ -114,12 +134,15 @@ pub fn full_product_config_dirs() -> Vec<PathBuf> {
         );
         // Windows 上 `config_root` 是 `%APPDATA%`，但开发/早期版本可能在
         // `~/.config` 下留过库。
+        push_unique_dir(&mut dirs, home.join(".navop-dev/config"));
         push_unique_dir(&mut dirs, home.join(".config").join(CURRENT_APP_DIR_NAME));
+        push_unique_dir(&mut dirs, home.join(".config/navop"));
         push_unique_dir(&mut dirs, home.join(".config").join(LEGACY_APP_DIR_NAME));
     }
 
     if let Some(root) = dirs::data_dir() {
         push_unique_dir(&mut dirs, root.join(CURRENT_APP_DIR_NAME));
+        push_unique_dir(&mut dirs, root.join("navop"));
         push_unique_dir(&mut dirs, root.join(LEGACY_APP_DIR_NAME));
     }
 
@@ -156,7 +179,7 @@ pub(crate) fn test_data_dir() -> PathBuf {
                 .map(|elapsed| elapsed.as_nanos())
                 .unwrap_or_default();
             let dir = std::env::temp_dir()
-                .join(format!("navop-test-data-{}-{nanos}", std::process::id()));
+                .join(format!("optinel-test-data-{}-{nanos}", std::process::id()));
             let _ = std::fs::create_dir_all(&dir);
             dir
         })
@@ -300,10 +323,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn current_directory_uses_navop_name() {
+    fn upgrades_reuse_the_matching_edition_without_touching_existing_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        for (product, previous) in [
+            ("optinel", "navop"),
+            ("optinel-shell", "navop-shell"),
+            ("optinel-data", "navop-data"),
+        ] {
+            assert_eq!(installed_profile(root, product), product);
+            std::fs::create_dir(root.join(previous)).unwrap();
+            assert_eq!(installed_profile(root, product), previous);
+            assert!(!root.join(product).exists());
+            std::fs::create_dir(root.join(product)).unwrap();
+            assert_eq!(installed_profile(root, product), product);
+            assert!(root.join(previous).exists());
+        }
+    }
+
+    #[test]
+    fn current_directory_uses_optinel_name() {
         let root = std::path::Path::new("/tmp/app-root");
 
-        assert_eq!(root.join("navop"), current_dir_from_root(root));
+        assert_eq!(root.join("optinel"), current_dir_from_root(root));
         assert_eq!(root.join("one-hub"), legacy_dir_from_root(root));
     }
 
@@ -311,7 +353,7 @@ mod tests {
     fn directory_resolution_falls_back_to_legacy_after_a_failed_migration() {
         let temp = tempfile::tempdir().expect("tempdir");
         let legacy = temp.path().join("one-hub");
-        let current = temp.path().join("navop");
+        let current = temp.path().join("optinel");
         std::fs::create_dir_all(&legacy).expect("create legacy directory");
         std::fs::create_dir_all(&current).expect("create current directory");
 
@@ -322,7 +364,7 @@ mod tests {
     fn migration_moves_the_legacy_directory_when_current_is_missing() {
         let temp = tempfile::tempdir().expect("tempdir");
         let legacy = temp.path().join("one-hub");
-        let current = temp.path().join("navop");
+        let current = temp.path().join("optinel");
         std::fs::create_dir_all(legacy.join("extensions")).expect("create legacy directory");
         std::fs::write(legacy.join("extensions/manifest.json"), "legacy")
             .expect("write legacy file");
@@ -341,7 +383,7 @@ mod tests {
     fn migration_merges_into_an_existing_current_directory() {
         let temp = tempfile::tempdir().expect("tempdir");
         let legacy = temp.path().join("one-hub");
-        let current = temp.path().join("navop");
+        let current = temp.path().join("optinel");
         std::fs::create_dir_all(&legacy).expect("create legacy directory");
         std::fs::create_dir_all(&current).expect("create current directory");
         std::fs::write(legacy.join("settings.json"), "legacy").expect("write legacy file");
@@ -375,7 +417,7 @@ mod tests {
     fn migration_is_a_noop_when_legacy_directory_is_missing() {
         let temp = tempfile::tempdir().expect("tempdir");
         let legacy = temp.path().join("one-hub");
-        let current = temp.path().join("navop");
+        let current = temp.path().join("optinel");
 
         let outcome = migrate_directory(&legacy, &current).expect("inspect directories");
 

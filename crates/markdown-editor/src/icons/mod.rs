@@ -1,7 +1,7 @@
 //! Semantic icon mappings for the embedded editor.
 //!
 //! The editor intentionally owns no icon assets. Every icon is mapped to
-//! Navop's shared `gpui_component` icon catalog here so editor UI code does not
+//! Optinel's shared `gpui_component` icon catalog here so editor UI code does not
 //! depend on asset paths or scatter project-specific icon choices throughout
 //! the renderer.
 

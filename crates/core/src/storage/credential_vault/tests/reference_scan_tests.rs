@@ -35,6 +35,7 @@ pub(super) fn ssh_connection(id: i64) -> StoredConnection {
     StoredConnection::new_ssh(
         "SSH".to_string(),
         SshParams {
+            network_route: Default::default(),
             isolate_session: None,
             otp: None,
             remote_file: None,
@@ -164,6 +165,7 @@ pub(super) fn remote_desktop_connection(id: i64) -> StoredConnection {
     StoredConnection::new_remote_desktop(
         "RDP".to_string(),
         RemoteDesktopParams {
+            network_route: Default::default(),
             protocol: RemoteDesktopProtocol::Rdp,
             host: "desktop.example.com".to_string(),
             port: 3389,

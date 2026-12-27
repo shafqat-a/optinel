@@ -23,7 +23,7 @@ fn future_bundle_version_is_rejected() {
         encrypted_credentials: None,
     };
     let error = ensure_supported_version(&bundle).unwrap_err();
-    assert!(error.to_string().contains("高于当前支持"), "{error}");
+    assert!(error.to_string().contains("is newer than the supported version"), "{error}");
     bundle.version = BUNDLE_VERSION;
     assert!(ensure_supported_version(&bundle).is_ok());
 }
@@ -40,7 +40,7 @@ fn broken_params_json_is_rejected_before_writing() {
         sync_enabled: true,
     };
     let error = validate_params(&connection).unwrap_err();
-    assert!(error.to_string().contains("params 不是合法 JSON"));
+    assert!(error.to_string().contains("invalid JSON in params"));
     let ok = BundleConnection {
         params: r#"{"host":"127.0.0.1"}"#.to_string(),
         ..connection
@@ -61,7 +61,7 @@ fn v3_credentials_are_restored_only_with_the_export_password() {
 
     let mut bundle = protected_bundle(secret_params);
     let error = apply_bundle_credentials(&mut bundle, Some("wrong-pass")).unwrap_err();
-    assert!(error.to_string().contains("密码错误"), "{error}");
+    assert!(error.to_string().contains("password is incorrect"), "{error}");
     assert!(
         bundle.encrypted_credentials.is_some(),
         "解密失败时不应丢弃密文"
@@ -70,9 +70,28 @@ fn v3_credentials_are_restored_only_with_the_export_password() {
     let mut bundle = protected_bundle(secret_params);
     let error = apply_bundle_credentials(&mut bundle, None).unwrap_err();
     assert!(
-        error.to_string().contains("请输入导出时设置的密码"),
+        error.to_string().contains("Enter the password set during export"),
         "{error}"
     );
+}
+
+#[test]
+fn migration_credential_formats_remain_compatible() {
+    let params = r#"{"host":"db.internal","password":"saved"}"#;
+    let exported = protected_bundle(params);
+    assert_eq!(exported.encrypted_credentials.as_ref().unwrap().format, "navop-credentials-v1");
+    for format in ["navop-credentials-v1", "optinel-credentials-v1", "unknown-v2"] {
+        let mut bundle = protected_bundle(params);
+        bundle.encrypted_credentials.as_mut().unwrap().format = format.to_owned();
+        let result = apply_bundle_credentials(&mut bundle, Some("export-pass"));
+        if format == "unknown-v2" {
+            assert!(result.unwrap_err().to_string().contains("Unsupported migration credential format"));
+            assert!(bundle.encrypted_credentials.is_some());
+        } else {
+            result.expect("supported migration credential format");
+            assert_eq!(bundle.connections[0].params, params);
+        }
+    }
 }
 
 #[test]
@@ -108,7 +127,7 @@ fn imported_bundle_with_credentials_rejects_dangling_references() {
     };
     let error = validate_bundle_credential_references(&[connection], &[missing])
         .expect_err("悬空引用应失败");
-    assert!(error.to_string().contains("不存在的钥匙串条目"), "{error}");
+    assert!(error.to_string().contains("missing keychain entry"), "{error}");
 }
 
 #[test]
@@ -127,7 +146,7 @@ fn incomplete_credentials_payload_is_rejected() {
         ciphertext,
     });
     let error = apply_bundle_credentials(&mut bundle, Some("export-pass")).unwrap_err();
-    assert!(error.to_string().contains("缺少连接"), "{error}");
+    assert!(error.to_string().contains("missing parameters for"), "{error}");
 }
 
 #[test]
@@ -204,20 +223,20 @@ fn expands_tilde_quotes_and_scheme_in_source_path() {
         home.join("Desktop/one-hub.db")
     );
     assert_eq!(
-        expand_source_path("file:///tmp/navop-connections.json"),
-        PathBuf::from("/tmp/navop-connections.json")
+        expand_source_path("file:///tmp/optinel-connections.json"),
+        PathBuf::from("/tmp/optinel-connections.json")
     );
     assert_eq!(expand_source_path("~"), home);
 }
 
 #[test]
 fn keeps_absolute_and_unknown_variable_paths() {
-    let absolute = PathBuf::from("/tmp/navop-connections.json");
-    assert_eq!(expand_source_path("/tmp/navop-connections.json"), absolute);
+    let absolute = PathBuf::from("/tmp/optinel-connections.json");
+    assert_eq!(expand_source_path("/tmp/optinel-connections.json"), absolute);
     // 未定义的变量原样保留，避免把 `%VAR%` 吞成空路径。
     assert_eq!(
-        expand_source_path("%NAVOP_TESTS_UNSET_VAR%\\one-hub.db"),
-        PathBuf::from("%NAVOP_TESTS_UNSET_VAR%\\one-hub.db")
+        expand_source_path("%OPTINEL_TESTS_UNSET_VAR%\\one-hub.db"),
+        PathBuf::from("%OPTINEL_TESTS_UNSET_VAR%\\one-hub.db")
     );
     // 只有前缀是 `~` 才算 home，`~user` 之类不动。
     assert_eq!(
@@ -239,7 +258,7 @@ fn export_encrypts_credentials_and_redacts_visible_params() {
         &connections,
         &[],
         &[],
-        Some("navop".to_string()),
+        Some("optinel".to_string()),
         "export-pass",
     )
     .expect("导出应成功");
@@ -261,15 +280,15 @@ fn export_encrypts_credentials_and_redacts_visible_params() {
 fn export_rejects_empty_password_and_undecryptable_credentials() {
     let connections = [stored_connection("主库", r#"{"host":"db"}"#)];
     let error = build_bundle(&connections, &[], &[], None, "").unwrap_err();
-    assert!(error.to_string().contains("导出密码不能为空"), "{error}");
+    assert!(error.to_string().contains("Enter an export password"), "{error}");
 
     let locked = [stored_connection("锁定的库", r#"{"password":"ENC:AAAA"}"#)];
     let error = build_bundle(&locked, &[], &[], None, "export-pass").unwrap_err();
-    assert!(error.to_string().contains("无法解密"), "{error}");
+    assert!(error.to_string().contains("Could not decrypt"), "{error}");
 
     let broken = [stored_connection("坏配置", "password=plain-text")];
     let error = build_bundle(&broken, &[], &[], None, "export-pass").unwrap_err();
-    assert!(error.to_string().contains("无法安全脱敏"), "{error}");
+    assert!(error.to_string().contains("Cannot safely redact"), "{error}");
 }
 
 #[test]
@@ -285,7 +304,7 @@ fn export_carries_only_referenced_vault_credentials() {
         &connections,
         &[],
         &credentials,
-        Some("navop".to_string()),
+        Some("optinel".to_string()),
         "export-pass",
     )
     .expect("导出应成功");
@@ -318,7 +337,7 @@ fn export_rejects_dangling_vault_references() {
     let params = r#"{"host":"db","credential_reference":{"credential_id":99,"password":true}}"#;
     let connections = [stored_connection("悬空引用", params)];
     let error = build_bundle(&connections, &[], &[], None, "export-pass").unwrap_err();
-    assert!(error.to_string().contains("不存在的钥匙串条目"), "{error}");
+    assert!(error.to_string().contains("missing keychain entry"), "{error}");
 }
 
 #[test]
@@ -450,7 +469,7 @@ fn truncated_bundle_json_reports_the_serde_position() {
     let error = parse_bundle(r#"{"version":3,"connections":["#)
         .unwrap_err()
         .to_string();
-    assert!(error.contains("迁移包 JSON 解析失败"), "{error}");
+    assert!(error.contains("Could not parse migration JSON"), "{error}");
     assert!(
         error.contains("line"),
         "解析失败必须带上 serde 的位置信息，否则用户不知道该看哪一行: {error}"

@@ -2,7 +2,7 @@ use std::fmt;
 
 use crate::error::WindowsRdpHostError;
 use crate::ffi::{
-    CONNECTION_FLAG_AUDIO_PLAYBACK_DISABLED, NavopRdpBorrowedUtf16, NavopRdpConnectionOptions,
+    CONNECTION_FLAG_AUDIO_PLAYBACK_DISABLED, OptinelRdpBorrowedUtf16, OptinelRdpConnectionOptions,
 };
 use crate::policy::{WindowsRdpAudioMode, WindowsRdpConnectionPolicy};
 
@@ -168,7 +168,7 @@ impl WindowsRdpConnectionOptions {
             .map(|hostname| hostname.encode_utf16().collect())
             .unwrap_or_default();
         let gateway_hostname = borrowed_utf16(&gateway_hostname_utf16)?;
-        let mut native = NavopRdpConnectionOptions::current(
+        let mut native = OptinelRdpConnectionOptions::current(
             host,
             u32::from(self.port),
             self.desktop_width as i32,
@@ -187,9 +187,9 @@ impl WindowsRdpConnectionOptions {
     }
 }
 
-fn borrowed_utf16(text: &[u16]) -> Result<NavopRdpBorrowedUtf16, WindowsRdpHostError> {
+fn borrowed_utf16(text: &[u16]) -> Result<OptinelRdpBorrowedUtf16, WindowsRdpHostError> {
     let len = u32::try_from(text.len()).map_err(|_| WindowsRdpHostError::InvalidArgument)?;
-    Ok(NavopRdpBorrowedUtf16 {
+    Ok(OptinelRdpBorrowedUtf16 {
         data: if text.is_empty() {
             std::ptr::null()
         } else {
@@ -200,9 +200,9 @@ fn borrowed_utf16(text: &[u16]) -> Result<NavopRdpBorrowedUtf16, WindowsRdpHostE
 }
 
 fn apply_policy(
-    native: &mut NavopRdpConnectionOptions,
+    native: &mut OptinelRdpConnectionOptions,
     policy: &WindowsRdpConnectionPolicy,
-    gateway_hostname: NavopRdpBorrowedUtf16,
+    gateway_hostname: OptinelRdpBorrowedUtf16,
 ) {
     native.display_mode = policy.display.mode as u32;
     native.display_flags = policy.display.flags();
@@ -230,7 +230,7 @@ fn apply_policy(
 }
 
 pub(crate) struct NativeConnectionOptions {
-    pub(crate) native: NavopRdpConnectionOptions,
+    pub(crate) native: OptinelRdpConnectionOptions,
     _host_utf16: Vec<u16>,
     _gateway_hostname_utf16: Vec<u16>,
 }

@@ -1,6 +1,6 @@
 //! 侧栏「+」按钮到扩展市场的跳转入口。
 //!
-//! terminal_view / db_view 不能反向依赖 navop_app，因此由宿主在启动时注册
+//! terminal_view / db_view 不能反向依赖 optinel_app，因此由宿主在启动时注册
 //! 打开动作，侧栏只负责调用；未注册时（无 nsh 宿主的构建）按钮不渲染。
 
 use std::sync::Arc;

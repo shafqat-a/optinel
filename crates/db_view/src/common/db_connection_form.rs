@@ -2512,7 +2512,7 @@ impl DbConnectionForm {
             self.credential_picker.clone()
         };
         field()
-            .label("钥匙串")
+            .label("Keychain")
             .items_center()
             .child(div().w_full().child(picker))
     }
@@ -3450,6 +3450,7 @@ mod tests {
         let mut connection = StoredConnection::new_ssh(
             name.to_string(),
             SshParams {
+                network_route: Default::default(),
                 isolate_session: None,
                 otp: None,
                 remote_file: None,

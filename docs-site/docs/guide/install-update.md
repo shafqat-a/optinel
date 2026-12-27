@@ -1,15 +1,17 @@
 # 安装与更新
 
-Navop 是用 Rust 与 GPUI 原生构建的桌面工作台，安装包覆盖 macOS、Windows 和 Linux。本文说明如何选择安装包、校验下载、首次启动、便携运行、应用内更新，以及卸载时如何保留或清理数据。
+> 这是本地构建的 Optinel 分支。下列软件包名称用于自行构建。公共下载、Scoop 和 Flatpak 链接提供上游版本。本地版本需要手动更新。已有的配置和连接将继续使用原目录。
 
-同一份源码还会构建两个范围更小的版本：**Navop Shell**（SSH、终端与远程桌面）和 **Navop Data**（数据库与数据浏览）。它们使用 `navop-shell-` / `navop-data-` 前缀，平台目标较少；除非明确只需要这部分能力，否则直接安装 Navop 即可。两者的安装步骤与 Navop 相同，把下文的应用名和可执行文件名替换即可。
+Optinel 是用 Rust 与 GPUI 原生构建的桌面工作台，安装包覆盖 macOS、Windows 和 Linux。本文说明如何选择安装包、校验下载、首次启动、便携运行、应用内更新，以及卸载时如何保留或清理数据。
+
+同一份源码还会构建两个范围更小的版本：**Optinel Shell**（SSH、终端与远程桌面）和 **Optinel Data**（数据库与数据浏览）。它们使用 `optinel-shell-` / `optinel-data-` 前缀，平台目标较少；除非明确只需要这部分能力，否则直接安装 Optinel 即可。两者的安装步骤与 Optinel 相同，把下文的应用名和可执行文件名替换即可。
 
 ## 安装包一览
 
 安装包命名规则：
 
 ```text
-navop-<version>-<label>.<ext>
+optinel-<version>-<label>.<ext>
 ```
 
 `<label>` 由平台和架构组成：
@@ -25,12 +27,12 @@ navop-<version>-<label>.<ext>
 
 | 平台 | 安装包 |
 | --- | --- |
-| macOS Apple Silicon | `navop-<version>-macos-arm64.dmg`、`navop-<version>-macos-arm64.tar.gz` |
-| macOS Intel | `navop-<version>-macos-x64.dmg`、`navop-<version>-macos-x64.tar.gz` |
-| Windows x64 | `navop-<version>-windows-x64.msi`、`navop-<version>-windows-x64.exe`、`navop-<version>-windows-x64.zip`、`navop-<version>-windows-x64-portable.zip` |
-| Windows 32 位 | `navop-<version>-win32.*` |
-| Linux x64 | `navop-<version>-linux-x64.tar.gz`、`navop-<version>-linux-x64-portable.tar.gz`、`navop_<version>_amd64.deb`、`navop-<version>-1.x86_64.rpm`、`navop_<version>_amd64.AppImage`、`navop-<version>-linux-x64-gpu-stack.tar.gz` |
-| Linux ARM64 | `navop-<version>-linux-arm64.tar.gz`、`navop-<version>-linux-arm64-portable.tar.gz`、`navop_<version>_arm64.deb`、`navop-<version>-1.aarch64.rpm`、`navop_<version>_arm64.AppImage`、`navop-<version>-linux-arm64-gpu-stack.tar.gz` |
+| macOS Apple Silicon | `optinel-<version>-macos-arm64.dmg`、`optinel-<version>-macos-arm64.tar.gz` |
+| macOS Intel | `optinel-<version>-macos-x64.dmg`、`optinel-<version>-macos-x64.tar.gz` |
+| Windows x64 | `optinel-<version>-windows-x64.msi`、`optinel-<version>-windows-x64.exe`、`optinel-<version>-windows-x64.zip`、`optinel-<version>-windows-x64-portable.zip` |
+| Windows 32 位 | `optinel-<version>-win32.*` |
+| Linux x64 | `optinel-<version>-linux-x64.tar.gz`、`optinel-<version>-linux-x64-portable.tar.gz`、`optinel_<version>_amd64.deb`、`optinel-<version>-1.x86_64.rpm`、`optinel_<version>_amd64.AppImage`、`optinel-<version>-linux-x64-gpu-stack.tar.gz` |
+| Linux ARM64 | `optinel-<version>-linux-arm64.tar.gz`、`optinel-<version>-linux-arm64-portable.tar.gz`、`optinel_<version>_arm64.deb`、`optinel-<version>-1.aarch64.rpm`、`optinel_<version>_arm64.AppImage`、`optinel-<version>-linux-arm64-gpu-stack.tar.gz` |
 
 此外还提供 Scoop 与 Flatpak 安装方式，见下文。当前版本号以[下载中心](https://navop.dev/zh-CN/extensions)或 Releases 页面为准，不在本文硬编码。
 
@@ -64,21 +66,21 @@ Windows 可以用 `certutil -hashfile <文件> SHA256` 计算哈希，再与 `sh
 ## macOS 安装
 
 1. 下载 `.dmg`（推荐）或 `.tar.gz`。
-2. 打开 `.dmg`，把 `Navop.app` 拖入 `/Applications`。
+2. 打开 `.dmg`，把 `Optinel.app` 拖入 `/Applications`。
 3. 如果从网络下载后提示“已损坏”或无法打开，移除隔离属性：
 
 ```bash
-sudo xattr -rd com.apple.quarantine /Applications/Navop.app
+sudo xattr -rd com.apple.quarantine /Applications/Optinel.app
 ```
 
 使用 `.tar.gz` 时，解压后同样把 `.app` 移到 `/Applications`，再按需执行上面的去隔离命令。
 
-首次连接局域网设备时，macOS 会请求“本地网络”权限。若之前拒绝过，请在“系统设置 > 隐私与安全性 > 本地网络”中重新允许 Navop。
+首次连接局域网设备时，macOS 会请求“本地网络”权限。若之前拒绝过，请在“系统设置 > 隐私与安全性 > 本地网络”中重新允许 Optinel。
 
 ## Windows 安装
 
-- **安装版**：运行 `.msi` 或 `navop-<version>-windows-x64.exe`（EXE 安装包），按向导完成安装。`.exe` 内嵌并启动同一套 MSI 安装流程，两者默认都安装到当前用户目录，创建开始菜单和桌面快捷方式，使用正常的 Windows 用户数据目录，并支持记住主密钥后自动解锁；使用默认位置时不需要管理员权限。
-- **免安装 ZIP**：解压 `navop-<version>-windows-x64.zip` 后直接运行目录中的 `navop.exe`。它不会创建快捷方式或文件关联，但仍使用正常的 Windows 用户数据目录。
+- **安装版**：运行 `.msi` 或 `optinel-<version>-windows-x64.exe`（EXE 安装包），按向导完成安装。`.exe` 内嵌并启动同一套 MSI 安装流程，两者默认都安装到当前用户目录，创建开始菜单和桌面快捷方式，使用正常的 Windows 用户数据目录，并支持记住主密钥后自动解锁；使用默认位置时不需要管理员权限。
+- **免安装 ZIP**：解压 `optinel-<version>-windows-x64.zip` 后直接运行目录中的 `optinel.exe`。它不会创建快捷方式或文件关联，但仍使用正常的 Windows 用户数据目录。
 - **便携版 ZIP**：解压 `...-portable.zip`，数据会写入解压目录下的 `data`，适合放在 U 盘或受控目录中使用。不要在普通 ZIP 旁放置标记文件，除非确实想切换到便携模式。
 
 如果 SmartScreen 提示未知发布者，请先确认文件来自上面的官方地址并通过 `sha256sums.txt` 校验，再决定是否继续。32 位 Windows 使用 `win32` 目标。
@@ -88,9 +90,9 @@ sudo xattr -rd com.apple.quarantine /Applications/Navop.app
 ### 便携版 tar.gz
 
 ```bash
-tar -xzf navop-<version>-linux-x64.tar.gz
-cd navop-<version>-linux-x64
-./navop
+tar -xzf optinel-<version>-linux-x64.tar.gz
+cd optinel-<version>-linux-x64
+./optinel
 ```
 
 `-portable.tar.gz` 解压后直接以 `<安装目录>/data` 作为数据目录，不会写入用户主目录。
@@ -99,34 +101,34 @@ cd navop-<version>-linux-x64
 
 ```bash
 # Linux x64
-sudo apt install ./navop_<version>_amd64.deb
-sudo dnf install ./navop-<version>-1.x86_64.rpm
-chmod +x navop_<version>_amd64.AppImage
-./navop_<version>_amd64.AppImage
+sudo apt install ./optinel_<version>_amd64.deb
+sudo dnf install ./optinel-<version>-1.x86_64.rpm
+chmod +x optinel_<version>_amd64.AppImage
+./optinel_<version>_amd64.AppImage
 
 # Linux ARM64
-sudo apt install ./navop_<version>_arm64.deb
-sudo dnf install ./navop-<version>-1.aarch64.rpm
-chmod +x navop_<version>_arm64.AppImage
-./navop_<version>_arm64.AppImage
+sudo apt install ./optinel_<version>_arm64.deb
+sudo dnf install ./optinel-<version>-1.aarch64.rpm
+chmod +x optinel_<version>_arm64.AppImage
+./optinel_<version>_arm64.AppImage
 ```
 
 这三种包随 Linux x64 与 ARM64 两个目标发布，文件名里的架构后缀不同：x64 用 `amd64`（deb / AppImage）和 `x86_64`（rpm），ARM64 用 `arm64`（deb / AppImage）和 `aarch64`（rpm）。
 
 ### GPU 图形依赖包
 
-如果启动时报 `Failed to create surface: Failed to create surface for any enabled backend`，说明系统缺少可用的图形后端库。Linux x64 和 arm64 都有对应的 GPU 图形依赖包：x64 用 `navop-<version>-linux-x64-gpu-stack.tar.gz`，arm64 用 `navop-<version>-linux-arm64-gpu-stack.tar.gz`。下载后解压并运行包内的 `install.sh`：
+如果启动时报 `Failed to create surface: Failed to create surface for any enabled backend`，说明系统缺少可用的图形后端库。Linux x64 和 arm64 都有对应的 GPU 图形依赖包：x64 用 `optinel-<version>-linux-x64-gpu-stack.tar.gz`，arm64 用 `optinel-<version>-linux-arm64-gpu-stack.tar.gz`。下载后解压并运行包内的 `install.sh`：
 
 ```bash
-mkdir navop-gpu-stack
-tar -xzf navop-<version>-linux-x64-gpu-stack.tar.gz -C navop-gpu-stack
-sudo navop-gpu-stack/install.sh --dry-run   # 先查看将要安装的依赖
-sudo navop-gpu-stack/install.sh
+mkdir optinel-gpu-stack
+tar -xzf optinel-<version>-linux-x64-gpu-stack.tar.gz -C optinel-gpu-stack
+sudo optinel-gpu-stack/install.sh --dry-run   # 先查看将要安装的依赖
+sudo optinel-gpu-stack/install.sh
 ```
 
-安装脚本是增量式的：系统已经能解析的 SONAME 会被跳过，宿主自带的版本优先；系统已有可用的 EGL 与 DRI 驱动时，整个 Mesa 渲染器也会跳过。`install.sh` 支持 `--dry-run`、`--force` 和 `--uninstall`，安装记录保存在 `/usr/lib/navop-gpu-stack/installed.tsv`；卸载只删除脚本实际写入的文件。该包以 glibc 2.28 为基线。
+安装脚本是增量式的：系统已经能解析的 SONAME 会被跳过，宿主自带的版本优先；系统已有可用的 EGL 与 DRI 驱动时，整个 Mesa 渲染器也会跳过。`install.sh` 支持 `--dry-run`、`--force` 和 `--uninstall`，安装记录保存在 `/usr/lib/optinel-gpu-stack/installed.tsv`；卸载只删除脚本实际写入的文件。该包以 glibc 2.28 为基线。
 
-## Scoop
+## Scoop (Navop)
 
 Scoop 安装的是便携形态，`data` 由 Scoop 管理：
 
@@ -137,7 +139,7 @@ scoop install navop
 
 后续用 `scoop update navop` 升级。Scoop 安装与 MSI/EXE 安装版使用不同的数据目录，切换安装方式时请按便携版说明迁移 `data`。
 
-## Flatpak
+## Flatpak (Navop)
 
 ```bash
 flatpak --user remote-add --if-not-exists flatpark https://dl.flatpark.org/flatpark.flatpakrepo
@@ -149,23 +151,23 @@ flatpak run dev.navop.Navop
 
 ## 便携版
 
-在可执行文件同目录放置标记文件 `navop.portable`（内容可以为空），应用就会把配置、状态和缓存写入 `<安装目录>/data`。也可以不改文件，直接用环境变量或命令行：
+在可执行文件同目录放置标记文件 `optinel.portable`（内容可以为空），应用就会把配置、状态和缓存写入 `<安装目录>/data`。也可以不改文件，直接用环境变量或命令行：
 
 ```bash
-NAVOP_PORTABLE=1 ./navop
-NAVOP_DATA_DIR=/path/to/data ./navop
-./navop --portable
-./navop --data-dir /path/to/data
+OPTINEL_PORTABLE=1 ./optinel
+OPTINEL_DATA_DIR=/path/to/data ./optinel
+./optinel --portable
+./optinel --data-dir /path/to/data
 ```
 
-`NAVOP_PORTABLE` 接受 `1`、`true`、`yes`、`on`。数据目录优先级为：`--data-dir` > `--portable` > `NAVOP_DATA_DIR` > `NAVOP_PORTABLE` 或标记文件 > 常规用户目录。
+`OPTINEL_PORTABLE` 接受 `1`、`true`、`yes`、`on`。数据目录优先级为：`--data-dir` > `--portable` > `OPTINEL_DATA_DIR` > `OPTINEL_PORTABLE` 或标记文件 > 常规用户目录。
 
 首次启动后，便携目录结构如下：
 
 ```text
 <安装目录>/
-├── navop
-├── navop.portable
+├── optinel
+├── optinel.portable
 └── data/
     ├── config/
     ├── state/
@@ -180,34 +182,30 @@ NAVOP_DATA_DIR=/path/to/data ./navop
 
 | 内容 | macOS | Linux | Windows |
 | --- | --- | --- | --- |
-| 配置 | `~/.config/navop` | `~/.config/navop` | `%APPDATA%\navop` |
-| 数据 | `~/Library/Application Support/navop` | `~/.local/share/navop` | `%APPDATA%\navop` |
-| 缓存 | `~/Library/Caches/navop` | `~/.cache/navop` | `%APPDATA%\navop` |
+| 配置 | `~/.config/optinel` | `~/.config/optinel` | `%APPDATA%\optinel` |
+| 数据 | `~/Library/Application Support/optinel` | `~/.local/share/optinel` | `%APPDATA%\optinel` |
+| 缓存 | `~/Library/Caches/optinel` | `~/.cache/optinel` | `%APPDATA%\optinel` |
 
-凭据保存在系统钥匙串或凭据存储中，服务名为 `com.navop.desktop`，bundle id 为 `com.onetcli.app`。卸载应用通常不会自动删除钥匙串条目和数据目录，需要按下面的步骤单独清理。
+凭据保存在系统钥匙串或凭据存储中，服务名为 `com.navop.desktop`，bundle id 为 `com.optinel.app`。卸载应用通常不会自动删除钥匙串条目和数据目录，需要按下面的步骤单独清理。
 
-如果同时安装了 Navop Shell 或 Navop Data，它们分别使用 `navop-shell` / `navop-data` 目录和独立的钥匙串条目，不会与 Navop 共用连接密文。不要把这几个目录合并或互相复制。
+如果同时安装了 Optinel Shell 或 Optinel Data，它们分别使用 `optinel-shell` / `optinel-data` 目录和独立的钥匙串条目，不会与 Optinel 共用连接密文。不要把这几个目录合并或互相复制。
 
 ## 文件关联与命令行打开
 
-Navop 注册 `.db`、`.duckdb`、`.md` 和 `.cast` 文件关联。双击这些文件会交给 Navop 打开；便携模式不注册系统关联，需要稳定关联时请使用安装版。
+Optinel 注册 `.db`、`.duckdb`、`.md` 和 `.cast` 文件关联。双击这些文件会交给 Optinel 打开；便携模式不注册系统关联，需要稳定关联时请使用安装版。
 
 命令行可以直接传入文件：
 
 ```bash
-navop ./data.db
-navop ./notes.md
+optinel ./data.db
+optinel ./notes.md
 ```
 
-Windows 使用 `navop.exe`。如果系统仍把关联指向旧版本，先用安装包重装，或在系统“默认应用”中重新选择。
+Windows 使用 `optinel.exe`。如果系统仍把关联指向旧版本，先用安装包重装，或在系统“默认应用”中重新选择。
 
 ## 应用内更新与回退
 
-安装版、普通 ZIP 和其他常规安装形态可以在设置中开启自动检查或手动检查更新。Navop 读取 `https://navop.pdyyds.cn/updates/latest.json`；如果同时安装了精简版，它们各自读取自己的更新清单，互不影响。
-
-便携版（包括 Windows `-portable.zip`、Linux `-portable.tar.gz` 和 Scoop 安装）没有应用内更新，也不会自动检查更新，需要按“便携版”一节的步骤手工升级。
-
-回退到旧版本时，下载旧版安装包覆盖安装即可，连接和设置通常保留在数据目录中。但如果新版本升级过本地数据结构，旧版本可能无法读取；回退前先备份数据目录。
+本地分支从源码更新，默认未配置公开更新源。替换程序前请退出 Optinel 并备份配置。旧版本可能不支持 VPN 路由或较新的数据格式。
 
 ## 卸载与保留数据
 
@@ -215,35 +213,35 @@ Windows 使用 `navop.exe`。如果系统仍把关联指向旧版本，先用安
 
 ### macOS
 
-把 `Navop.app` 移到废纸篓。然后按需删除：
+把 `Optinel.app` 移到废纸篓。然后按需删除：
 
 ```text
-~/Library/Application Support/navop
-~/Library/Caches/navop
-~/.config/navop
+~/Library/Application Support/optinel
+~/Library/Caches/optinel
+~/.config/optinel
 ```
 
 ### Windows
 
-在“设置 > 应用”中卸载 Navop。安装版会移除程序文件，但保留 `%APPDATA%\navop`；便携版直接删除整个解压目录即可。需要彻底清理时再删除 `%APPDATA%\navop`。
+在“设置 > 应用”中卸载 Optinel。安装版会移除程序文件，但保留 `%APPDATA%\optinel`；便携版直接删除整个解压目录即可。需要彻底清理时再删除 `%APPDATA%\optinel`。
 
 ### Linux
 
 便携版删除解压目录；deb/rpm 安装版用包管理器卸载：
 
 ```bash
-sudo apt remove navop
-sudo dnf remove navop
+sudo apt remove optinel
+sudo dnf remove optinel
 ```
 
-AppImage 直接删除文件。之后按需删除 `~/.local/share/navop`、`~/.config/navop` 和 `~/.cache/navop`。
+AppImage 直接删除文件。之后按需删除 `~/.local/share/optinel`、`~/.config/optinel` 和 `~/.cache/optinel`。
 
 ## 安装后验证清单
 
-- [ ] 应用名与图标为 Navop。
-- [ ] “关于”页显示的版本与下载页一致。
-- [ ] 数据目录创建为 `navop`，没有混入其他目录。
+- [ ] 应用名与图标为 Optinel。
+- [ ] “设置 → 关于”中的版本与构建版本一致。
+- [ ] 全新安装使用 `optinel` 目录。升级时可能继续使用现有的 `navop` 目录。
 - [ ] 文件关联包含 `.db`、`.duckdb`、`.md`、`.cast`。
-- [ ] Public MCP 的发现名为 `navop`。
-- [ ] 更新检查读取的是 Navop 的更新清单。
+- [ ] Public MCP 保留 `navop` 发现名，兼容上游 CLI。
+- [ ] 默认构建显示本地更新说明。
 - [ ] 能新建一个测试连接并成功执行“测试连接”。

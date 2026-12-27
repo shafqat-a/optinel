@@ -111,10 +111,10 @@ jobs:
           # 包自报版本（env!("CARGO_PKG_VERSION")）与 feed 比较会错。
           status=0
           for manifest in \
-            crates/navop_app/Cargo.toml \
-            apps/navop/Cargo.toml \
-            apps/navop-shell/Cargo.toml \
-            apps/navop-data/Cargo.toml
+            crates/optinel_app/Cargo.toml \
+            apps/optinel/Cargo.toml \
+            apps/optinel-shell/Cargo.toml \
+            apps/optinel-data/Cargo.toml
           do
             manifest_version="$(
               awk -F'"' '
@@ -131,7 +131,7 @@ jobs:
           if [ "$status" -ne 0 ]; then
             exit 1
           fi
-          echo "Verified unified product versions: $expected_version (navop / navop-shell / navop-data)"
+          echo "Verified unified product versions: $expected_version (optinel / optinel-shell / optinel-data)"
 
       - name: Verify changelog entry
         env:
@@ -167,9 +167,9 @@ jobs:
           # 每个矩阵项对应一个 runner；products 是按依赖顺序排列的空格分隔包名。
           # 各产品在同一 target 下依次编译，复用依赖缓存但不合并 Cargo features，
           # 三个 bin 仍按各自 Product 身份和领域注册表装配、分别打包。
-          all_products="navop navop-shell navop-data"
-          standalone_products="navop-shell navop-data"
-          full_product="navop"
+          all_products="optinel optinel-shell optinel-data"
+          standalone_products="optinel-shell optinel-data"
+          full_product="optinel"
           # 两个 macOS 平台都按产品拆成三个并行 job，每个 job 只编译一个产品：
           # - macos-arm64 冷缓存下三个产品串行编译约 7 小时，会撞上托管 runner
           #   的单 job 上限（5 小时 timeout / 6 小时硬上限）；
@@ -177,12 +177,12 @@ jobs:
           #   相对 360min timeout 只剩约 1h23m 余量，runner 变慢或多一点代码就会
           #   被超时砍掉。
           # artifact_suffix 让同一平台三个 job 的 artifact 名不冲突。
-          macos_arm64_navop='{"target":"aarch64-apple-darwin","os":"macos-latest","public_label":"macos-arm64","artifact_suffix":"-navop","fixed_products":"navop","arm_linux":false,"windows_arch":""}'
-          macos_arm64_shell='{"target":"aarch64-apple-darwin","os":"macos-latest","public_label":"macos-arm64","artifact_suffix":"-navop-shell","fixed_products":"navop-shell","arm_linux":false,"windows_arch":""}'
-          macos_arm64_data='{"target":"aarch64-apple-darwin","os":"macos-latest","public_label":"macos-arm64","artifact_suffix":"-navop-data","fixed_products":"navop-data","arm_linux":false,"windows_arch":""}'
-          macos_x64_navop='{"target":"x86_64-apple-darwin","os":"macos-15-intel","public_label":"macos-x64","artifact_suffix":"-navop","fixed_products":"navop","arm_linux":false,"windows_arch":""}'
-          macos_x64_shell='{"target":"x86_64-apple-darwin","os":"macos-15-intel","public_label":"macos-x64","artifact_suffix":"-navop-shell","fixed_products":"navop-shell","arm_linux":false,"windows_arch":""}'
-          macos_x64_data='{"target":"x86_64-apple-darwin","os":"macos-15-intel","public_label":"macos-x64","artifact_suffix":"-navop-data","fixed_products":"navop-data","arm_linux":false,"windows_arch":""}'
+          macos_arm64_optinel='{"target":"aarch64-apple-darwin","os":"macos-latest","public_label":"macos-arm64","artifact_suffix":"-optinel","fixed_products":"optinel","arm_linux":false,"windows_arch":""}'
+          macos_arm64_shell='{"target":"aarch64-apple-darwin","os":"macos-latest","public_label":"macos-arm64","artifact_suffix":"-optinel-shell","fixed_products":"optinel-shell","arm_linux":false,"windows_arch":""}'
+          macos_arm64_data='{"target":"aarch64-apple-darwin","os":"macos-latest","public_label":"macos-arm64","artifact_suffix":"-optinel-data","fixed_products":"optinel-data","arm_linux":false,"windows_arch":""}'
+          macos_x64_optinel='{"target":"x86_64-apple-darwin","os":"macos-15-intel","public_label":"macos-x64","artifact_suffix":"-optinel","fixed_products":"optinel","arm_linux":false,"windows_arch":""}'
+          macos_x64_shell='{"target":"x86_64-apple-darwin","os":"macos-15-intel","public_label":"macos-x64","artifact_suffix":"-optinel-shell","fixed_products":"optinel-shell","arm_linux":false,"windows_arch":""}'
+          macos_x64_data='{"target":"x86_64-apple-darwin","os":"macos-15-intel","public_label":"macos-x64","artifact_suffix":"-optinel-data","fixed_products":"optinel-data","arm_linux":false,"windows_arch":""}'
           linux_x64='{"target":"x86_64-unknown-linux-gnu","os":"ubuntu-latest","public_label":"linux-x64","artifact_suffix":"","arm_linux":false,"windows_arch":""}'
           linux_arm64='{"target":"aarch64-unknown-linux-gnu","os":"ubuntu-24.04-arm","public_label":"linux-arm64","artifact_suffix":"","arm_linux":true,"windows_arch":""}'
           windows_x64='{"target":"x86_64-pc-windows-msvc","os":"windows-latest","public_label":"windows-x64","artifact_suffix":"","arm_linux":false,"windows_arch":"x64"}'
@@ -190,10 +190,10 @@ jobs:
 
           case "$RELEASE_PLATFORM" in
             all)
-              platforms=("$macos_arm64_navop" "$macos_arm64_shell" "$macos_arm64_data" "$macos_x64_navop" "$macos_x64_shell" "$macos_x64_data" "$linux_x64" "$linux_arm64" "$windows_x64" "$windows_x86")
+              platforms=("$macos_arm64_optinel" "$macos_arm64_shell" "$macos_arm64_data" "$macos_x64_optinel" "$macos_x64_shell" "$macos_x64_data" "$linux_x64" "$linux_arm64" "$windows_x64" "$windows_x86")
               ;;
-            macos-arm64) platforms=("$macos_arm64_navop" "$macos_arm64_shell" "$macos_arm64_data") ;;
-            macos-x64) platforms=("$macos_x64_navop" "$macos_x64_shell" "$macos_x64_data") ;;
+            macos-arm64) platforms=("$macos_arm64_optinel" "$macos_arm64_shell" "$macos_arm64_data") ;;
+            macos-x64) platforms=("$macos_x64_optinel" "$macos_x64_shell" "$macos_x64_data") ;;
             linux-x64) platforms=("$linux_x64") ;;
             linux-arm64) platforms=("$linux_arm64") ;;
             windows-x64) platforms=("$windows_x64") ;;
@@ -225,24 +225,24 @@ jobs:
           for platform in "${platforms[@]}"; do
             products="$selected_products"
             case "$platform" in
-              *'"fixed_products":"navop"'*)
+              *'"fixed_products":"optinel"'*)
                 # 拆出来的 macOS job（arm64 / x64 各三个）只编译固定产品，按 products 输入过滤。
                 if [ "$RELEASE_PRODUCTS" = "standalone" ]; then
                   continue
                 fi
-                products="navop"
+                products="optinel"
                 ;;
-              *'"fixed_products":"navop-shell"'*)
+              *'"fixed_products":"optinel-shell"'*)
                 if [ "$RELEASE_PRODUCTS" = "full" ]; then
                   continue
                 fi
-                products="navop-shell"
+                products="optinel-shell"
                 ;;
-              *'"fixed_products":"navop-data"'*)
+              *'"fixed_products":"optinel-data"'*)
                 if [ "$RELEASE_PRODUCTS" = "full" ]; then
                   continue
                 fi
-                products="navop-data"
+                products="optinel-data"
                 ;;
               *'"public_label":"linux-arm64"'*|*'"public_label":"win32"'*)
                 # 这两个平台历史上只发布全量包（32 位 Windows 编不了
@@ -255,10 +255,10 @@ jobs:
             has_full=false
             has_standalone=false
             case " $products " in
-              *" navop "*) has_full=true ;;
+              *" optinel "*) has_full=true ;;
             esac
             case " $products " in
-              *" navop-shell "*|*" navop-data "*) has_standalone=true ;;
+              *" optinel-shell "*|*" optinel-data "*) has_standalone=true ;;
             esac
             entries+=("${platform%?},\"products\":\"${products}\",\"has_full\":${has_full},\"has_standalone\":${has_standalone}}")
           done
@@ -320,9 +320,9 @@ jobs:
             ~/.cargo/registry/index/
             ~/.cargo/registry/cache/
             ~/.cargo/git/db/
-          key: navop-cargo-inputs-v1-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          key: optinel-cargo-inputs-v1-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            navop-cargo-inputs-v1-${{ runner.os }}-
+            optinel-cargo-inputs-v1-${{ runner.os }}-
             release-cargo-inputs-${{ runner.os }}-${{ matrix.target }}-
 
       - name: Free disk space (macOS)
@@ -408,7 +408,7 @@ jobs:
           echo "ONETCLI_VERSION=${VERSION#v}" >> "$GITHUB_ENV"
           # 公开产物名统一 {product}-{version}-{label}。全量安装器步骤使用
           # PUBLIC_BASENAME；其余步骤在各产品循环内计算 public_basename。
-          echo "PUBLIC_BASENAME=navop-${VERSION#v}-${{ matrix.public_label }}" >> "$GITHUB_ENV"
+          echo "PUBLIC_BASENAME=optinel-${VERSION#v}-${{ matrix.public_label }}" >> "$GITHUB_ENV"
 
       - name: Verify secrets are set
         shell: bash
@@ -431,8 +431,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          NAVOP_PUBLIC_BASE_URL: ${{ vars.NAVOP_PUBLIC_BASE_URL }}
-          NAVOP_WEBSITE_BASE_URL: ${{ vars.NAVOP_WEBSITE_BASE_URL }}
+          OPTINEL_PUBLIC_BASE_URL: ${{ vars.OPTINEL_PUBLIC_BASE_URL }}
+          OPTINEL_WEBSITE_BASE_URL: ${{ vars.OPTINEL_WEBSITE_BASE_URL }}
           ONETCLI_TEAM_MANAGEMENT_URL_TEMPLATE: ${{ vars.ONETCLI_TEAM_MANAGEMENT_URL_TEMPLATE }}
         run: |
           set -euo pipefail
@@ -449,7 +449,7 @@ jobs:
           echo "CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-}"
           echo "CARGO_PROFILE_RELEASE_LTO=${CARGO_PROFILE_RELEASE_LTO:-}"
           echo "CARGO_PROFILE_RELEASE_CODEGEN_UNITS=${CARGO_PROFILE_RELEASE_CODEGEN_UNITS:-}"
-          # 三个 app crate 都依赖 navop_app（default-features=false + 显式
+          # 三个 app crate 都依赖 optinel_app（default-features=false + 显式
           # feature 列表）。逐包构建保留各产品的 feature 边界，避免 Cargo 把
           # 全量产品的 database 等特性合并进独立产品；相同依赖仍复用缓存。
           read -r -a products <<< '${{ matrix.products }}'
@@ -461,7 +461,7 @@ jobs:
               #
               # No platform overrides the feature set: the default set is the one
               # shape all three platforms ship, and it leaves `embedded-webview`
-              # out (see crates/navop_app/Cargo.toml). The HTML preview host on Linux is
+              # out (see crates/optinel_app/Cargo.toml). The HTML preview host on Linux is
               # WebKitGTK 4.1, which cannot be provided with the package, and an
               # in-app HTML preview that works on two platforms but not the third
               # is not worth a second shape to test and release.
@@ -483,8 +483,8 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-          NAVOP_PUBLIC_BASE_URL: ${{ vars.NAVOP_PUBLIC_BASE_URL }}
-          NAVOP_WEBSITE_BASE_URL: ${{ vars.NAVOP_WEBSITE_BASE_URL }}
+          OPTINEL_PUBLIC_BASE_URL: ${{ vars.OPTINEL_PUBLIC_BASE_URL }}
+          OPTINEL_WEBSITE_BASE_URL: ${{ vars.OPTINEL_WEBSITE_BASE_URL }}
           ONETCLI_TEAM_MANAGEMENT_URL_TEMPLATE: ${{ vars.ONETCLI_TEAM_MANAGEMENT_URL_TEMPLATE }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:VCToolsInstallDir)) {
@@ -524,17 +524,17 @@ jobs:
           # (x86_64/aarch64)，i686 无法编译。win32 构建先剔除该 feature。
           # 这是唯一一处显式写 feature 列表的地方，内容是「默认集减去 shell-plugins」，
           # 所以不要在这里补回 `embedded-webview`：默认集本身已经不带它了
-          # （见 crates/navop_app/Cargo.toml），补回来会让 win32 成为唯一的另一种形态。
+          # （见 crates/optinel_app/Cargo.toml），补回来会让 win32 成为唯一的另一种形态。
           # 这些开关只服务全量包，独立包只跟随自己的默认特性。逐包调用 Cargo
           # 可防止全量产品的 features 合并进独立产品。
           $products = "${{ matrix.products }}".Split(" ", [StringSplitOptions]::RemoveEmptyEntries)
           foreach ($product in $products) {
-            $features = if ($product -ne "navop") {
+            $features = if ($product -ne "optinel") {
               @()
             } elseif ($target -eq "i686-pc-windows-msvc") {
-              @("--no-default-features", "--features", "navop/wasm-components,navop/windows-native-rdp")
+              @("--no-default-features", "--features", "optinel/wasm-components,optinel/windows-native-rdp")
             } else {
-              @("--features", "navop/windows-native-rdp")
+              @("--features", "optinel/windows-native-rdp")
             }
             cargo build `
               --release `
@@ -622,9 +622,9 @@ jobs:
           mkdir -p updater-artifacts
           for product in ${{ matrix.products }}; do
             case "$product" in
-              navop) bundle_name="Navop" ;;
-              navop-shell) bundle_name="Navop Shell" ;;
-              navop-data) bundle_name="Navop Data" ;;
+              optinel) bundle_name="Optinel" ;;
+              optinel-shell) bundle_name="Optinel Shell" ;;
+              optinel-data) bundle_name="Optinel Data" ;;
               *) echo "::error::Unsupported product: $product"; exit 1 ;;
             esac
             archive="${product}-${{ matrix.target }}.tar.gz"
@@ -645,7 +645,7 @@ jobs:
           for product in ${{ matrix.products }}; do
             archive="${product}-${{ matrix.target }}.tar.gz"
             public_basename="${product}-${ONETCLI_VERSION}-${{ matrix.public_label }}"
-            if [ "$product" = "navop" ]; then
+            if [ "$product" = "optinel" ]; then
               # 全量：desktop/mime/icons 在工作流里就地打包。package 保留给
               # 后续 deb/rpm/AppImage 安装器步骤复用。
               rm -rf package
@@ -656,12 +656,15 @@ jobs:
               mkdir -p package/usr/share/mime/packages
               mkdir -p package/usr/share/icons/hicolor/128x128/apps
               mkdir -p package/usr/share/icons/hicolor/256x256/apps
-              mkdir -p package/usr/share/icons/hicolor/512x515/apps
-              cp resources/linux/navop.desktop package/usr/share/applications/
-              cp resources/linux/navop.xml package/usr/share/mime/packages/
-              cp resources/linux/navop-128.png package/usr/share/icons/hicolor/128x128/apps/navop.png
-              cp resources/linux/navop-256.png package/usr/share/icons/hicolor/256x256/apps/navop.png
-              cp resources/linux/navop-512.png package/usr/share/icons/hicolor/512x515/apps/navop.png
+              mkdir -p package/usr/share/icons/hicolor/512x512/apps
+              mkdir -p package/usr/share/doc/optinel
+              cp NOTICE LICENSE-APACHE NAVOP_LICENSE package/usr/share/doc/optinel/
+              cp crates/core/assets/open-sans/OFL.txt package/usr/share/doc/optinel/OpenSans-OFL.txt
+              cp resources/linux/optinel.desktop package/usr/share/applications/
+              cp resources/linux/optinel.xml package/usr/share/mime/packages/
+              cp resources/linux/optinel-128.png package/usr/share/icons/hicolor/128x128/apps/optinel.png
+              cp resources/linux/optinel-256.png package/usr/share/icons/hicolor/256x256/apps/optinel.png
+              cp resources/linux/optinel-512.png package/usr/share/icons/hicolor/512x512/apps/optinel.png
               tar \
                 --sort=name \
                 --mtime='UTC 1970-01-01' \
@@ -681,17 +684,19 @@ jobs:
 
             # Portable variant: the very same binary plus the marker file the
             # application looks for next to the executable. With the marker
-            # present Navop keeps config, state and cache under ./data instead of
+            # present Optinel keeps config, state and cache under ./data instead of
             # the host user directories, so the extracted directory can be moved
             # around as a whole. External dependencies are still required, exactly
             # like the regular package.
             # Keep this in sync with PORTABLE_MARKER_FILE in
             # crates/core/src/app_paths.rs; script/test-release-packaging.mjs
             # asserts the two never drift apart.
-            if [ "$product" = "navop" ]; then
+            if [ "$product" = "optinel" ]; then
               PORTABLE_MARKER_FILE="$product.portable"
               rm -rf portable-package
               mkdir -p portable-package
+              cp NOTICE LICENSE-APACHE NAVOP_LICENSE portable-package/
+              cp crates/core/assets/open-sans/OFL.txt portable-package/OpenSans-OFL.txt
               cp "target/${{ matrix.target }}/release/$product" portable-package/
               : > "portable-package/${PORTABLE_MARKER_FILE}"
               tar \
@@ -716,12 +721,12 @@ jobs:
           # against the same glibc 2.28 baseline as the binary above, because the
           # host loader resolves the collected libraries directly.
           script/package-linux-gpu-stack-docker.sh \
-            --binary "target/${{ matrix.target }}/release/navop" \
+            --binary "target/${{ matrix.target }}/release/optinel" \
             --target "${{ matrix.target }}" \
             --output dist-gpu-stack
           # Publish it under the same versioned public name as every other
           # asset, so a download page cannot mistake it for an unversioned file.
-          cp dist-gpu-stack/navop-gpu-stack-linux-*.tar.gz "${PUBLIC_BASENAME}-gpu-stack.tar.gz"
+          cp dist-gpu-stack/optinel-gpu-stack-linux-*.tar.gz "${PUBLIC_BASENAME}-gpu-stack.tar.gz"
 
       - name: Install Linux packaging dependencies
         if: matrix.has_full && runner.os == 'Linux'
@@ -743,26 +748,24 @@ jobs:
             aarch64-*) DEB_ARCH="arm64"; RPM_ARCH="aarch64"; LINUXDEPLOY_ARCH="aarch64" ;;
             *) echo "::error::Unsupported Linux installer target: ${{ matrix.target }}"; exit 1 ;;
           esac
-          DEB_NAME="navop_${PACKAGE_VERSION}_${DEB_ARCH}.deb"
-          RPM_NAME="navop-${PACKAGE_VERSION}-1.${RPM_ARCH}.rpm"
-          APPIMAGE_NAME="navop_${PACKAGE_VERSION}_${DEB_ARCH}.AppImage"
+          DEB_NAME="optinel_${PACKAGE_VERSION}_${DEB_ARCH}.deb"
+          RPM_NAME="optinel-${PACKAGE_VERSION}-1.${RPM_ARCH}.rpm"
+          APPIMAGE_NAME="optinel_${PACKAGE_VERSION}_${DEB_ARCH}.AppImage"
 
-          rm -rf package-deb rpmbuild Navop.AppDir "linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage"
+          rm -rf package-deb rpmbuild Optinel.AppDir "linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage"
 
           mkdir -p package-deb/DEBIAN
           cp -a package/. package-deb/
           cat > package-deb/DEBIAN/control <<EOF
-          Package: navop
+          Package: optinel
           Version: ${PACKAGE_VERSION}
           Section: utils
           Priority: optional
           Architecture: ${DEB_ARCH}
-          Provides: onetcli
-          Replaces: onetcli
-          Conflicts: onetcli
-          Maintainer: feigeCode <noreply@github.com>
-          Homepage: https://github.com/feigeCode/navop
-          Description: Navop - Database, SSH, Terminal, AI Tools
+          Maintainer: Optinel contributors <noreply@github.com>
+          Homepage: https://github.com/shafqat-a/optinel
+          Description: Optinel - Database, SSH, Terminal, AI Tools
+           Optinel was forked from NavOps. https://github.com/feigeCode/navop
           EOF
           cat > package-deb/DEBIAN/postinst <<'EOF'
           #!/bin/sh
@@ -789,21 +792,20 @@ jobs:
 
           RPM_ROOT="${PWD}/rpmbuild"
           mkdir -p "${RPM_ROOT}"/{BUILD,BUILDROOT,RPMS,SOURCES,SPECS,SRPMS}
-          tar czf "${RPM_ROOT}/SOURCES/navop-${PACKAGE_VERSION}.tar.gz" -C package .
-          cat > "${RPM_ROOT}/SPECS/navop.spec" <<EOF
-          Name: navop
+          tar czf "${RPM_ROOT}/SOURCES/optinel-${PACKAGE_VERSION}.tar.gz" -C package .
+          cat > "${RPM_ROOT}/SPECS/optinel.spec" <<EOF
+          Name: optinel
           Version: ${PACKAGE_VERSION}
           Release: 1%{?dist}
-          Summary: Navop - Database, SSH, Terminal, AI Tools
-          License: Apache-2.0
-          URL: https://github.com/feigeCode/navop
+          Summary: Optinel - Database, SSH, Terminal, AI Tools
+          License: Apache-2.0 AND LicenseRef-Navop AND OFL-1.1
+          URL: https://github.com/shafqat-a/optinel
           BuildArch: ${RPM_ARCH}
-          Provides: onetcli = %{version}-%{release}
-          Obsoletes: onetcli < %{version}-%{release}
           Source0: %{name}-%{version}.tar.gz
 
           %description
-          Navop - Database, SSH, Terminal, AI Tools.
+          Optinel - Database, SSH, Terminal, AI Tools.
+          Optinel was forked from NavOps. https://github.com/feigeCode/navop
 
           %prep
           mkdir -p %{_builddir}/%{name}-%{version}
@@ -824,20 +826,21 @@ jobs:
           update-desktop-database /usr/share/applications >/dev/null 2>&1 || :
 
           %files
-          /usr/bin/navop
-          /usr/share/applications/navop.desktop
-          /usr/share/mime/packages/navop.xml
-          /usr/share/icons/hicolor/128x128/apps/navop.png
-          /usr/share/icons/hicolor/256x256/apps/navop.png
-          /usr/share/icons/hicolor/512x515/apps/navop.png
+          /usr/bin/optinel
+          /usr/share/doc/optinel
+          /usr/share/applications/optinel.desktop
+          /usr/share/mime/packages/optinel.xml
+          /usr/share/icons/hicolor/128x128/apps/optinel.png
+          /usr/share/icons/hicolor/256x256/apps/optinel.png
+          /usr/share/icons/hicolor/512x512/apps/optinel.png
           EOF
-          rpmbuild --define "_topdir ${RPM_ROOT}" -bb "${RPM_ROOT}/SPECS/navop.spec"
-          generated_rpm="$(find "${RPM_ROOT}/RPMS" -name "navop-${PACKAGE_VERSION}-1*.${RPM_ARCH}.rpm" -print -quit)"
+          rpmbuild --define "_topdir ${RPM_ROOT}" -bb "${RPM_ROOT}/SPECS/optinel.spec"
+          generated_rpm="$(find "${RPM_ROOT}/RPMS" -name "optinel-${PACKAGE_VERSION}-1*.${RPM_ARCH}.rpm" -print -quit)"
           test -n "${generated_rpm}"
           cp "${generated_rpm}" "${RPM_NAME}"
 
-          mkdir -p Navop.AppDir
-          cp -a package/. Navop.AppDir/
+          mkdir -p Optinel.AppDir
+          cp -a package/. Optinel.AppDir/
           curl -L -o "linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage" \
             "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage"
           chmod +x "linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage"
@@ -856,10 +859,10 @@ jobs:
           test -s "${RUNTIME_FILE}"
           chmod +x "${RUNTIME_FILE}"
           VERSION="${PACKAGE_VERSION}" LDAI_RUNTIME_FILE="${PWD}/${RUNTIME_FILE}" APPIMAGE_EXTRACT_AND_RUN=1 "./linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage" \
-            --appdir Navop.AppDir \
-            --executable Navop.AppDir/usr/bin/navop \
-            --desktop-file resources/linux/navop.desktop \
-            --icon-file package/usr/share/icons/hicolor/512x515/apps/navop.png \
+            --appdir Optinel.AppDir \
+            --executable Optinel.AppDir/usr/bin/optinel \
+            --desktop-file resources/linux/optinel.desktop \
+            --icon-file package/usr/share/icons/hicolor/512x512/apps/optinel.png \
             --output appimage
           generated_appimage="$(find . -maxdepth 1 -name '*.AppImage' ! -name "linuxdeploy-${LINUXDEPLOY_ARCH}.AppImage" -print -quit)"
           test -n "${generated_appimage}"
@@ -885,6 +888,10 @@ jobs:
             }
             New-Item -ItemType Directory -Force $stageDir | Out-Null
             New-Item -ItemType Directory -Force portable-package | Out-Null
+            foreach ($destination in @($stageDir, "portable-package")) {
+              Copy-Item -Path "NOTICE", "LICENSE-APACHE", "NAVOP_LICENSE" -Destination $destination
+              Copy-Item "crates/core/assets/open-sans/OFL.txt" "$destination/OpenSans-OFL.txt"
+            }
             Copy-Item "target/${{ matrix.target }}/release/$binary" "$stageDir/$binary"
             Copy-Item "target/${{ matrix.target }}/release/$binary" "portable-package/$binary"
             # 便携标记文件名按产品身份区分，与 core/src/app_paths.rs 保持一致。
@@ -912,32 +919,32 @@ jobs:
           if ($msiVersion -notmatch '^\d+\.\d+\.\d+$') {
             $msiVersion = '0.0.0'
           }
-          wix build installer/windows/navop.wxs `
+          wix build installer/windows/optinel.wxs `
             -ext WixToolset.UI.wixext `
             -culture en-US `
-            -loc installer/windows/navop.wxl `
+            -loc installer/windows/optinel.wxl `
             -arch ${{ matrix.windows_arch }} `
             -d Version="$msiVersion" `
-            -d SourceDir="${{ github.workspace }}\product-package\navop" `
-            -d IconPath="${{ github.workspace }}\resources\windows\navop.ico" `
+            -d SourceDir="${{ github.workspace }}\product-package\optinel" `
+            -d IconPath="${{ github.workspace }}\resources\windows\optinel.ico" `
             -out "${env:PUBLIC_BASENAME}.msi"
-          wix build installer/windows/navop-bundle.wxs `
+          wix build installer/windows/optinel-bundle.wxs `
             -ext WixToolset.BootstrapperApplications.wixext `
             -arch ${{ matrix.windows_arch }} `
             -d Version="$msiVersion" `
             -d MsiPath="${{ github.workspace }}\${env:PUBLIC_BASENAME}.msi" `
-            -d IconPath="${{ github.workspace }}\resources\windows\navop.ico" `
+            -d IconPath="${{ github.workspace }}\resources\windows\optinel.ico" `
             -out "${env:PUBLIC_BASENAME}.exe"
 
       - name: Build Windows product installers
         if: runner.os == 'Windows' && matrix.has_standalone
         shell: pwsh
         run: |
-          # 独立产品用 build-product-installer.ps1（navop-product.wxs +
-          # navop-product-bundle.wxs，UpgradeCode 按 Product 固定），产物
+          # 独立产品用 build-product-installer.ps1（optinel-product.wxs +
+          # optinel-product-bundle.wxs，UpgradeCode 按 Product 固定），产物
           # {Product}-{Version}-{Arch}.msi/.exe 再改名进公开命名。
           foreach ($product in "${{ matrix.products }}".Split(" ", [StringSplitOptions]::RemoveEmptyEntries)) {
-            if ($product -eq "navop") {
+            if ($product -eq "optinel") {
               continue
             }
             # 每个独立产品有自己的 ico，安装包与卸载项都跟着产品身份走。
@@ -962,8 +969,8 @@ jobs:
         if: matrix.has_full && runner.os == 'Windows'
         shell: pwsh
         run: |
-          # validate-windows-msi.ps1 断言的是全量 navop.wxs 的 MSI 表结构
-          # （快捷方式/Directory 名），独立产品 MSI 用 navop-product.wxs，
+          # validate-windows-msi.ps1 断言的是全量 optinel.wxs 的 MSI 表结构
+          # （快捷方式/Directory 名），独立产品 MSI 用 optinel-product.wxs，
           # 不适用该校验（build-product-installer.ps1 内部自带断言）。
           ./script/validate-windows-msi.ps1 `
             -Path "${env:PUBLIC_BASENAME}.msi" `
@@ -981,14 +988,14 @@ jobs:
         with:
           name: release-${{ matrix.public_label }}${{ matrix.artifact_suffix }}-packages
           path: |
-            navop-*-${{ matrix.public_label }}.tar.gz
-            navop-*-${{ matrix.public_label }}-portable.tar.gz
-            navop-*-${{ matrix.public_label }}-gpu-stack.tar.gz
-            navop-*-${{ matrix.public_label }}.dmg
-            navop-*-${{ matrix.public_label }}.zip
-            navop-*-${{ matrix.public_label }}-portable.zip
-            navop-*-${{ matrix.public_label }}.msi
-            navop-*-${{ matrix.public_label }}.exe
+            optinel-*-${{ matrix.public_label }}.tar.gz
+            optinel-*-${{ matrix.public_label }}-portable.tar.gz
+            optinel-*-${{ matrix.public_label }}-gpu-stack.tar.gz
+            optinel-*-${{ matrix.public_label }}.dmg
+            optinel-*-${{ matrix.public_label }}.zip
+            optinel-*-${{ matrix.public_label }}-portable.zip
+            optinel-*-${{ matrix.public_label }}.msi
+            optinel-*-${{ matrix.public_label }}.exe
           if-no-files-found: error
 
       - name: Upload Linux installer artifacts
@@ -996,11 +1003,11 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           # 每个架构各自一份：deb/rpm/AppImage 都在本 job 里现做。
-          name: navop-${{ matrix.public_label }}-installers
+          name: optinel-${{ matrix.public_label }}-installers
           path: |
-            navop_*.deb
-            navop-*.rpm
-            navop_*.AppImage
+            optinel_*.deb
+            optinel-*.rpm
+            optinel_*.AppImage
           if-no-files-found: error
 
   release:
@@ -1061,8 +1068,8 @@ jobs:
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             if ! gh release download "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
-              --pattern "navop-*" \
-              --pattern "navop_*" \
+              --pattern "optinel-*" \
+              --pattern "optinel_*" \
               --dir publish; then
               echo "No existing release assets found; publishing only newly built artifacts."
             fi
@@ -1070,7 +1077,7 @@ jobs:
           cp -a artifacts/. publish/
           cd publish
           shopt -s nullglob
-          release_files=(navop-* navop_*)
+          release_files=(optinel-* optinel_*)
           if [ "${#release_files[@]}" -eq 0 ]; then
             echo "::error::No release artifacts found for checksum generation"
             exit 1
@@ -1118,20 +1125,20 @@ jobs:
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Navop $RELEASE_TAG" \
+              --title "Optinel $RELEASE_TAG" \
               ${prerelease_args[@]+"${prerelease_args[@]}"} \
               --notes-file release-notes.md
           else
             gh release create "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
               --verify-tag \
-              --title "Navop $RELEASE_TAG" \
+              --title "Optinel $RELEASE_TAG" \
               ${prerelease_args[@]+"${prerelease_args[@]}"} \
               --notes-file release-notes.md
           fi
 
           shopt -s nullglob
-          new_files=(artifacts/navop-* artifacts/navop_*)
+          new_files=(artifacts/optinel-* artifacts/optinel_*)
           if [ "${#new_files[@]}" -eq 0 ]; then
             echo "::error::No newly built release assets found"
             exit 1

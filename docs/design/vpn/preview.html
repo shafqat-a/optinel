@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>VPN connections · Optinel design preview</title>
+<meta name="description" content="Optinel was forked from NavOps. Try VPN routing for SSH and RDP with sample data.">
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:light;
+  --bg:#f6f6f9; --canvas:#fff; --shell:#e8e9ee; --tree:#f0f1f5; --soft:#f3f4f7;
+  --ink:#1d1d21; --muted:#61646f; --weak:#767986; --line:#dbdde5; --rule:#e8e9ef;
+  --blue:#0869d7; --pressed:#0557b3; --selection:#e2efff; --green:#14834b;
+  --red:#be2a31; --alert:#fff3df; --warn:#884e0b; --info:#edf5ff; --focus:#1e86fc;
+  --tint:#e6effe; --violet:#7850c8; --teal:#007c80; --amber:#a35d12;
+  --sz:14px; --small:12px; --section:16px; --title:20px; --radius:12px;
+  font:400 var(--sz)/1.45 "Open Sans",system-ui,"Segoe UI",sans-serif;
+  font-synthesis:none;
+}
+:root.dark{
+  color-scheme:dark;
+  --bg:#202124; --canvas:#2c2d30; --shell:#19191c; --tree:#252629; --soft:#37383c;
+  --ink:#f6f6f7; --muted:#b4b6c2; --weak:#a3a6b2; --line:#45464d; --rule:#404146;
+  --blue:#70b4ff; --pressed:#0064ce; --selection:#213f65; --green:#56d493;
+  --red:#ff888e; --alert:#423422; --warn:#ffd18a; --info:#20344a; --focus:#8bc1ff;
+  --tint:#233e5f; --violet:#c5a7ff; --teal:#5ddbd2; --amber:#f6be6f;
+}
+body{margin:0;color:var(--ink);background:var(--bg)}
+button,input,select{font:inherit;color:inherit}
+button{margin:0;padding:0;cursor:pointer;border:none;background:none;border-radius:8px}
+button:disabled{opacity:.48;cursor:default}
+button:not(:disabled):hover{background:color-mix(in srgb,var(--muted) 10%,transparent)}
+button:not(:disabled):active{background:color-mix(in srgb,var(--muted) 17%,transparent)}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--focus) 65%,transparent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font-size:var(--title);line-height:1.3;font-weight:600;letter-spacing:-.3px}
+h2{font-size:var(--section);font-weight:600;line-height:1.375}
+h3,strong,b{font-weight:600;font-size:var(--sz)}
+small,.caption{font-size:var(--small);color:var(--muted);line-height:1.4}
+.sub{color:var(--muted)}
+.icon{display:inline-block;width:17px;height:17px;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;fill:none;vertical-align:middle;flex:none}
+.icon.small{width:14px;height:14px}
+.icon.big{width:21px;height:21px}
+.row,.inline,.button,.mini,.topbar,.tab,.status,.iconbox,.railbtn,.actionset,.foot,.pill{display:flex;align-items:center;gap:8px;min-width:0}
+.stack{display:grid;gap:12px;min-width:0}
+.split{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.mini,.railbtn,.iconbox{justify-content:center;flex-shrink:0}
+.mini{height:30px;min-width:30px;gap:0;color:var(--muted)}
+.mini:hover{color:var(--ink)}
+.button{height:32px;padding:0 12px;justify-content:center;border:1px solid var(--line);background:var(--canvas);white-space:nowrap;flex-shrink:0;line-height:1}
+.button.small{height:29px;padding:0 11px;font-size:var(--small);font-weight:600}
+.button.primary,.railbtn.on,.treeitem.on{background:#0869d7;color:#fff;border-color:transparent}
+.button.primary:not(:disabled):hover,.railbtn.on:hover,.treeitem.on:hover{background:#065cbc}
+.button.danger{background:#c23039;color:white;border-color:transparent}
+.button.danger:hover{background:#a7212a}
+.textbutton{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:none;color:var(--blue);padding:5px 7px;min-height:30px;white-space:nowrap}
+.dangertext{color:var(--red)}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.muted{color:var(--muted)}
+.accent{color:var(--blue)}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:40px;padding:0 10px 0 13px;gap:7px;flex:none;background:var(--shell);border-bottom:1px solid var(--line)}
+.traffic{display:flex;gap:9px;margin-right:6px;flex:none}
+.traffic span{width:13px;height:13px;border-radius:50%;background:#ff5f56;box-shadow:inset 0 0 0 1px #0001}
+.traffic span+span{background:#ffbd2e}
+.traffic span+span+span{background:#27c840}
+.tab{height:28px;padding:0 12px;gap:9px;overflow:hidden;background:var(--bg);color:var(--muted);border:1px solid var(--line);max-width:190px}
+.tab.current{color:var(--ink);background:var(--canvas);border-color:color-mix(in srgb,var(--blue) 55%,var(--line));box-shadow:0 1px 2px #00000009}
+.tab.current:hover{background:var(--canvas)}
+.tab .icon{color:var(--blue)}
+.topbar .tab.current{flex-shrink:0}
+.topbar .spacer{flex:1}
+.toolbarlabel{white-space:nowrap;font-size:var(--small);color:var(--muted)}
+.shell{display:flex;flex:1;min-height:0;position:relative}
+.rail{display:flex;flex-direction:column;gap:5px;flex-shrink:0;padding:8px 6px;background:var(--shell)}
+.railbtn{width:40px;height:38px;border-radius:11px}
+.rail .sep{height:1px;margin:7px 5px;background:var(--line)}
+.sidebar{width:248px;min-width:0;flex:none;display:flex;flex-direction:column;background:var(--tree);border-right:1px solid var(--line)}
+.sidebar[hidden]{display:none}
+.treehead{flex:none;padding:9px 10px 7px 14px}
+.searchbox{height:32px;display:flex;align-items:center;gap:8px;background:var(--canvas);border:1px solid var(--line);border-radius:8px;margin:0 12px 12px;padding:0 9px;flex:none;color:var(--muted)}
+.searchbox:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px var(--selection)}
+.searchbox input{height:100%;width:100%;min-width:0;border:0;border-radius:0;background:none;outline:none;box-shadow:none;padding:0;color:var(--ink)}
+.searchbox input::placeholder{color:var(--muted);opacity:1}
+#tree{flex:1;min-height:0;overflow-y:auto;padding:0 8px 10px}
+.treegroup{display:flex;align-items:center;width:100%;gap:5px;color:var(--muted);font-weight:600;font-size:var(--small);padding:6px 8px;margin:7px 0 2px}
+.treegroup .count{color:var(--muted);font-weight:400;margin-left:auto;padding-right:3px}
+.treeitem{display:flex;align-items:center;text-align:left;gap:9px;min-height:34px;padding:6px 10px;width:100%;margin:1px 0}
+.treeitem:not(.on) .icon{color:var(--muted)}
+.treeitem .dot{margin-left:auto}
+.treeitem .cut{display:block}
+.treeitem.on .dot{background:#fff}
+.treefoot{padding:12px 13px;border-top:1px solid var(--line)}
+.treefoot .textbutton{padding:4px 1px}
+.treefoot .textbutton:hover{background:none;text-decoration:underline}
+main{flex:1;min-width:0;overflow:auto}
+.stage{max-width:1080px;margin:0 auto;padding:22px 26px 24px;display:grid;gap:22px}
+.lead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lead h1{margin-bottom:3px}
+.heading{margin-bottom:8px;min-height:26px}
+.heading .caption{margin-left:2px}
+.block{background:var(--canvas);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.entry{position:relative;display:grid;align-items:center;column-gap:13px;padding:9px 14px;min-height:56px}
+.entry+.entry{border-top:1px solid var(--rule)}
+.entry:hover{background:color-mix(in srgb,var(--blue) 3.5%,transparent)}
+.vpnrow{grid-template-columns:minmax(160px,1.5fr) minmax(96px,1fr) minmax(92px,.88fr) minmax(59px,.75fr) 139px}
+.remoterow{grid-template-columns:minmax(176px,1.44fr) minmax(132px,1.15fr) minmax(105px,.9fr) 139px}
+.itemtitle{display:flex;text-align:left;align-items:center;min-width:0;gap:11px;padding:2px;margin:-2px}
+.itemtitle:hover strong{color:var(--blue)}
+button.itemtitle:hover{background:transparent}
+.itemcopy{display:grid;min-width:0;gap:1px}
+.iconbox{width:34px;height:34px;border-radius:10px;color:#fff;background:linear-gradient(155deg,#459dfb,#0266dc);box-shadow:inset 0 1px 0 #ffffff3b,inset 0 -1px 0 #0000000a}
+.iconbox.teal{background:linear-gradient(155deg,#26b7b8,#008578)}
+.iconbox.violet{background:linear-gradient(155deg,#a57bfa,#7242d6)}
+.iconbox.amber{background:linear-gradient(155deg,#fcb656,#de7309)}
+.iconbox.gray{background:linear-gradient(155deg,#9199a7,#616979)}
+.iconbox.flat{box-shadow:none;color:var(--blue);background:var(--tint)}
+.iconbox.flat.term{color:var(--teal);background:color-mix(in srgb,var(--teal) 12%,var(--canvas))}
+.status{gap:7px;color:var(--muted);font-size:var(--small);white-space:nowrap}
+.status.online{color:var(--green)}
+.status.blocked{color:var(--warn)}
+.dot{flex:none;display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--weak)}
+.dot.online{background:var(--green)}
+.dot.blocked{background:var(--amber)}
+.route{display:flex;align-items:center;justify-self:start;max-width:100%;gap:7px;border-radius:7px;padding:5px 6px;text-align:left;margin-left:-6px}
+.route .icon{color:var(--muted)}
+.route .icon:last-child{opacity:.8}
+.route.required>.icon:first-child{color:var(--blue)}
+.actionset{gap:7px;justify-content:flex-end}
+.actionset .button{min-width:96px}
+.actionset .mini{min-width:28px}
+.foot{justify-content:space-between;padding:4px 14px;gap:6px;min-height:32px;border-top:1px solid var(--line);background:var(--canvas);font-size:var(--small);color:var(--muted);flex:none}
+.foot button{font-size:var(--small);min-height:23px;padding:1px 5px}
+.foot .status{gap:5px}
+.credit{white-space:nowrap}
+.credit a{color:var(--blue);text-decoration:none}
+.credit a:hover,.credit a:focus-visible{text-decoration:underline}
+@media(max-width:940px){.foot{flex-wrap:wrap}.foot .credit{order:3;flex-basis:100%;text-align:center}}
+.foot .row{gap:6px}
+.rowtag{display:flex;align-items:center;gap:6px}
+.callout{display:flex;align-items:flex-start;gap:10px;border-radius:10px;background:var(--info);color:var(--ink);padding:12px 14px}
+.callout>.icon{margin-top:1px;color:var(--blue)}
+.callout.warn{background:var(--alert);color:var(--warn)}
+.callout.warn>.icon{color:var(--warn)}
+.callout .caption{color:inherit}
+.callout .button{margin-left:auto}
+.note{display:flex;align-items:flex-start;gap:7px;font-size:var(--small);color:var(--muted)}
+.note .icon{margin-top:2px}
+.hide{display:none!important}
+dialog{background:var(--canvas);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:0;width:min(520px,calc(100vw - 30px));max-width:none;max-height:calc(100dvh - 36px);box-shadow:0 22px 90px #080f273a,0 2px 8px #11182712}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(14,21,35,.30);backdrop-filter:blur(2px)}
+dialog .head{padding:16px 20px 14px;flex:none;border-bottom:1px solid var(--rule)}
+dialog .head .iconbox{width:38px;height:38px}
+dialog form{display:flex;flex-direction:column;min-height:0}
+.formbody{overflow:auto;padding:17px 20px 18px;display:grid;gap:14px}
+.formbody .headrow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.formbody p{overflow-wrap:anywhere}
+.formbody label,.label{display:grid;gap:6px;font-weight:600;min-width:0;font-size:var(--sz)}
+.fieldtitle{font-weight:600}
+input,select{font:inherit;font-weight:400;background:var(--canvas);border:1px solid var(--line);border-radius:8px;width:100%;min-width:0;height:35px;padding:0 10px}
+select{cursor:pointer}
+select:disabled{cursor:default;opacity:.7}
+input::placeholder{color:var(--muted)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fields.host{grid-template-columns:1fr 102px}
+.fields.profile{grid-template-columns:1.2fr 1fr}
+hr{border:0;border-top:1px solid var(--rule);margin:1px 0}
+.buttons{display:flex;align-items:center;gap:9px;border-top:1px solid var(--rule);padding:14px 20px;flex:none;background:var(--bg)}
+.buttons .button{min-width:83px}
+.buttons .button.small{min-width:0}
+.buttons .caption{margin-right:auto;line-height:1.3}
+.segment{display:flex;gap:3px;background:var(--soft);border-radius:9px;padding:3px;min-width:0}
+.segment button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-width:0;padding:7px 3px;font-size:var(--small);font-weight:600;border:1px solid transparent;color:var(--muted);border-radius:7px}
+.segment button[aria-pressed=true]{color:var(--ink);background:var(--canvas);border-color:var(--line);box-shadow:0 1px 3px #141b2b0d}
+.segment button[aria-pressed=true] .icon{color:var(--blue)}
+.chooser{display:grid;gap:7px}
+.choice{border:1px solid var(--line);display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;text-align:left;min-width:0;border-radius:10px}
+.choice .iconbox{height:32px;width:32px}
+.choice[aria-pressed=true]{background:var(--info);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.choice .pick{height:16px;width:16px;display:flex;align-items:center;justify-content:center;flex:none;border-radius:100%;border:1px solid var(--weak)}
+.choice[aria-pressed=true] .pick{border:5px solid var(--blue);background:var(--canvas)}
+.choice .status{margin:0 4px 0 auto}
+dl{margin:0;display:grid;gap:0;font-size:var(--sz)}
+dl div{display:flex;align-items:center;gap:14px;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--rule)}
+dl div:first-child{padding-top:0}
+dl div:last-child{border:0;padding-bottom:0}
+dt{color:var(--muted);flex-shrink:0}
+dd{text-align:right;overflow-wrap:anywhere;min-width:0;margin:0;font-weight:600}
+.breadcrumb{display:flex;align-items:center;gap:11px;border-radius:10px;background:var(--soft);padding:12px 14px;justify-content:space-evenly}
+.crumb{display:grid;justify-items:center;grid-template-rows:auto auto;gap:6px;flex:1;min-width:0;text-align:center;font-size:var(--small)}
+.crumb .cut{width:100%}
+#toast{position:fixed;bottom:44px;left:50%;transform:translateX(-50%);border-radius:10px;padding:10px 14px;color:var(--canvas);background:var(--ink);max-width:calc(100vw - 30px);box-shadow:0 10px 28px #171d311a;font-size:var(--sz);z-index:4}
+#toast:empty{display:none}
+#scrim{display:none}
+.inlineedit{border-radius:7px;color:var(--blue);display:inline-flex;align-items:center;gap:4px;padding:1px 4px}
+.details{color:var(--muted);font-size:var(--small)}
+.guide{display:grid;gap:6px}
+.guide+.guide{border-top:1px solid var(--rule);padding-top:12px}
+.hint{flex-shrink:0;font-size:var(--small);color:var(--muted)}
+main:focus-visible{outline:none}
+a{color:var(--blue)}
+@media(min-width:1410px){.stage{padding-top:30px;gap:28px}.entry{padding-block:12px}.sidebar{width:264px}}
+@media(max-height:710px){.stage{padding-block:15px;gap:15px}.entry{min-height:50px;padding-block:7px}.heading{margin-bottom:5px}.treegroup{margin-top:2px}.treeitem{min-height:32px;padding-block:5px}.formbody{gap:11px;padding-block:14px}dialog .head{padding-block:12px}.buttons{padding-block:11px}}
+@media(max-width:1120px){.stage{padding-inline:18px}.sidebar{width:220px}.entry{column-gap:9px;padding-inline:12px}.vpnrow{grid-template-columns:minmax(141px,1.4fr) minmax(89px,1fr) 90px 132px}.vpnrow .usage{display:none}.remoterow{grid-template-columns:minmax(146px,1.2fr) minmax(114px,1fr) minmax(94px,.92fr) 132px}.itemtitle{gap:9px}}
+@media(max-width:960px){.sidebar{position:absolute;inset:0 auto 0 52px;z-index:5;box-shadow:10px 5px 25px #17204018;width:min(270px,calc(100vw - 52px))}.sidebar:not([hidden])+#scrim{display:block;background:#16192842;position:absolute;inset:0 0 0 52px;z-index:4;border-radius:0}.stage{padding:16px 18px}.topbar .tab:not(.current){max-width:145px}}
+@media(max-width:720px){.rail{display:none}.sidebar{left:0}.sidebar:not([hidden])+#scrim{left:0}.toolbarlabel,.topbar .tab:not(.current),.foot .optional,.topbar .traffic{display:none}.entry{display:grid;gap:9px;grid-template-columns:minmax(0,1fr) auto;padding:11px 12px}.entry .itemtitle{grid-column:1/2;grid-row:1}.vpnrow .type{grid-column:1;grid-row:2;font-size:var(--small);margin-left:43px}.entry .statuscell{grid-column:2;grid-row:1;justify-self:end}.entry .actionset{grid-column:2;grid-row:2;gap:2px}.entry .route{grid-column:1;grid-row:2;font-size:var(--small);margin:0;padding:5px 1px}.footer{padding-inline:8px}.foot .row{gap:3px}.foot{padding-inline:8px}.stage{padding:15px 12px 22px;gap:19px}.button{padding:0 10px}.lead .caption{max-width:220px}.heading .caption{display:none}.lead h1{font-size:19px}.entry .statuscell small{max-width:118px}.actionset .button{min-width:82px}.heading .textbutton{font-size:var(--small)}.stage .note{font-size:var(--small)}.lead .button{font-size:var(--small)}}
+@media(max-width:500px){.fields.profile,.fields:not(.host){grid-template-columns:1fr}.formbody{padding:15px;gap:13px}.segment button{gap:3px}.segment button .icon{display:none}.buttons .caption{display:none}.buttons{padding:12px 15px;gap:7px}.buttons .button{min-width:0}.buttons .textbutton{padding-inline:0}.choice .status{font-size:11px}.topbar{padding:0 8px}.foot .button{font-size:var(--small)}.stage .lead .sub{font-size:var(--small)}.heading{flex-wrap:wrap}.route .icon{width:13px}.formbody .callout{font-size:var(--small)}}
+@media(prefers-reduced-motion:no-preference){button{transition:background-color .12s,border-color .12s}dialog[open]{animation:appear .14s ease-out}@keyframes appear{from{opacity:.4;transform:translateY(3px) scale(.994)}}}
+
+.advanced{border-block:1px solid var(--rule);padding:9px 0}
+.advanced summary{cursor:pointer;font-size:var(--sz);font-weight:600}
+.advanced fieldset{display:grid;margin:10px 0 0;padding:0;gap:9px;border:none;min-width:0}
+.advanced[open]{padding-bottom:10px}
+@media(max-height:670px) and (min-width:721px){.formbody .callout{padding:9px 12px}.formbody{gap:10px}.buttons{padding-block:10px}.head{padding-block:11px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="titlebar" class="topbar" aria-label="Optinel tabs"></header>
+  <div class="shell">
+    <nav id="rail" class="rail" aria-label="Navigation"></nav>
+    <aside class="sidebar" aria-label="Connections">
+      <div class="treehead row split"><strong>Connections</strong><button class="mini" data-do="new" aria-label="New connection" title="New connection"></button></div>
+      <label class="searchbox"><span id="magnify" class="row"></span><input id="search" type="search" aria-label="Filter sidebar" placeholder="Filter sidebar" autocomplete="off"></label>
+      <div id="tree"></div>
+      <div class="treefoot" id="treefoot"></div>
+    </aside>
+    <button id="scrim" data-do="sidebar" aria-label="Close sidebar"></button>
+    <main tabindex="-1" id="stage"></main>
+  </div>
+  <footer class="foot" id="footer"></footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="modal" aria-label="Optinel"></dialog>
+<script>
+"use strict";
+
+const $=selector=>document.querySelector(selector);
+const modal=$('#modal');
+const e=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths={
+  vpn:'M12 2 4 5v6c0 5 3 8.5 8 11 5-2.5 8-6 8-11V5z M8.5 11.7l2.4 2.4 4.8-5',
+  shield:'M12 2 4 5v6c0 5 3 8.5 8 11 5-2.5 8-6 8-11V5z',
+  laptop:'M3 18h18l2 2H1l2-2z M4 18V5h16v13 M10 18h4',
+  rdp:'M3 4h18v13H3z M12 17v4 M8 21h8 M7 13l4-4 3 3 3-3',
+  ssh:'M3 4h18v16H3z M6.8 8.5l3 3-3 3 M13 15h4',
+  home:'M3 11 12 3l9 8v10H3z M9 21v-8h6v8',
+  key:'M15.5 14a5.5 5.5 0 1 0-5.5-5.5L2 16.5V22h5v-3h3v-3l2.5-2.5 M17 7h.01',
+  lock:'M6 10h12a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1 M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  panel:'M3 4h18v16H3z M9 4v16 M6 8h.01 M6 12h.01',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0 M15 15l6 6',
+  down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6', arrow:'M4 12h16m-6-6 6 6-6 6',
+  plus:'M12 5v14 M5 12h14', close:'m6 6 12 12 M6 18 18 6',
+  check:'m5 12 4 4L19 6',edit:'m15 5 4 4 M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1z',
+  refresh:'M4 10a8.5 8.5 0 1 1 2 8 M4 4v6h6',moon:'M21 13a9 9 0 0 1-10-10 9 9 0 1 0 10 10',
+  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1 1 M18 18l1 1 M5 19l1-1 M18 6l1-1',
+  info:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 11v5 M12 7.7v.15',
+  warn:'M12 3 2 21h20z M12 10v4 M12 17.3v.1',drop:'M4 4l16 16 M4 6v5c0 5 3 8.5 8 11 2-1 3.4-2.1 4.6-3.3 M8 3.4 12 2l8 3v6c0 1.4-.3 2.8-.8 4',
+  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M3 12h18 M12 3c-5 4-5 14 0 18 5-4 5-14 0-18',
+  ask:'M4 7h16 M4 12h16 M4 17h16 M9 5v4 M15 10v4 M7 15v4',
+  inbox:'M12 3v12 M7 10l5 5 5-5 M4 14v6h16v-6',
+  office:'M4 21V4h11v17 M15 9h5v12 M2 21h20 M8 8h3 M8 12h3 M8 16h3',
+  cloud:'M7 18a5 5 0 0 1-1-9.9A6.2 6.2 0 0 1 18 10a4 4 0 0 1 0 8z',
+  lab:'M8 3h8 M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3 M7 15h10',
+  bag:'M3 7h18v13H3z M9 7V4h6v3 M3 12q9 4 18 0 M12 13v3',
+  link:'M10 14 14 10 M9 8l3-3a5 5 0 0 1 7 7l-3 3 M15 16l-3 3a5 5 0 0 1-7-7l3-3',
+};
+const icon=(name,sz='')=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="icon ${sz}"><path d="${paths[name]||paths.vpn}"/></svg>`;
+const tile=(sym,color='')=>`<span class="iconbox ${color}">${icon(sym,'big')}</span>`;
+const btn=(action,text,style='button',prop='')=>`<button type="button" class="${style}" data-do="${e(action)}" ${prop}>${text}</button>`;
+const ibtn=(action,sym,label,style='mini')=>btn(action,icon(sym,style.includes('railbtn')?'big':''),style,`title="${e(label)}" aria-label="${e(label)}"`);
+const dot=(state='')=>`<span aria-hidden="true" class="dot ${state}"></span>`;
+const status=(on,off='Offline')=>`<span class="status ${on?'online':''}">${dot(on?'online':'')}${on?'Connected':off}</span>`;
+const note=(s,warning=false)=>`<div class="callout ${warning?'warn':''}">${icon(warning?'warn':'info')}<div class="grow">${s}</div></div>`;
+const details=rows=>`<dl>${rows.map(([a,b])=>`<div><dt>${e(a)}</dt><dd>${e(b)}</dd></div>`).join('')}</dl>`;
+const title=(name,sub,sym,color='')=>`${tile(sym,color)}<span class="itemcopy grow"><strong class="cut">${e(name)}</strong><small class="cut">${e(sub)}</small></span>`;
+const shortName=v=>v?.name||'Unavailable VPN';
+const kinds={
+  wg: ['WireGuard','VPN protocols','Peer endpoint','vpn.example.test:51820','Allowed networks','10.20.0.0/16','Key pair','WireGuard .conf'],
+  ovpn:['OpenVPN','VPN protocols','Server','client.example.test','Port / transport','1194 · UDP','Client certificate','OpenVPN .ovpn'],
+  l2tp:['L2TP/IPsec','VPN protocols','VPN gateway','access.example.test','Username','demo.user','IPsec secret + password'],
+  ike:['IKEv2/IPsec','VPN protocols','VPN gateway','secure.example.test','Server identity','vpn.example.test','EAP or certificate'],
+  sstp:['SSTP','VPN protocols','Server','access.example.test','Username','demo.user','Password'],
+  cisco:['Cisco AnyConnect','Enterprise gateways','Gateway URL','vpn.example.test','Group','Employees','Browser or password'],
+  gp:['GlobalProtect','Enterprise gateways','Portal address','portal.example.test','Gateway','Auto-select','Browser sign-in'],
+  pulse:['Ivanti / Pulse','Enterprise gateways','Server','vpn.example.test','Realm','Engineering','Browser or password'],
+  forti:['Fortinet SSL VPN','Enterprise gateways','Gateway','edge.example.test:443','Realm','Staff','Password and MFA'],
+  oc:['OpenConnect','Enterprise gateways','Gateway URL','vpn.example.test','Authentication group','Team','Browser or password'],
+  tailscale:['Tailscale','Managed networks','Tailnet','team.example.test','Device name','Laptop','Interactive sign-in'],
+  zero:['ZeroTier','Managed networks','Network ID','0123456789abcdef','Device name','Laptop','Network approval'],
+};
+const managed=v=>v&&kinds[v.kind][1]==='Managed networks';
+const canPin=v=>v&&!managed(v)&&v.kind!=='sstp'&&v.kind!=='forti';
+const types=['VPN protocols','Enterprise gateways','Managed networks'];
+const routes={system:'System routing',ask:'Ask every time',require:'Require VPN'};
+const newVPN=i=>({id:'v'+i,name:'',kind:'wg',host:'',extra:'',on:false,icon:'vpn',color:'',auth:'prompt',sample:false});
+const newRemote=(i,type='RDP')=>({id:'r'+i,name:'',type,host:'',port:type==='RDP'?'3389':'22',user:'',policy:'ask',via:'',state:'idle',actual:''});
+let vpn,remote,seq,pending,returnRemote,toastTimer,focusOrigin,folds,section;
+const V=id=>vpn.find(v=>v.id===id);
+const R=id=>remote.find(r=>r.id===id);
+const using=v=>remote.filter(r=>r.state==='live'&&r.actual===v.id);
+const depends=v=>remote.filter(r=>r.policy==='require'&&r.via===v.id);
+const phone=matchMedia('(max-width:960px)');
+function reset(){
+  seq=10; folds=new Set(); section='all';pending=null;returnRemote=null;
+  vpn=[
+    {...newVPN(1),name:'Office',kind:'ike',host:'office.example.test',extra:'office.example.test',icon:'office',on:true},
+    {...newVPN(2),name:'Dev Lab',kind:'wg',host:'lab.example.test:51820',extra:'10.30.0.0/16',icon:'lab',color:'teal',on:true},
+    {...newVPN(3),name:'Client East',kind:'ovpn',host:'east.example.test',extra:'1194 · UDP',icon:'bag',color:'violet',on:true},
+    {...newVPN(4),name:'Backup',kind:'l2tp',host:'backup.example.test',extra:'demo.user',icon:'cloud',color:'gray'},
+  ];
+  remote=[
+    {...newRemote(1),name:'Office desktop',host:'10.20.0.12',user:'demo.user',policy:'require',via:'v1',state:'live',actual:'v1'},
+    {...newRemote(2),name:'Client desktop',host:'10.20.0.12',user:'demo.user'},
+    {...newRemote(3,'SSH'),name:'Build server',host:'10.30.0.8',user:'developer',policy:'require',via:'v2',state:'live',actual:'v2'},
+  ];
+  $('#search').value='';$('.sidebar').hidden=phone.matches;
+}
+function toast(message){
+  clearTimeout(toastTimer);$('#toast').textContent=message;
+  toastTimer=setTimeout(()=>$('#toast').textContent='',3600);
+}
+function describe(v){
+  if(!v)return 'Missing VPN';
+  return managed(v)?'Managed only':!canPin(v)?'Check provider':v.on?'Connected':'Offline';
+}
+const remoteIcon=r=>r.type==='SSH'?'ssh':'rdp';
+const remoteColor=r=>'flat'+(r.type==='SSH'?' term':'');
+const address=r=>`${r.host.includes(':')?'['+r.host+']':r.host}:${r.port}`;
+const pathName=r=>r.actual==='os'?'System routing':shortName(V(r.actual));
+const routeName=r=>r.policy==='require'?shortName(V(r.via)):routes[r.policy];
+const routeIcon=r=>r.policy==='require'?'lock':r.policy==='ask'?'ask':'globe';
+const sessionStatus=r=>r.state==='live'?`<span class="status online">${dot('online')}Connected</span><small class="cut">${r.actual==='os'?'System routing':'Via '+e(pathName(r))}</small>`:r.state==='blocked'?`<span class="status blocked">${dot('blocked')}Blocked</span><small class="cut">${e(pathName(r))} lost</small>`:status(false,'Ready');
+
+function drawTree(){
+  const query=$('#search').value.trim().toLowerCase();
+  const group=(label,name,items)=> {
+    const rows=items.filter(x=>[x.name,x.host,x.type,x.kind?kinds[x.kind][0]:''].join(' ').toLowerCase().includes(query));
+    if(!rows.length&&query)return '';
+    const collapsed=folds.has(name)&&!query;
+    return btn('fold:'+name,`${icon(collapsed?'right':'down','small')}${label}<span class="count">${rows.length}</span>`,'treegroup',`aria-expanded="${!collapsed}"`)+(collapsed?'':rows.map(x=>{
+      const sym=x.kind?'shield':remoteIcon(x);
+      const state=x.on||x.state==='live'?'online':x.state==='blocked'?'blocked':'';
+      const act=x.kind?'profile:':x.state==='idle'?'edit:':'session:';
+      const statusText=state==='online'?'connected':state==='blocked'?'blocked':x.kind?'offline':'ready';
+      return btn(act+x.id,`${icon(sym)}<span class="cut">${e(x.name)}</span>${dot(state)}`,'treeitem',`aria-label="${e(x.name)}, ${statusText}" title="${e(x.name+' · '+statusText)}"`);
+    }).join(''));
+  };
+  $('#tree').innerHTML=group('VPNs','VPN',vpn)+group('Remote Desktop','RDP',remote.filter(r=>r.type==='RDP'))+group('SSH','SSH',remote.filter(r=>r.type==='SSH'))||'<div class="caption" style="padding:8px">No connections match.</div>';
+}
+function draw(){
+  const dark=document.documentElement.classList.contains('dark');
+  const active=remote.filter(r=>r.state==='live');
+  const blocked=remote.filter(r=>r.state==='blocked');
+  const online=vpn.filter(v=>v.on);
+  const mode=section==='all'?'VPN connections':section==='RDP'?'Remote Desktop':'SSH connections';
+  $('#titlebar').innerHTML=`<div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+    ${ibtn('sidebar','panel','Toggle sidebar')}
+    ${btn('section:all',`${icon('vpn')}<span class="cut">VPNs</span>`,'tab '+(section==='all'?'current':''),'aria-label="VPN overview"')}
+    ${[...active,...blocked].slice(0,3).map(r=>btn('session:'+r.id,`${icon(remoteIcon(r))}<span class="cut">${e(r.name)}</span>${dot(r.state==='live'?'online':'blocked')}`,'tab',`title="${e(r.name)}"`)).join('')}
+    ${ibtn('new','plus','New tab')}<div class="spacer"></div>
+    <span class="toolbarlabel">Design preview</span>${ibtn('theme',dark?'sun':'moon',dark?'Light mode':'Dark mode')}${ibtn('help','info','Preview guide')}`;
+  const railBtn=(id,sym,label)=>ibtn('section:'+id,sym,label,'railbtn'+(id===section?' on':''));
+  $('#rail').innerHTML=`${railBtn('all','vpn','VPN connections')}${railBtn('RDP','rdp','Remote Desktop')}${railBtn('SSH','ssh','SSH connections')}<div class="sep"></div>${ibtn('new','plus','Add connection','railbtn')}<div class="grow"></div>${ibtn('help','info','About this preview','railbtn')}`;
+  $('.treehead button').innerHTML=icon('plus');
+  $('#magnify').innerHTML=icon('search','small');
+  $('#treefoot').innerHTML=btn('create',icon('plus')+'New VPN','textbutton');
+  drawTree();
+  const profiles=vpn.map(v=>{
+    const n=using(v).length;
+    return `<div class="entry vpnrow">
+      ${btn('profile:'+v.id,title(v.name,v.host,v.icon,v.color),'itemtitle',`title="View ${e(v.name)}"`)}
+      <span class="type cut" title="${e(kinds[v.kind][0])}">${e(kinds[v.kind][0])}</span>
+      <span class="statuscell">${status(v.on)}</span>
+      <small class="usage">${n===1?'1 session':n+' sessions'}</small>
+      <div class="actionset">${btn('toggle:'+v.id,v.on?'Disconnect':'Connect','button small',`aria-label="${v.on?'Disconnect':'Connect'} ${e(v.name)}"`)}${ibtn('editvpn:'+v.id,'edit','Edit '+v.name)}</div>
+    </div>`;
+  }).join('');
+  const connections=remote.filter(r=>section==='all'||r.type===section).map(r=>{
+    const live=r.state==='live';
+    const action=live?'End session':r.state==='blocked'?'Reconnect':'Connect';
+    return `<div class="entry remoterow">
+      ${btn((r.state==='idle'?'edit:':'session:')+r.id,title(r.name,r.type+' · '+r.host,remoteIcon(r),remoteColor(r)),'itemtitle',`title="${e(r.name+' · '+address(r))}"`)}
+      ${btn('route:'+r.id,icon(routeIcon(r),'small')+`<span class="cut">${e(routeName(r))}</span>`+icon('down','small'),'route '+(r.policy==='require'?'required':''),`aria-label="${e(r.name)} route, ${e(routeName(r))}" title="${e(routes[r.policy]+' · Edit saved rule')}"`)}
+      <span class="statuscell itemcopy">${sessionStatus(r)}</span>
+      <div class="actionset">${btn((live?'stop:':'connect:')+r.id,action,'button small'+(live?'':' primary'),`aria-label="${action} ${e(r.name)}"`)}${ibtn('edit:'+r.id,'edit','Edit '+r.name)}</div>
+    </div>`;
+  }).join('');
+  const count=`${online.length} of ${vpn.length} VPNs connected`;
+  const warning=blocked.length?`<div class="callout warn">${icon('drop')}<div class="grow"><strong>${blocked.length===1?'Session blocked':`${blocked.length} sessions blocked`}</strong><p class="caption">${e(blocked.map(r=>r.name).join(', '))} · The selected VPN disconnected. No traffic was rerouted.</p></div>${btn('review','Review','button small')}</div>`:'';
+  const addRemote=section==='all'?btn('newremote',icon('plus','small')+'Add SSH or RDP','textbutton'):'';
+  const heading=section==='all'?'Remote connections':'Saved connections';
+  $('#stage').innerHTML=`<div class="stage">
+    <div class="lead">
+      <div class="grow"><h1>${mode}</h1><p class="sub">${section==='all'?`${online.length} connected · ${vpn.length-online.length} offline`:count}</p></div>
+      ${btn(section==='all'?'create':'newremote',icon('plus')+(section==='all'?'New VPN':'New '+section),'button primary')}
+    </div>
+    ${warning}
+    ${section==='all'?`<section aria-label="VPN profiles"><div class="block">${profiles||'<div class="entry sub">Create a VPN to start routing sessions.</div>'}</div></section>`:''}
+    <section aria-label="${heading}">
+      <div class="heading row split"><h2>${heading}</h2>${addRemote}</div>
+      <div class="block">${connections||'<div class="entry sub">No saved connections in this group.</div>'}</div>
+    </section>
+    <p class="note">${icon('lock','small')}<span>A required VPN must be connected before a session starts. If it drops, the session is blocked.</span></p>
+  </div>`;
+  $('#footer').innerHTML=`<div class="row">${icon('info','small')}<span class="cut">Sample data<span class="optional"> · No network changes</span></span></div><span class="credit"><a href="https://github.com/shafqat-a/optinel" target="_blank" rel="noopener noreferrer" title="Optinel on GitHub">Optinel</a> was forked from <a href="https://github.com/feigeCode/navop" target="_blank" rel="noopener noreferrer">NavOps</a>.</span><div class="row">${btn('drop',icon('drop','small')+'Simulate VPN drop','textbutton',online.length?'':'disabled')}${btn('reset',icon('refresh','small')+'Reset','textbutton')}</div>`;
+}
+const commands=(primary,action,left='',cancel='Cancel',danger=false)=>`${left}<div class="grow"></div>${cancel?btn('close',cancel):''}${primary?btn(action,primary,'button '+(danger?'danger':'primary')):''}`;
+function openDialog(name,sym,body,actions,sub='',color='flat',focus=null){
+  if(!modal.open){focusOrigin=document.activeElement?.dataset?.do;}
+  $('#toast').textContent='';
+  modal.setAttribute('aria-label',name);
+  modal.innerHTML=`<div class="head row">${tile(sym,color)}<div class="grow"><h2 id="modalTitle" class="cut">${e(name)}</h2>${sub?`<p class="caption cut">${e(sub)}</p>`:''}</div>${ibtn('close','close','Close dialog')}</div>
+    <form autocomplete="off"><div class="formbody">${body}</div><div class="buttons">${actions}</div></form>`;
+  if(!modal.open)modal.showModal();
+  if(focus)modal.querySelector(focus)?.focus({preventScroll:true});
+  else modal.querySelector('.head .mini').focus({preventScroll:true});
+  modal.querySelector('form').onsubmit=ev=>{
+    ev.preventDefault();
+    modal.querySelector('.buttons .primary')?.click();
+  };
+}
+function leave(message){
+  if(modal.open)modal.close();
+  pending=null;returnRemote=null;
+  draw();
+  if(focusOrigin){
+    const el=[...document.querySelectorAll('#app [data-do]')].find(x=>x.dataset.do===focusOrigin);
+    if(el)el.focus({preventScroll:true});else $('#stage').focus({preventScroll:true});
+  }
+  focusOrigin=null;
+  if(message)toast(message);
+}
+function showNew(){
+  openDialog('New connection','plus',`<div class="chooser">
+    ${btn('create',title('VPN','Define a tunnel or managed network.','vpn')+icon('right'),'choice')}
+    ${btn('newremote:RDP',title('Remote Desktop','Choose the route for an RDP session.','rdp','violet')+icon('right'),'choice')}
+    ${btn('newremote:SSH',title('SSH','Choose the route for a shell session.','ssh','teal')+icon('right'),'choice')}
+    </div>`,commands('','', '', 'Cancel'),'Choose a connection type');
+}
+function help(){
+  openDialog('Try the VPN design','info',`
+    <div class="guide"><strong>1. Choose a route</strong><p>Connect Client desktop through Client East. Both desktops use 10.20.0.12, but their sessions use different tunnels.</p></div>
+    <div class="guide"><strong>2. Require a VPN</strong><p>Click the route next to a remote connection. Select Require VPN and choose Backup. Starting the session will ask to connect Backup first.</p></div>
+    <div class="guide"><strong>3. Simulate a drop</strong><p>Drop Office. Its desktop will stop while Build server remains connected. Reconnect explicitly when ready.</p></div>
+    <div class="guide"><strong>4. Create a profile</strong><p>Choose New VPN, select a type and use sample values. The examples show the fields that change with each type.</p></div>
+    ${note('This is an offline prototype. Use fictional details only. No files, credentials, network settings or real sessions are accessed. Reload to reset.')}`,
+    commands('Got it','close','',''),'Interactive preview · No network activity');
+}
+
+function vpnOptions(v,busy){
+  const kind=v.kind;
+  const common=managed(v)?'Provider manages addressing':kind==='wg'?'VPN peer and DNS':'Identity and DNS';
+  let values='';
+  if(kind==='wg'){
+    values=field('Tunnel address','localIP',v.localIP||'','10.50.0.5/32')+
+      fieldSelect('Peer public key','peer',opt('sample','Sample peer key',v.peer)+opt('import','From imported profile',v.peer));
+  }else if(!managed(v)){
+    const hasUser=kind==='ike'||kind==='ovpn'||kind==='forti'||kind==='cisco'||kind==='oc'||kind==='gp'||kind==='pulse';
+    values=field(hasUser?'Account':'Domain','account',v.account||'',hasUser?'Ask when connecting':'Optional')+
+      fieldSelect(kind==='l2tp'?'IPsec authentication':'Gateway trust','trust',kind==='l2tp'?
+        opt('shared','Shared key in Keychain',v.trust)+opt('cert','Certificate in Keychain',v.trust):
+        opt('system','System certificates',v.trust)+opt('file','Imported certificate',v.trust));
+  }
+  if(managed(v))return '';
+  return `<details class="advanced"><summary>${e(common)}</summary>
+    <fieldset ${busy?'disabled':''}><div class="fields">${values}</div>
+    ${field('VPN DNS server','dns',v.dns||'','Use the VPN’s resolver')}
+    <p class="caption">Resolve session names inside this VPN. If its DNS is unavailable, stop and show an error.</p></fieldset></details>`;
+}
+function checkProfile(){
+  if(!validName(vpn))return;
+  const data={...pending,...grab()};
+  const result=$('#checkResult');
+  result.hidden=false;
+  result.innerHTML=canPin(data)?note('<strong>Sample profile complete</strong><p class="caption">This checks required fields only. No VPN connection was made.</p>'):
+    note('<strong>Route unavailable in this demo</strong><p class="caption">You can save this profile, but cannot require it for a session.</p>',true);
+  result.scrollIntoView({block:'nearest'});
+}
+
+const field=(label,key,value,placeholder='',attrs='')=>`<label>${e(label)}<input name="${key}" id="${key}" maxlength="140" spellcheck="false" value="${e(value)}" placeholder="${e(placeholder)}" ${attrs}></label>`;
+const opt=(value,label,current,disabled=false)=>`<option value="${e(value)}" ${value===current?'selected':''} ${disabled?'disabled':''}>${e(label)}</option>`;
+const fieldSelect=(label,key,options)=>`<label>${e(label)}<select name="${key}" id="${key}">${options}</select></label>`;
+function grab(){
+  const data=Object.fromEntries(new FormData(modal.querySelector('form')));
+  return Object.fromEntries(Object.entries(data).map(([key,value])=>[key,value.trim()]));
+}
+function validName(other){
+  const form=modal.querySelector('form');
+  const el=form.elements.namedItem('name');
+  el.setCustomValidity('');
+  if(!el.value.trim())el.setCustomValidity('Enter a name.');
+  else if(other.some(x=>x.id!==pending.id&&x.name.toLowerCase()===el.value.trim().toLowerCase()))el.setCustomValidity('Use a different name for this connection.');
+  for(const field of form.querySelectorAll('input[required]:not(#name)')){
+    field.setCustomValidity(field.value.trim()?'':'Enter a value.');
+  }
+  return form.reportValidity();
+}
+function vpnEditor(v,focus){
+  pending={...v};
+  const edit=V(v.id);
+  const busy=!!edit?.on;
+  const [type,group,host,hostHint,extra,extraHint,method,fmt]=kinds[v.kind];
+  const kindOptions=types.map(g=>`<optgroup label="${g}">${Object.entries(kinds).filter(([,info])=>info[1]===g).map(([k,[label]])=>opt(k,label,v.kind)).join('')}</optgroup>`).join('');
+  const body=`<div class="fields profile">${field('Profile name','name',v.name,'e.g. London office','required')}${fieldSelect('VPN type','kind',kindOptions)}</div>
+    <div class="headrow"><h3>${e(type)} settings</h3>${btn('sample',icon('inbox','small')+(fmt?'Import sample '+e(fmt.split(' ')[1]):'Use sample values'),'textbutton caption',busy?'disabled':'')}</div>
+    <div class="fields">${field(host,'host',v.host,hostHint,'required')}${field(extra,'extra',v.extra,extraHint,'required')}</div>
+    <div class="stack" style="gap:5px">
+      ${fieldSelect('Authentication','auth',opt('prompt',method+' · Ask on connect',v.auth)+opt('vault',method+' · Keychain',v.auth))}
+      <p class="caption">Sample values only. The preview never asks for passwords or keys.</p>
+    </div>
+    ${vpnOptions(v,busy)}
+    <div id="checkResult" role="status" hidden></div>
+    ${busy?note('Disconnect this VPN to change its network settings. You can rename it now.'):!canPin(v)?note(managed(v)?'Managed network. The demo can show provider status, but cannot guarantee a route for individual sessions.':'Provider support must be verified. This profile is unavailable for per-session routing in the demo.',true):
+    `<div class="callout">${icon('lock')}<div class="grow"><strong>Use for selected sessions</strong><p class="caption">Only SSH and RDP sessions that select this VPN use it. Other connections keep their own routes.</p></div></div>`}
+    ${edit&&depends(edit).length?`<p class="caption">Required by ${e(depends(edit).map(r=>r.name).join(', '))}.</p>`:''}`;
+  const left=edit?btn('deletevpn:'+v.id,'Delete','textbutton dangertext',busy?'disabled title="Disconnect before deleting"':''):btn('checkprofile','Check fields','textbutton');
+  openDialog(edit?'Edit VPN':'New VPN','vpn',body,commands('Save VPN','savevpn',left),v.sample?'Sample values loaded':'VPN profile · Sample data only',v.color,focus);
+  if(busy)for(const id of ['kind','host','extra','auth'])$('#'+id).disabled=true;
+  $('#kind').onchange=()=>vpnEditor({...pending,...grab(),host:'',extra:'',account:'',localIP:'',peer:'',dns:'',trust:'',sample:false},'#kind');
+}
+function saveVPN(){
+  if(!validName(vpn))return;
+  const v={...pending,...grab()};
+  const old=V(v.id);
+  if(old&&depends(old).length&&!canPin(v)){
+    $('#kind').setCustomValidity('Change the dependent session rules before selecting a provider without enforced routing.');
+    $('#kind').reportValidity();return;
+  }
+  if(old)Object.assign(old,v);else vpn.push(v);
+  if(returnRemote){
+    const editor=returnRemote;returnRemote=null;
+    if(canPin(v)){editor.via=v.id;editor.policy='require';}
+    draw();remoteEditor(editor,'#via');return;
+  }
+  section='all';leave(`${v.name} saved in this preview.`);
+}
+function sample(){
+  const v={...pending,...grab()}, info=kinds[v.kind];
+  v.sample=true;v.host=info[3];v.extra=info[5];
+  if(v.kind==='wg'){v.localIP='10.50.0.5/32';v.peer='import';v.dns='10.20.0.53';}
+  if(!v.name)v.name='Sample '+info[0];
+  vpnEditor(v,'#name');
+}
+function profile(v){
+  const users=using(v),locked=depends(v);
+  const data=details([['Type',kinds[v.kind][0]],[kinds[v.kind][2],v.host],['Status',v.on?'Connected':'Offline'],['Session routing',canPin(v)?'Available in demo':'Unavailable'],['Required by',locked.map(x=>x.name).join(', ')||'None'],['Open sessions',users.map(x=>x.name).join(', ')||'None']]);
+  openDialog(v.name,v.icon,`${data}${managed(v)?note('This is a managed network. Profile status and route availability are separate.'):''}
+    ${v.on?btn('drop:'+v.id,icon('drop','small')+'Simulate VPN drop','textbutton dangertext'):''}`,
+    commands(v.on?'Disconnect':'Connect','toggle:'+v.id,btn('editvpn:'+v.id,icon('edit','small')+'Edit VPN','button small'),'Close'),kinds[v.kind][0]+' · '+describe(v),v.color);
+}
+function removeVPN(v){
+  const users=depends(v);
+  if(v.on||users.length){
+    openDialog('VPN still in use','lock',note(v.on?'Disconnect this VPN before removing it.':`Change the required VPN for ${e(users.map(x=>x.name).join(', '))} before removing ${e(v.name)}.`,true),commands('Back','editvpn:'+v.id,'',''));return;
+  }
+  openDialog('Delete VPN?','warn',`<p>Remove ${e(v.name)} from this preview?</p>`,commands('Delete','removevpn:'+v.id,'','Cancel',true));
+}
+function routeControls(r){
+  const lock=r.policy==='require';
+  const switcher=`<div class="segment" role="group" aria-label="Routing policy">${Object.entries(routes).map(([key,label])=>btn('policy:'+key,icon(key==='require'?'lock':key==='ask'?'ask':'globe','small')+label,'',`aria-pressed="${r.policy===key}"`)).join('')}</div>`;
+  const options=opt('','Select a VPN…',r.via)+vpn.map(v=>opt(v.id,`${v.name} · ${describe(v)}`,r.via,!canPin(v))).join('');
+  return `<div class="stack" style="gap:9px"><div class="headrow"><h3>Network route</h3>${lock?btn('inlinevpn',icon('plus','small')+'New VPN','textbutton caption'):''}</div>
+    ${switcher}
+    ${lock?fieldSelect('Required VPN','via',options):''}
+    <div class="note">${icon(lock?'lock':'info','small')}<span>${lock?'Optinel must connect this VPN first. If it drops, the session stops. No fallback.':r.policy==='ask'?'Choose a VPN before each new session. The choice applies only to that session.':'Follow the laptop’s current routing table. This can include an active system VPN.'}</span></div></div>`;
+}
+function remoteEditor(r,focus){
+  pending={...r};
+  const edit=R(r.id);
+  const typeOptions=opt('RDP','Remote Desktop',r.type)+opt('SSH','SSH',r.type);
+  const body=`<div class="fields profile">${field('Connection name','name',r.name,'e.g. Office desktop','required')}${fieldSelect('Type','type',typeOptions)}</div>
+    <div class="fields host">${field('Host or IP address','host',r.host,'10.20.0.12','required')}${field('Port','port',r.port,'','type="number" min="1" max="65535" required')}</div>
+    ${field('Username','user',r.user,'Ask when connecting')}
+    <hr>${routeControls(r)}
+    ${r.state==='live'?note(`Saving changes will end the session on <b>${e(pathName(r))}</b>.`,true):''}`;
+  openDialog(edit?'Edit connection':'New remote connection',remoteIcon(r),body,commands(edit?'Save changes':'Save connection','saveremote'),r.type+' · Sample data only',remoteColor(r),focus);
+  if(edit)$('#type').disabled=true;
+  $('#type').onchange=()=>{
+    const next={...pending,...grab()};
+    if(['22','3389'].includes(next.port))next.port=next.type==='SSH'?'22':'3389';
+    remoteEditor(next,'#type');
+  };
+  if($('#via')){
+    $('#via').required=true;
+    $('#via').onchange=()=>$('#via').setCustomValidity('');
+  }
+}
+function saveRemote(){
+  if(!validName(remote))return;
+  const r={...pending,...grab()};
+  if(r.policy==='require'&&!canPin(V(r.via))){
+    $('#via').setCustomValidity('Select a VPN that can enforce this route.');$('#via').reportValidity();return;
+  }
+  if(r.policy!=='require')r.via='';
+  const old=R(r.id);
+  if(old&&['name','host','port','user','via','policy'].every(k=>r[k]===old[k])){leave();return;}
+  if(old?.state==='live'){
+    pending=r;
+    openDialog('End the current session?','warn',`<p>${e(old.name)} is connected through ${e(pathName(old))}. Saving these changes will close the session. You can then reconnect with the new settings.</p>`,commands('End and save','commitremote','','Cancel',true));return;
+  }
+  commitRemote(r);
+}
+function commitRemote(r){
+  const old=R(r.id);
+  r.state='idle';r.actual='';
+  if(old)Object.assign(old,r);else remote.push(r);
+  if(section!=='all')section=r.type;
+  leave(`${r.name} saved · ${routeName(r)}`);
+}
+
+function toggle(v){
+  const users=using(v);
+  if(v.on&&users.length){
+    openDialog(`Disconnect ${v.name}?`,'warn',note(`<strong>${users.length} ${users.length===1?'session will':'sessions will'} stop</strong><p>${e(users.map(r=>r.name).join(', '))}</p>`,true)+`<p>These sessions will stay blocked until you reconnect. Other VPNs and their sessions will keep running.</p>`,commands('Disconnect','offline:'+v.id,'','Cancel',true));return;
+  }
+  v.on=!v.on;leave(`${v.name} ${v.on?'connected':'disconnected'}.`);
+}
+function dropVPN(v){
+  const sessions=using(v);
+  v.on=false;
+  sessions.forEach(r=>{r.state='blocked';});
+  leave(sessions.length?'':`${v.name} disconnected. No active sessions affected.`);
+}
+function choices(list,action,chosen=''){
+  return list.map(v=>btn(action+':'+v.id,title(v.name,kinds[v.kind][0],v.icon,v.color)+`<span class="status ${v.on?'online':''}">${dot(v.on?'online':'')}${e(describe(v))}</span>`+(action==='pick'?'<span class="pick"></span>':''),
+    'choice',`${action==='pick'?`aria-pressed="${chosen===v.id}" ${canPin(v)?'':'disabled'}`:''} aria-label="${e(v.name+', '+describe(v))}"`)).join('');
+}
+function pickDrop(){
+  openDialog('Simulate a VPN drop','drop',`<p>Only sessions using the selected VPN will be blocked. This does not affect your laptop.</p><div class="chooser">${choices(vpn.filter(v=>v.on),'drop')}</div>`,commands('','','','Cancel'),'Preview controls');
+}
+function connect(r){
+  if(r.policy==='ask')return chooser(r);
+  if(r.policy==='system')return startVia(r,'os');
+  startVia(r,r.via);
+}
+function chooser(r,picked=''){
+  pending={r:r.id,picked};
+  const allowed=vpn.some(v=>canPin(v));
+  openDialog('Choose a VPN','vpn',`<div class="row">${title(r.name,r.type+' · '+address(r),remoteIcon(r),remoteColor(r))}</div>
+    <div class="chooser">${choices(vpn,'pick',picked)}</div>
+    ${allowed?`<p class="note">${icon('lock','small')}<span>Only this session will use your selection. Optinel will ask again next time.</span></p>`:note('No available profile can enforce a route. Create or edit a VPN first.',true)}`,
+    commands(allowed?'Connect':'New VPN',allowed?'chosen':'create'), 'Ask every time · Select one tunnel');
+  modal.querySelector('.buttons .primary').disabled=allowed&&!picked;
+}
+function startVia(r,via){
+  const v=V(via);
+  if(via!=='os'&&!canPin(v)){
+    openDialog('Cannot start session','warn',note('The selected VPN is unavailable for per-session routing. No connection was made. Check the VPN profile or edit the saved rule.',true),commands('Edit rule','edit:'+r.id));return;
+  }
+  if(v&&!v.on){
+    pending={r:r.id,via:v.id};
+    openDialog('Connect the VPN first?','vpn',`<div class="row">${title(v.name,kinds[v.kind][0]+' · Offline',v.icon,v.color)}</div>
+      <p>${e(r.name)} needs ${e(v.name)}. Optinel will start the VPN before connecting to ${e(address(r))}.</p>
+      ${note('If the VPN fails, the session will stay closed. No alternative route will be used.')}`,
+      commands('Connect both','both',btn('fail','Simulate failure','textbutton dangertext')),r.type+' · '+routes[r.policy]);return;
+  }
+  if(r.policy==='require'&&r.via!==via)return;
+  r.actual=via;r.state='live';
+  draw();session(r);
+}
+function failed(){
+  const r=R(pending.r),v=V(pending.via);
+  openDialog('VPN connection failed','drop',note(`<strong>${e(v.name)} did not connect.</strong><p>${e(r.name)} remains closed. No other route was tried.</p>`,true),
+    commands('Retry','connect:'+r.id,btn('editvpn:'+v.id,'Edit VPN','textbutton')),'Simulated failure');
+}
+function session(r){
+  const v=V(r.actual), blocked=r.state==='blocked';
+  const path=`<div class="breadcrumb">${[['laptop','flat','Optinel'],[v?.icon||'globe',v?.color||'flat',pathName(r)],[remoteIcon(r),remoteColor(r),r.name]].map(([sym,clr,label])=>`<div class="crumb">${tile(sym,clr)}<span class="cut">${e(label)}</span></div>`).join(icon(blocked?'drop':'arrow','small'))}</div>`;
+  const body=(blocked?note('This VPN disconnected. The session stopped and did not switch routes.',true):'')+path+
+    details([['Destination',r.type+' · '+address(r)],['Saved rule',routes[r.policy]], [blocked?'Last route':'Current route',pathName(r)],['Status',blocked?'Blocked':'Connected']])+
+    (!blocked&&v?btn('drop:'+v.id,icon('drop','small')+'Simulate VPN drop','textbutton dangertext'):'');
+  openDialog(r.name,remoteIcon(r),body,
+    commands(blocked?'Reconnect':'Done',blocked?'connect:'+r.id:'close',btn('stop:'+r.id,blocked?'Dismiss session':'End session','textbutton dangertext'),''),blocked?'Session blocked':'Session details · Preview',remoteColor(r));
+}
+function stop(r){
+  const live=r.state==='live';
+  const v=V(r.actual);
+  r.state='idle';r.actual='';
+  leave(live&&v?`Session ended. ${v.name} remains connected.`:'Session closed.');
+}
+function action(token){
+  const [op,id]=token.split(':');
+  if(phone.matches&&!['sidebar','fold'].includes(op))$('.sidebar').hidden=true;
+  switch(op){
+    case 'sidebar': $('.sidebar').hidden=!$('.sidebar').hidden; if(!$('.sidebar').hidden)$('#search').focus();break;
+    case 'fold': folds.has(id)?folds.delete(id):folds.add(id);drawTree();break;
+    case 'theme': document.documentElement.classList.toggle('dark');draw();break;
+    case 'section':section=id;draw();$('#stage').scrollTop=0;break;
+    case 'help':help();break;
+    case 'reset':reset();draw();$('#stage').scrollTop=0;toast('Sample data restored.');break;
+    case 'new':showNew();break;
+    case 'create':vpnEditor(newVPN(seq++),'#name');break;
+    case 'profile':profile(V(id));break;
+    case 'editvpn':vpnEditor(V(id),'#name');break;
+    case 'savevpn':saveVPN();break;
+    case 'sample':sample();break;
+    case 'checkprofile':checkProfile();break;
+    case 'deletevpn':removeVPN(V(id));break;
+    case 'removevpn':if(V(id)&&!V(id).on&&!depends(V(id)).length){vpn=vpn.filter(v=>v.id!==id);leave('Profile removed.');}break;
+    case 'toggle':toggle(V(id));break;
+    case 'offline':dropVPN(V(id));break;
+    case 'drop':id?dropVPN(V(id)):pickDrop();break;
+    case 'edit':case 'route':remoteEditor(R(id),op==='edit'?'#name':'[aria-pressed=true]');break;
+    case 'policy':remoteEditor({...pending,...grab(),policy:id},'[aria-pressed=true]');break;
+    case 'inlinevpn':returnRemote={...pending,...grab()};vpnEditor(newVPN(seq++),'#name');break;
+    case 'newremote':remoteEditor(newRemote(seq++,id||(section==='SSH'?'SSH':'RDP')),'#name');break;
+    case 'saveremote':saveRemote();break;
+    case 'commitremote':commitRemote(pending);break;
+    case 'session':session(R(id));break;
+    case 'connect':connect(R(id));break;
+    case 'stop':stop(R(id));break;
+    case 'review':session(remote.find(x=>x.state==='blocked'));break;
+    case 'pick':
+      pending.picked=id;
+      for(const b of modal.querySelectorAll('.choice'))b.setAttribute('aria-pressed',String(b.dataset.do===token));
+      modal.querySelector('.buttons .primary').disabled=false;
+      break;
+    case 'chosen':startVia(R(pending.r),pending.picked);break;
+    case 'both':V(pending.via).on=true;startVia(R(pending.r),pending.via);break;
+    case 'fail':failed();break;
+    case 'close':
+      if(returnRemote){const back=returnRemote;returnRemote=null;remoteEditor(back,'#via');}
+      else leave();
+      break;
+  }
+}
+document.addEventListener('click',ev=>{
+  const control=ev.target.closest('[data-do]');
+  if(control&&!control.disabled)action(control.dataset.do);
+});
+modal.addEventListener('cancel',ev=>{ev.preventDefault();action('close');});
+modal.addEventListener('input',ev=>{if(ev.target.setCustomValidity)ev.target.setCustomValidity('');if($('#checkResult'))$('#checkResult').hidden=true;});
+$('#search').addEventListener('input',drawTree);
+document.addEventListener('keydown',ev=>{
+  if(modal.open)return;
+  if(ev.key==='Escape'&&phone.matches)$('.sidebar').hidden=true;
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){
+    ev.preventDefault();$('.sidebar').hidden=false;$('#search').focus();$('#search').select();
+  }
+});
+phone.addEventListener('change',()=>{$('.sidebar').hidden=phone.matches;});
+reset();draw();
+
+
+</script>
+</body>
+</html>

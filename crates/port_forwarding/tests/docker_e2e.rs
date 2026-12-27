@@ -24,7 +24,7 @@ const REMOTE_FORWARDING_ID: i64 = 91004;
 const IO_TIMEOUT: Duration = Duration::from_secs(8);
 const SSH_CONNECT_TIMEOUT_SECS: u64 = 10;
 const SSH_CONTAINER: &str = "onetcli-pf-ssh";
-const REMOTE_RESPONSE_MARKER: &str = "navop-remote-forwarding-ok";
+const REMOTE_RESPONSE_MARKER: &str = "optinel-remote-forwarding-ok";
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "requires Docker SSH and HTTP services"]
@@ -197,7 +197,8 @@ fn docker_exec<const N: usize>(args: [&str; N]) -> Result<Output> {
 fn ssh_connection(port: u16, username: String, password: String) -> StoredConnection {
     let mut connection = StoredConnection::new_ssh(
         "docker ssh".to_string(),
-        SshParams { otp: None,
+        SshParams {
+            network_route: Default::default(), otp: None,
             isolate_session: None,
             remote_file: None,
             sftp_default_directory: None,

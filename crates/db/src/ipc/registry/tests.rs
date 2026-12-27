@@ -118,7 +118,7 @@ fn checks_driver_host_version_requirement() {
         let error = manifest
             .check_host_compatibility(&semver::Version::parse(incompatible).unwrap())
             .unwrap_err();
-        assert!(format!("{error}").contains("要求 Navop >=0.10.0"));
+        assert!(format!("{error}").contains("requires Optinel >=0.10.0"));
     }
 }
 
@@ -131,7 +131,7 @@ fn prerelease_requirement_is_not_relaxed_by_release_fallback() {
     let error = manifest
         .check_host_compatibility(&semver::Version::parse("0.10.1-alpha.1").unwrap())
         .unwrap_err();
-    assert!(format!("{error}").contains("要求 Navop >=0.10.1-beta.1"));
+    assert!(format!("{error}").contains("requires Optinel >=0.10.1-beta.1"));
 
     manifest
         .check_host_compatibility(&semver::Version::parse("0.10.1-beta.2").unwrap())

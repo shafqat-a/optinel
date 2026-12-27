@@ -6,7 +6,7 @@ rust-version = "1.85"
 publish = false
 authors = ["Jarkko Sakkinen <jarkko.sakkinen@iki.fi>"]
 build = "build.rs"
-description = "Navop's caller-driven ZMODEM file transfer protocol engine"
+description = "Optinel's caller-driven ZMODEM file transfer protocol engine"
 readme = "README.md"
 license = "MIT OR Apache-2.0"
 

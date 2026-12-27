@@ -3,12 +3,12 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-pub const PORTABLE_MARKER_FILE: &str = "navop.portable";
+pub const PORTABLE_MARKER_FILE: &str = "optinel.portable";
 
 /// debug 构建的默认数据目录名。开发态必须与已安装版本完全隔离，
 /// 否则 `cargo run` 会直接写生产配置（连接库、设置、登录态）。
-/// 与 `.env.local` 中常用的 `NAVOP_DATA_DIR=~/.navop-dev` 保持一致。
-pub const DEVELOPMENT_DATA_DIR_NAME: &str = ".navop-dev";
+/// 与 `.env.local` 中常用的 `OPTINEL_DATA_DIR=~/.optinel-dev` 保持一致。
+pub const DEVELOPMENT_DATA_DIR_NAME: &str = ".optinel-dev";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum AppRunMode {
@@ -121,7 +121,7 @@ struct AppPathNames {
 const DEFAULT_APP_PATH_NAMES: AppPathNames = AppPathNames {
     portable_marker: PORTABLE_MARKER_FILE,
     development_data_dir_name: DEVELOPMENT_DATA_DIR_NAME,
-    cache_dir_name: "navop",
+    cache_dir_name: "optinel",
 };
 
 static APP_PATH_NAMES: OnceLock<AppPathNames> = OnceLock::new();
@@ -231,7 +231,9 @@ fn requested_data_root(
         .join(app_path_names().portable_marker)
         .is_file();
 
-    (portable_environment || marker_portable).then(|| executable_root.join("data"))
+    let legacy_marker = app_path_names().portable_marker.replacen("optinel", "navop", 1);
+    (portable_environment || marker_portable || executable_root.join(legacy_marker).is_file())
+        .then(|| executable_root.join("data"))
 }
 
 pub fn initialize_app_paths(
@@ -274,16 +276,18 @@ pub fn process_context() -> Result<AppPathResolutionContext> {
         development_data_dir: development_data_dir_for(&executable_path),
         executable_path,
         current_dir: std::env::current_dir().context("resolve current directory")?,
-        portable_environment: std::env::var_os("NAVOP_PORTABLE"),
-        data_dir_environment: std::env::var_os("NAVOP_DATA_DIR"),
+        portable_environment: std::env::var_os("OPTINEL_PORTABLE")
+            .or_else(|| std::env::var_os("NAVOP_PORTABLE")),
+        data_dir_environment: std::env::var_os("OPTINEL_DATA_DIR")
+            .or_else(|| std::env::var_os("NAVOP_DATA_DIR")),
     })
 }
 
 /// 本次运行该不该用独立的开发目录。
 ///
 /// 只按 `cfg!(debug_assertions)` 判断不够：`cargo run --release`、`cargo build --release`
-/// 后直接执行 `target/release/navop`、以及本地 `cargo bundle` 出来的 `.app`，过去都套用
-/// 「正式安装态」的路径规则，会直接读写 `~/.config/navop` 与生产 keychain（issue: 开发态
+/// 后直接执行 `target/release/optinel`、以及本地 `cargo bundle` 出来的 `.app`，过去都套用
+/// 「正式安装态」的路径规则，会直接读写 `~/.config/optinel` 与生产 keychain（issue: 开发态
 /// 配置污染生产）。因此额外按**可执行文件来源**判定：只要 exe 还在 cargo 产物目录里，
 /// 就是自测构建，一律隔离。
 fn development_data_dir_for(executable: &Path) -> Option<PathBuf> {
@@ -361,7 +365,7 @@ fn prepare_directory(directory: &Path) -> Result<()> {
     std::fs::create_dir_all(directory)
         .with_context(|| format!("create {}", directory.display()))?;
     let probe = directory.join(format!(".write-test-{}", std::process::id()));
-    std::fs::write(&probe, b"navop")
+    std::fs::write(&probe, b"optinel")
         .with_context(|| format!("application directory is not writable: {}", probe.display()))?;
     std::fs::remove_file(&probe)
         .with_context(|| format!("remove write probe: {}", probe.display()))?;

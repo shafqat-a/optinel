@@ -267,8 +267,8 @@ mod tests {
     fn openssh_accepts_the_generated_private_key() {
         use std::process::Command;
 
-        let key = generate_ed25519_key("navop-test");
-        let dir = std::env::temp_dir().join(format!("navop-keygen-{}", std::process::id()));
+        let key = generate_ed25519_key("optinel-test");
+        let dir = std::env::temp_dir().join(format!("optinel-keygen-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create temp dir");
         let path = dir.join("id_ed25519");
         std::fs::write(&path, &key.private_key_openssh).expect("write private key");

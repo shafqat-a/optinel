@@ -23,6 +23,7 @@ use gpui_component::{
 };
 use one_assets::IconName;
 use one_ui::edit_table::Column;
+use one_ui::fonts::InterfaceText;
 use smol::Timer;
 use tracing::log::error;
 
@@ -1126,8 +1127,7 @@ impl SqlResultTabContainer {
                             )
                             .child(
                                 div()
-                                    .text_lg()
-                                    .font_semibold()
+                                    .section_title()
                                     .child(format!("{}", all_results.len())),
                             ),
                     )
@@ -1142,8 +1142,7 @@ impl SqlResultTabContainer {
                             )
                             .child(
                                 div()
-                                    .text_lg()
-                                    .font_semibold()
+                                    .section_title()
                                     .text_color(cx.theme().success)
                                     .child(format!("{}", success_count)),
                             ),
@@ -1159,8 +1158,7 @@ impl SqlResultTabContainer {
                             )
                             .child(
                                 div()
-                                    .text_lg()
-                                    .font_semibold()
+                                    .section_title()
                                     .text_color(cx.theme().danger)
                                     .child(format!("{}", error_count)),
                             ),
@@ -1176,8 +1174,7 @@ impl SqlResultTabContainer {
                             )
                             .child(
                                 div()
-                                    .text_lg()
-                                    .font_semibold()
+                                    .section_title()
                                     .child(format!("{:.3}s", total_elapsed_ms / 1000.0)),
                             ),
                     ),

@@ -140,7 +140,7 @@ mod tests {
             .map(|duration| duration.as_nanos())
             .unwrap_or(0);
         let root = std::env::temp_dir().join(format!(
-            "navop-language-bundle-{tag}-{}-{nanos}-{seq}",
+            "optinel-language-bundle-{tag}-{}-{nanos}-{seq}",
             std::process::id()
         ));
         std::fs::create_dir_all(&root).expect("create temp root");

@@ -38,7 +38,7 @@ fn label_tdengine(_: &App) -> SharedString {
 }
 
 fn label_external(_: &App) -> SharedString {
-    "外部驱动".into()
+    "External drivers".into()
 }
 
 pub(super) fn label_redis(_: &App) -> SharedString {

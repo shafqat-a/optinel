@@ -334,7 +334,7 @@ mod tests {
     #[test]
     fn session_cleanup_removes_only_its_owned_directory() {
         let root = std::env::temp_dir().join(format!(
-            "navop-remote-file-editor-cleanup-test-{}",
+            "optinel-remote-file-editor-cleanup-test-{}",
             next_session_id()
         ));
         let session_dir = root.join("session");
@@ -353,7 +353,7 @@ mod tests {
     #[test]
     fn disarmed_session_cleanup_preserves_launched_editor_file() {
         let root = std::env::temp_dir().join(format!(
-            "navop-remote-file-editor-disarm-test-{}",
+            "optinel-remote-file-editor-disarm-test-{}",
             next_session_id()
         ));
         let session_dir = root.join("session");

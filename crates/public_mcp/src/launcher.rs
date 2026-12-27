@@ -11,7 +11,7 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 pub fn load_discovery(path: &Path) -> Result<DiscoveryDocument> {
     if !path.exists() {
         bail!(
-            "Navop public MCP discovery file is missing at {}. Start Navop and enable MCP in Settings > General > MCP.",
+            "Optinel public MCP discovery file is missing at {}. Start Optinel and enable MCP in Settings > General > MCP.",
             path.display()
         );
     }
@@ -46,8 +46,8 @@ fn runtime_unavailable_message(
     discovery: &DiscoveryDocument,
 ) -> String {
     format!(
-        "{action} to Navop public MCP runtime at {addr}; discovery may be stale \
-         (pid {}, mode {:?}). Start Navop and enable MCP in Settings > General > MCP.",
+        "{action} to Optinel public MCP runtime at {addr}; discovery may be stale \
+         (pid {}, mode {:?}). Start Optinel and enable MCP in Settings > General > MCP.",
         discovery.pid, discovery.mode
     )
 }

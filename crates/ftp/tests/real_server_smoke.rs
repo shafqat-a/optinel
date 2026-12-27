@@ -1,6 +1,6 @@
 //! 真实 FTP/FTPS 服务端冒烟测试。
 //!
-//! 依赖本机 Docker 启动的 pure-ftpd 测试服务器（`navop-workspace/ftp-ftps-test/`，
+//! 依赖本机 Docker 启动的 pure-ftpd 测试服务器（`optinel-workspace/ftp-ftps-test/`，
 //! 端口 2121，用户 testuser/testpass）。默认 `#[ignore]`，不影响 CI；
 //! 显式运行：`cargo test -p ftp -- --ignored`。
 //!
@@ -32,7 +32,7 @@ async fn run_smoke(use_tls: bool) -> anyhow::Result<()> {
     let entries = client.list_dir("/").await?;
     println!("[tls={use_tls}] root listing: {} entries", entries.len());
 
-    let payload = format!("navop smoke tls={use_tls} pid={}", std::process::id()).into_bytes();
+    let payload = format!("optinel smoke tls={use_tls} pid={}", std::process::id()).into_bytes();
     client.write_file("smoke.txt", &payload).await?;
     let roundtrip = client.read_file("smoke.txt", 4096).await?;
     assert_eq!(roundtrip, payload, "roundtrip content mismatch");
@@ -42,7 +42,7 @@ async fn run_smoke(use_tls: bool) -> anyhow::Result<()> {
 }
 
 #[tokio::test]
-#[ignore = "需要本机 Docker FTP 测试服务器（navop-workspace/ftp-ftps-test/）"]
+#[ignore = "需要本机 Docker FTP 测试服务器（optinel-workspace/ftp-ftps-test/）"]
 async fn real_ftp_smoke() {
     run_smoke(false).await.expect("plain FTP smoke failed");
 }

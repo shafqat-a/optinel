@@ -26,7 +26,7 @@ args = ["--discovery", "/old/discovery.json"]
     let text = std::fs::read_to_string(config_path).unwrap();
     assert!(text.contains(r#"model = "gpt-5.4""#));
     assert!(!text.contains("/old/helper"));
-    assert!(text.contains("[mcp_servers.navop]"));
+    assert!(text.contains("[mcp_servers.optinel]"));
     assert!(text.contains(
         r#"command = "/opt/one-hub/extensions/mcp_helpers/onetcli-public-mcp/onetcli-public-mcp""#
     ));
@@ -43,7 +43,7 @@ fn codex_config_install_creates_parent_directory() {
     assert!(
         std::fs::read_to_string(config_path)
             .unwrap()
-            .contains("[mcp_servers.navop]")
+            .contains("[mcp_servers.optinel]")
     );
 }
 
@@ -74,11 +74,11 @@ fn claude_config_install_merges_onetcli_server_and_preserves_existing_servers() 
     );
     assert_eq!(
         "/opt/one-hub/extensions/mcp_helpers/onetcli-public-mcp/onetcli-public-mcp",
-        json["mcpServers"]["navop"]["command"]
+        json["mcpServers"]["optinel"]["command"]
     );
     assert_eq!(
         serde_json::json!(["--discovery", "/tmp/onetcli/public-mcp.json"]),
-        json["mcpServers"]["navop"]["args"]
+        json["mcpServers"]["optinel"]["args"]
     );
 }
 
@@ -93,7 +93,7 @@ fn claude_config_install_creates_missing_config() {
         serde_json::from_str(&std::fs::read_to_string(config_path).unwrap()).unwrap();
     assert_eq!(
         "/opt/one-hub/extensions/mcp_helpers/onetcli-public-mcp/onetcli-public-mcp",
-        json["mcpServers"]["navop"]["command"]
+        json["mcpServers"]["optinel"]["command"]
     );
 }
 
@@ -215,9 +215,9 @@ fn current_app_install_uses_npx_command_without_resolving_an_absolute_path() {
 }
 
 #[test]
-fn npx_install_uses_latest_package_tag_and_navop_server_name() {
+fn npx_install_uses_latest_package_tag_and_optinel_server_name() {
     let dir = tempfile::tempdir().unwrap();
-    let install = ClientConfigInstall::from_npx_command("/tmp/navop/public-mcp.json", "latest");
+    let install = ClientConfigInstall::from_npx_command("/tmp/optinel/public-mcp.json", "latest");
     assert_eq!("npx", install.launch_spec.command);
     assert_eq!(std::path::PathBuf::from("npx"), install.launcher_path);
 
@@ -228,14 +228,14 @@ fn npx_install_uses_latest_package_tag_and_navop_server_name() {
     );
     install_codex_config(&config_path, &install).unwrap();
     let text = std::fs::read_to_string(config_path).unwrap();
-    assert!(text.contains("[mcp_servers.navop]"));
+    assert!(text.contains("[mcp_servers.optinel]"));
     assert!(text.contains(r#"command = "npx""#));
     assert!(text.contains("@navop/mcp@latest"));
 }
 
 #[test]
 fn npx_install_launcher_args_match_the_published_contract() {
-    let install = ClientConfigInstall::from_npx_command("/tmp/navop/public-mcp.json", "latest");
+    let install = ClientConfigInstall::from_npx_command("/tmp/optinel/public-mcp.json", "latest");
 
     // The `@navop/mcp` launcher is the bridge itself since 0.2.0 and only accepts
     // `--discovery`; the former `mcp` subcommand positional makes it exit before
@@ -246,7 +246,7 @@ fn npx_install_launcher_args_match_the_published_contract() {
             "-y",
             "@navop/mcp@latest",
             "--discovery",
-            "/tmp/navop/public-mcp.json"
+            "/tmp/optinel/public-mcp.json"
         ]
     );
 }

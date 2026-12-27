@@ -1,22 +1,22 @@
 #!/bin/bash
 set -euo pipefail
 
-PRODUCT="${NAVOP_PRODUCT:-${ONETCLI_PRODUCT:-${2:-navop}}}"
+PRODUCT="${OPTINEL_PRODUCT:-${ONETCLI_PRODUCT:-${2:-optinel}}}"
 case "$PRODUCT" in
-    navop)
-        APP_NAME="Navop"
-        BINARY_NAME="navop"
+    optinel)
+        APP_NAME="Optinel"
+        BINARY_NAME="optinel"
         ;;
-    navop-shell)
-        APP_NAME="Navop Shell"
-        BINARY_NAME="navop-shell"
+    optinel-shell)
+        APP_NAME="Optinel Shell"
+        BINARY_NAME="optinel-shell"
         ;;
-    navop-data)
-        APP_NAME="Navop Data"
-        BINARY_NAME="navop-data"
+    optinel-data)
+        APP_NAME="Optinel Data"
+        BINARY_NAME="optinel-data"
         ;;
     *)
-        echo "Error: unknown product '${PRODUCT}' (expected navop, navop-shell, navop-data)"
+        echo "Error: unknown product '${PRODUCT}' (expected optinel, optinel-shell, optinel-data)"
         exit 1
         ;;
 esac

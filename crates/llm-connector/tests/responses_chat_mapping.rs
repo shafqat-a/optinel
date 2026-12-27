@@ -1,6 +1,6 @@
 //! `/responses` 与 `/chat/completions` 之间的请求/响应互转测试。
 //!
-//! 供应商设置里选择「Responses」后，navop 仍然用 `ChatRequest`/`ChatResponse`
+//! 供应商设置里选择「Responses」后，optinel 仍然用 `ChatRequest`/`ChatResponse`
 //! 与上层交互，因此这里守住互转逻辑，确保文本、工具调用、推理与流式分片都能
 //! 正确落到 chat 结构上。
 

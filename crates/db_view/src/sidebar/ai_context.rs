@@ -129,8 +129,8 @@ fn table_mention(scope: &TableMentionScope<'_>, table: TableInfo) -> MentionItem
     let detail = table
         .comment
         .filter(|comment| !comment.is_empty())
-        .map(|comment| format!("表 | {scope_label} | {comment}"))
-        .unwrap_or_else(|| format!("表 | {scope_label}"));
+        .map(|comment| format!("Table | {scope_label} | {comment}"))
+        .unwrap_or_else(|| format!("Table | {scope_label}"));
     let id = scope
         .schema
         .filter(|value| !value.is_empty())
@@ -185,7 +185,7 @@ mod tests {
         assert!(load.mentions.iter().all(|item| item.label != "analytics"));
         assert_eq!("users", load.mentions[1].label);
         assert_eq!("table", load.mentions[1].kind);
-        assert_eq!("表 | analytics.public | user rows", load.mentions[1].detail);
+        assert_eq!("Table | analytics.public | user rows", load.mentions[1].detail);
         assert_eq!("table:7:analytics:public:users", load.mentions[1].id);
     }
 

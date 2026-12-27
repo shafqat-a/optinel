@@ -313,7 +313,7 @@ pub(super) fn create_partial_file(
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     let mut temporary = tempfile::Builder::new()
-        .prefix(".navop-recording-")
+        .prefix(".optinel-recording-")
         .tempfile_in(parent)
         .map_err(|error| RecordingFileError::io("create temporary recording", error))?;
     initialize(temporary.as_file_mut())?;

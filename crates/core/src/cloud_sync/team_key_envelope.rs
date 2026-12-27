@@ -17,7 +17,9 @@ const KDF_NAME: &str = "argon2id";
 const DATA_KEY_LEN: usize = 32;
 const SALT_LEN: usize = 16;
 const NONCE_LEN: usize = 12;
+// The v2 payload marker is part of the shared format, independent of the app name.
 const WRAPPED_MAGIC: &[u8] = b"NAVOP_TEAM_KEY_V2\0";
+const PREVIEW_MAGIC: &[u8] = b"OPTINEL_TEAM_KEY_V2\0";
 
 #[derive(Debug, Clone, Copy)]
 pub struct TeamKeyKdfParams {
@@ -66,9 +68,9 @@ pub enum TeamKeyEnvelopeError {
 impl fmt::Display for TeamKeyEnvelopeError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::KeyTooShort { minimum } => write!(f, "团队密钥至少需要 {minimum} 个字符"),
-            Self::InvalidKeyOrEnvelope => write!(f, "团队密钥错误或密钥数据已损坏"),
-            Self::CreationFailed => write!(f, "无法创建团队密钥数据"),
+            Self::KeyTooShort { minimum } => write!(f, "The team key must contain at least {minimum} characters."),
+            Self::InvalidKeyOrEnvelope => write!(f, "Incorrect team key or damaged key data"),
+            Self::CreationFailed => write!(f, "Could not create team key data"),
         }
     }
 }
@@ -160,6 +162,7 @@ fn unlock_v2(
     let plaintext = decrypt(&wrapping_key, &nonce, &wrapped)?;
     let data_key = plaintext
         .strip_prefix(WRAPPED_MAGIC)
+        .or_else(|| plaintext.strip_prefix(PREVIEW_MAGIC))
         .filter(|key| key.len() == DATA_KEY_LEN)
         .ok_or(TeamKeyEnvelopeError::InvalidKeyOrEnvelope)?;
 
@@ -183,7 +186,10 @@ fn parse_envelope(verification: &str) -> Result<TeamKeyEnvelopeV2, TeamKeyEnvelo
     let wrapped = BASE64
         .decode(&envelope.wrapped_data_key)
         .map_err(|_| TeamKeyEnvelopeError::InvalidKeyOrEnvelope)?;
-    if wrapped.len() != WRAPPED_MAGIC.len() + DATA_KEY_LEN + 16 {
+    if ![WRAPPED_MAGIC, PREVIEW_MAGIC]
+        .iter()
+        .any(|marker| wrapped.len() == marker.len() + DATA_KEY_LEN + 16)
+    {
         return Err(TeamKeyEnvelopeError::InvalidKeyOrEnvelope);
     }
     Ok(envelope)

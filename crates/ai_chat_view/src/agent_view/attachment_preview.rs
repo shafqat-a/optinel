@@ -5,7 +5,7 @@
 //! 预览。放在这里才有整块面板的背板。
 //!
 //! 关闭方式只做点按（背板 / 关闭按钮）：Escape 要在面板根上抢焦点或往
-//! 全局 keymap 里加动作，那是 navop 主应用的键位表职责；为一个预览器
+//! 全局 keymap 里加动作，那是 optinel 主应用的键位表职责；为一个预览器
 //! 改全局键位不划算。
 //!
 //! 两个入口共用同一套壳：composer 里的待发附件（[`AgentChatView::render_attachment_preview`]）

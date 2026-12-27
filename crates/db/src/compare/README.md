@@ -1,5 +1,7 @@
 # 数据库比较功能
 
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
 提供数据库表之间的数据比较和结构比较功能，生成同步 SQL。
 
 ## 功能特性

@@ -1,6 +1,6 @@
 //! 三产品拆分后的唯一领域契约层。
 //!
-//! 这里只放 `navop`、`navopShell`、`navopData` 共用的 trait 与值类型，
+//! 这里只放 `optinel`、`optinelShell`、`optinelData` 共用的 trait 与值类型，
 //! 不依赖 `db`、`db_view`、`terminal_view` 等具体领域 crate。
 
 mod domain;

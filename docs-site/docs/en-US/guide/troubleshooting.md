@@ -1,6 +1,6 @@
 # Troubleshooting and issue reports
 
-Change one variable at a time and classify the failure as network, authentication, authorization, driver, extension, client state, or remote service. Record platform, Navop version, connection type, time, and a minimal reproduction. Do not hide configuration errors by switching immediately to an administrator account.
+Change one variable at a time and classify the failure as network, authentication, authorization, driver, extension, client state, or remote service. Record platform, Optinel version, connection type, time, and a minimal reproduction. Do not hide configuration errors by switching immediately to an administrator account.
 
 ## Diagnose databases, Redis, and MongoDB
 

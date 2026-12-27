@@ -23,7 +23,7 @@ struct RelayOptions<'a> {
 pub enum BridgeError {
     #[error(transparent)]
     Protocol(#[from] X11Error),
-    #[error("通道 I/O：{0}")]
+    #[error("Channel I/O: {0}")]
     Io(#[from] std::io::Error),
 }
 

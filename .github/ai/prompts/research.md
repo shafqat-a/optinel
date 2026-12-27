@@ -10,7 +10,7 @@ passed to you), identify:
 
 1. What third-party products / tools / error strings the reporter mentions.
 2. What those products actually are (one line each), with a real HTTPS source.
-3. Which generic navop surface they plausibly map to: connection management,
+3. Which generic optinel surface they plausibly map to: connection management,
    SSH/terminal, database query, schema browsing, AI sidebar, import/export,
    settings, packaging.
 
@@ -33,8 +33,8 @@ Plain markdown, no code fences, at most ~600 words:
 ## Entities
 - <name> — <one-line description> — <https source>
 
-## Mapping to navop
-- <navop surface>: <why this is the likely area>
+## Mapping to optinel
+- <optinel surface>: <why this is the likely area>
 
 ## Open questions
 - ...

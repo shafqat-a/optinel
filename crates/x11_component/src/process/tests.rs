@@ -22,7 +22,7 @@ fn record() -> PidFile {
     PidFile {
         pid: 42,
         started_at: 100,
-        executable: PathBuf::from("/opt/navop/yserver"),
+        executable: PathBuf::from("/opt/optinel/yserver"),
         version: "1.9.0".into(),
         owner_pid: 7,
         owner_started_at: 50,
@@ -115,7 +115,7 @@ fn instance_record_without_shared_pidfile_still_blocks_another_launch() {
 
 #[test]
 fn orphan_process_worker() {
-    if std::env::var_os("NAVOP_X11_ORPHAN_TEST_WORKER").is_some() {
+    if std::env::var_os("OPTINEL_X11_ORPHAN_TEST_WORKER").is_some() {
         std::thread::sleep(std::time::Duration::from_secs(30));
     }
 }
@@ -134,7 +134,7 @@ fn instance_scan_removes_stale_records_and_cleans_live_orphans() {
             "process::tests::orphan_process_worker",
             "--nocapture",
         ])
-        .env("NAVOP_X11_ORPHAN_TEST_WORKER", "1")
+        .env("OPTINEL_X11_ORPHAN_TEST_WORKER", "1")
         .spawn()
         .unwrap();
     let mut orphan =

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-NAVOP_ROOT="$(git -C "${SCRIPT_DIR}" rev-parse --show-toplevel)"
+OPTINEL_ROOT="$(git -C "${SCRIPT_DIR}" rev-parse --show-toplevel)"
 TARGET_BRANCH="navop-gpui-ce"
 FETCH_SOURCE="origin"
 UPSTREAM_BRANCH="main"
@@ -11,10 +11,10 @@ COMPONENT_DIR="${GPUI_COMPONENT_DIR:-}"
 DRY_RUN="false"
 NO_FETCH="false"
 PUSH="false"
-UPDATE_NAVOP="false"
+UPDATE_OPTINEL="false"
 OFFLINE="false"
 SKIP_VERIFY="false"
-ALLOW_DIRTY_NAVOP="false"
+ALLOW_DIRTY_OPTINEL="false"
 
 usage() {
   cat <<'EOF'
@@ -27,18 +27,18 @@ Options:
   --target-branch B     Compatibility branch (default: navop-gpui-ce)
   --push-target VALUE   Git remote name or URL used to push
   --push                Push the verified compatibility branch
-  --update-navop        Update Navop Cargo.toml, versions, docs, and Cargo.lock
-  --offline             Run Cargo update and Navop verification offline
+  --update-optinel        Update Optinel Cargo.toml, versions, docs, and Cargo.lock
+  --offline             Run Cargo update and Optinel verification offline
   --no-fetch            Use the existing origin/main ref without fetching
-  --skip-verify         Skip component and Navop Cargo verification
-  --allow-dirty-navop   Permit revision updates on a dirty Navop worktree
+  --skip-verify         Skip component and Optinel Cargo verification
+  --allow-dirty-optinel   Permit revision updates on a dirty Optinel worktree
   --dry-run             Merge and verify in a temporary worktree only
   -h, --help            Show this help
 
 Recommended full sync:
   script/sync-gpui-component.sh --component-dir PATH \
     --fetch-source git@github.com:feigeCode/gpui-kit.git \
-    --push --update-navop
+    --push --update-optinel
 EOF
 }
 
@@ -50,29 +50,29 @@ while [[ $# -gt 0 ]]; do
     --target-branch) TARGET_BRANCH="$2"; shift 2 ;;
     --push-target) PUSH_TARGET="$2"; shift 2 ;;
     --push) PUSH="true"; shift ;;
-    --update-navop) UPDATE_NAVOP="true"; shift ;;
+    --update-optinel) UPDATE_OPTINEL="true"; shift ;;
     --offline) OFFLINE="true"; shift ;;
     --no-fetch) NO_FETCH="true"; shift ;;
     --skip-verify) SKIP_VERIFY="true"; shift ;;
-    --allow-dirty-navop) ALLOW_DIRTY_NAVOP="true"; shift ;;
+    --allow-dirty-optinel) ALLOW_DIRTY_OPTINEL="true"; shift ;;
     --dry-run) DRY_RUN="true"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
 
-if [[ "${UPDATE_NAVOP}" == "true" && "${ALLOW_DIRTY_NAVOP}" != "true" ]] && \
-   [[ -n "$(git -C "${NAVOP_ROOT}" status --porcelain)" ]]; then
-  echo "Navop worktree is not clean; commit changes or use --allow-dirty-navop." >&2
+if [[ "${UPDATE_OPTINEL}" == "true" && "${ALLOW_DIRTY_OPTINEL}" != "true" ]] && \
+   [[ -n "$(git -C "${OPTINEL_ROOT}" status --porcelain)" ]]; then
+  echo "Optinel worktree is not clean; commit changes or use --allow-dirty-optinel." >&2
   exit 1
 fi
-if [[ "${DRY_RUN}" == "true" && ("${PUSH}" == "true" || "${UPDATE_NAVOP}" == "true") ]]; then
-  echo "--dry-run cannot be combined with --push or --update-navop." >&2
+if [[ "${DRY_RUN}" == "true" && ("${PUSH}" == "true" || "${UPDATE_OPTINEL}" == "true") ]]; then
+  echo "--dry-run cannot be combined with --push or --update-optinel." >&2
   exit 2
 fi
 
 if [[ -z "${COMPONENT_DIR}" ]]; then
-  GIT_COMMON_DIR="$(git -C "${NAVOP_ROOT}" rev-parse --path-format=absolute --git-common-dir)"
+  GIT_COMMON_DIR="$(git -C "${OPTINEL_ROOT}" rev-parse --path-format=absolute --git-common-dir)"
   WORKSPACE_ROOT="$(dirname "$(dirname "${GIT_COMMON_DIR}")")"
   COMPONENT_DIR="${WORKSPACE_ROOT}/.worktrees/gpui-component-main"
 fi
@@ -91,7 +91,7 @@ BASE_REVISION="$(git -C "${COMPONENT_DIR}" rev-parse HEAD)"
 if [[ "${NO_FETCH}" == "true" ]]; then
   UPSTREAM_REVISION="$(git -C "${COMPONENT_DIR}" rev-parse "origin/${UPSTREAM_BRANCH}^{commit}")"
 else
-  SYNC_REF="refs/navop-sync/${UPSTREAM_BRANCH}"
+  SYNC_REF="refs/optinel-sync/${UPSTREAM_BRANCH}"
   git -C "${COMPONENT_DIR}" fetch "${FETCH_SOURCE}" \
     "+refs/heads/${UPSTREAM_BRANCH}:${SYNC_REF}"
   UPSTREAM_REVISION="$(git -C "${COMPONENT_DIR}" rev-parse "${SYNC_REF}^{commit}")"
@@ -109,7 +109,7 @@ git -C "${COMPONENT_DIR}" worktree add --detach "${TEMP_WORKTREE}" "${BASE_REVIS
 if ! git -C "${TEMP_WORKTREE}" -c rerere.enabled=true merge --no-edit "${UPSTREAM_REVISION}"; then
   echo "Automatic merge stopped on conflicts:" >&2
   git -C "${TEMP_WORKTREE}" diff --name-only --diff-filter=U >&2
-  echo "No compatibility branch or Navop files were changed." >&2
+  echo "No compatibility branch or Optinel files were changed." >&2
   exit 1
 fi
 
@@ -143,7 +143,7 @@ if [[ "${PUSH}" == "true" ]]; then
     "${TARGET_BRANCH}:${TARGET_BRANCH}"
 fi
 
-if [[ "${UPDATE_NAVOP}" == "true" ]]; then
+if [[ "${UPDATE_OPTINEL}" == "true" ]]; then
   UPDATE_ARGS=(
     "${SCRIPT_DIR}/update_gpui_component_revision.py"
     --component-dir "${COMPONENT_DIR}"
@@ -156,9 +156,9 @@ if [[ "${UPDATE_NAVOP}" == "true" ]]; then
   fi
   python3 "${UPDATE_ARGS[@]}"
   if [[ "${SKIP_VERIFY}" != "true" ]]; then
-    cargo "${CARGO_ARGS[@]}" check --manifest-path "${NAVOP_ROOT}/Cargo.toml" --locked -p navop_app
-    cargo "${CARGO_ARGS[@]}" test --manifest-path "${NAVOP_ROOT}/Cargo.toml" --locked \
-      -p navop_app shell_plugin_host::components --no-fail-fast
+    cargo "${CARGO_ARGS[@]}" check --manifest-path "${OPTINEL_ROOT}/Cargo.toml" --locked -p optinel_app
+    cargo "${CARGO_ARGS[@]}" test --manifest-path "${OPTINEL_ROOT}/Cargo.toml" --locked \
+      -p optinel_app shell_plugin_host::components --no-fail-fast
   fi
 fi
 

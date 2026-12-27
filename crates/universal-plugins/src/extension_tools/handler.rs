@@ -69,7 +69,7 @@ fn find_stored_connection(
     store.find_by_name(reference).ok_or_else(|| {
         execution_error(
             ExtensionToolErrorCode::MissingConnection,
-            format!("找不到连接：{reference}"),
+            format!("Connection not found: {reference}"),
         )
     })
 }
@@ -78,10 +78,10 @@ impl ToolHandler for ExtensionToolHandler {
     fn descriptor(&self) -> ToolDescriptor {
         let annotations = &self.contribution.annotations;
         let description = format!(
-            "{}（扩展「{}」·{}）。{}",
+            "{} (extension “{}” · {}). {}",
             self.contribution.title,
             self.app.title,
-            if annotations.read_only { "只读" } else { "可能修改数据" },
+            if annotations.read_only { "Read-only" } else { "May modify data" },
             self.contribution.description,
         );
         // 连接型工具补 connection 参数（受限 schema 子集里没有它）。
@@ -167,7 +167,7 @@ impl ExtensionToolCall {
                 .ok_or_else(|| {
                     execution_error(
                         ExtensionToolErrorCode::MissingConnection,
-                        "连接型工具需要 connection 参数（保存连接的 id 或名称）",
+                        "This tool requires connection (the ID or name of a saved connection)",
                     )
                 })?;
             Some(self.resolve_connection(&reference)?)
@@ -197,7 +197,7 @@ impl ExtensionToolCall {
                 Err(execution_error(
                     ExtensionToolErrorCode::Timeout,
                     format!(
-                        "工具 `{}` 执行超过 {} ms",
+                        "Tool `{}` exceeded the {} ms time limit",
                         contribution.id, contribution.timeout_ms
                     ),
                 ))
@@ -212,21 +212,21 @@ impl ExtensionToolCall {
         let Some(store) = self.connections.as_ref() else {
             return Err(execution_error(
                 ExtensionToolErrorCode::MissingConnection,
-                "宿主没有提供连接仓库，无法解析连接",
+                "Cannot resolve the connection because the host has no connection repository",
             ));
         };
         let stored = find_stored_connection(store, reference)?;
         let params = stored.to_extension_params().map_err(|error| {
             execution_error(
                 ExtensionToolErrorCode::WrongConnection,
-                format!("连接不是扩展连接：{error}"),
+                format!("This is not an extension connection: {error}"),
             )
         })?;
         if params.extension_id != self.contribution.extension_id {
             return Err(execution_error(
                 ExtensionToolErrorCode::WrongConnection,
                 format!(
-                    "工具属于扩展 `{}`，连接属于扩展 `{}`",
+                    "The tool belongs to extension `{}`, but the connection belongs to `{}`",
                     self.contribution.extension_id, params.extension_id
                 ),
             ));
@@ -288,7 +288,7 @@ fn add_connection_parameter(schema: &Value) -> Value {
             "connection".to_string(),
             json!({
                 "type": "string",
-                "description": "保存的扩展连接 id 或名称",
+                "description": "Saved extension connection ID or name",
             }),
         );
     }
@@ -318,7 +318,7 @@ pub fn extension_mcp_tool_registry(
             tracing::warn!(
                 extension = %contribution.extension_id,
                 tool = %contribution.id,
-                "扩展工具没有 shellApp，跳过 MCP 暴露"
+                "Skipping MCP registration because this extension tool has no shellApp"
             );
             continue;
         };

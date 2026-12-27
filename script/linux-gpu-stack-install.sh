@@ -1,15 +1,15 @@
 #!/bin/bash
 #
-# Navop Linux GPU and desktop dependency stack installer.
+# Optinel Linux GPU and desktop dependency stack installer.
 #
-# Navop links against a small set of system libraries and reaches EGL through
+# Optinel links against a small set of system libraries and reaches EGL through
 # dlopen. On a host that ships neither a Mesa user space nor a DRI driver the
-# window cannot be created and Navop reports "Failed to create surface". This
+# window cannot be created and Optinel reports "Failed to create surface". This
 # archive carries the missing pieces: the Mesa software renderer (llvmpipe)
 # plus the X11 / Wayland / input-method client libraries the binary needs.
 #
 # Everything is copied onto the paths the dynamic loader already searches, so
-# every Navop package form (release tarball, .deb, .rpm, AppImage) picks the
+# every Optinel package form (release tarball, .deb, .rpm, AppImage) picks the
 # stack up with no extra configuration and no environment variables.
 #
 # The installer is additive. A library is only copied when the host does not
@@ -27,7 +27,7 @@
 
 set -euo pipefail
 
-PACKAGE_NAME="navop-gpu-stack"
+PACKAGE_NAME="optinel-gpu-stack"
 
 DRY_RUN=0
 FORCE=0
@@ -45,7 +45,7 @@ HOST_DRI_DRIVER_DIRECTORIES=(
 )
 
 # Records the loader configuration we may add, so --uninstall can take it back.
-LD_CONF_FILENAME="navop-gpu-stack.conf"
+LD_CONF_FILENAME="optinel-gpu-stack.conf"
 LD_CONF_PATH="/etc/ld.so.conf.d/${LD_CONF_FILENAME}"
 
 ARCH=""
@@ -152,16 +152,16 @@ load_metadata() {
   # shellcheck disable=SC1090
   . "$environment_file"
 
-  ARCH="${NAVOP_GPU_STACK_ARCH:-}"
-  TARGET="${NAVOP_GPU_STACK_TARGET:-}"
-  LIBDIR="${NAVOP_GPU_STACK_LIBDIR:-}"
-  DRI_DIR="${NAVOP_GPU_STACK_DRI_DIR:-}"
-  EGL_VENDOR_DIR="${NAVOP_GPU_STACK_EGL_VENDOR_DIR:-}"
-  GLIBC_BASELINE="${NAVOP_GPU_STACK_GLIBC_BASELINE:-}"
-  SOURCE_DISTRIBUTION="${NAVOP_GPU_STACK_SOURCE_DISTRIBUTION:-}"
+  ARCH="${OPTINEL_GPU_STACK_ARCH:-}"
+  TARGET="${OPTINEL_GPU_STACK_TARGET:-}"
+  LIBDIR="${OPTINEL_GPU_STACK_LIBDIR:-}"
+  DRI_DIR="${OPTINEL_GPU_STACK_DRI_DIR:-}"
+  EGL_VENDOR_DIR="${OPTINEL_GPU_STACK_EGL_VENDOR_DIR:-}"
+  GLIBC_BASELINE="${OPTINEL_GPU_STACK_GLIBC_BASELINE:-}"
+  SOURCE_DISTRIBUTION="${OPTINEL_GPU_STACK_SOURCE_DISTRIBUTION:-}"
 
-  [ -n "$ARCH" ] || fail "install.env does not declare NAVOP_GPU_STACK_ARCH"
-  [ -n "$LIBDIR" ] || fail "install.env does not declare NAVOP_GPU_STACK_LIBDIR"
+  [ -n "$ARCH" ] || fail "install.env does not declare OPTINEL_GPU_STACK_ARCH"
+  [ -n "$LIBDIR" ] || fail "install.env does not declare OPTINEL_GPU_STACK_LIBDIR"
 }
 
 host_architecture() {
@@ -199,7 +199,7 @@ host_has_dri_driver() {
 
 host_has_usable_gl() {
   # Both halves are required: glvnd needs libEGL.so.1 to dispatch, and Mesa
-  # needs a DRI driver behind it. Either one alone leaves Navop unable to open
+  # needs a DRI driver behind it. Either one alone leaves Optinel unable to open
   # a window, which is exactly the state this archive exists to repair.
   soname_is_resolved "libEGL.so.1" || return 1
   host_has_dri_driver
@@ -431,7 +431,7 @@ main() {
   if [ "$DRY_RUN" -eq 1 ]; then
     info "Dry run complete. Re-run without --dry-run to apply."
   else
-    info "Done. Start Navop again; no environment variables are required."
+    info "Done. Start Optinel again; no environment variables are required."
     info "Remove this stack later with: $0 --uninstall"
   fi
 }

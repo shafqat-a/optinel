@@ -521,10 +521,10 @@ fn map_missing_target_columns(
             let mapping = map_column_type(&column.data_type, source_db_type, target_db_type);
             if !mapping.compatibility.is_safe_for_automatic_sync() {
                 let warning = mapping.warning.as_deref().unwrap_or(
-                    "目标数据库无法在不损失字段语义或精度的情况下表示该类型",
+                    "The target database cannot represent this type without losing semantics or precision",
                 );
                 anyhow::bail!(
-                    "字段 `{}` 的类型 `{}` 无法安全映射到目标数据库类型 `{}`，无法为缺失目标表生成 CREATE TABLE：{}",
+                    "Cannot safely map column `{}` of type `{}` to target type `{}`. Cannot generate CREATE TABLE for the missing table: {}",
                     column.name,
                     column.data_type,
                     mapping.target_type,
@@ -1902,7 +1902,7 @@ mod tests {
 
         assert!(error.to_string().contains("tags"));
         assert!(error.to_string().contains("Array(Int32)"));
-        assert!(error.to_string().contains("无法安全映射"));
+        assert!(error.to_string().contains("Cannot safely map"));
     }
 
     #[test]
@@ -1926,8 +1926,8 @@ mod tests {
 
         assert!(error.to_string().contains("occurred_at"));
         assert!(error.to_string().contains("TIMESTAMPTZ(9)"));
-        assert!(error.to_string().contains("无法安全映射"));
-        assert!(error.to_string().contains("精度"));
+        assert!(error.to_string().contains("Cannot safely map"));
+        assert!(error.to_string().contains("precision"));
     }
 
     fn table_response(columns: &[&str], rows: Vec<Vec<Option<&str>>>) -> TableDataResponse {

@@ -31,7 +31,7 @@ pub struct ConnectionSyncHandler;
 
 impl SyncHandler for ConnectionSyncHandler {
     fn name(&self) -> &'static str {
-        "连接"
+        "Connection"
     }
 
     fn sync<'a>(&'a self, engine: &'a SyncEngine) -> SyncFuture<'a> {
@@ -175,7 +175,7 @@ impl SyncEngine {
             } else {
                 result
                     .errors
-                    .push(format!("上传失败 {}: 缺少本地 ID", local_conn.name));
+                    .push(format!("Could not upload {}: missing local ID", local_conn.name));
             }
         }
 
@@ -196,7 +196,7 @@ impl SyncEngine {
             } else {
                 result
                     .errors
-                    .push(format!("更新云端失败 {}: 缺少本地 ID", local_conn.name));
+                    .push(format!("Could not update {} in the cloud: missing local ID", local_conn.name));
             }
         }
 
@@ -225,7 +225,7 @@ impl SyncEngine {
                     .unwrap_or_else(|| cloud_data.id.clone());
                 result
                     .errors
-                    .push(format!("更新本地失败 {}: 缺少本地 ID", name));
+                    .push(format!("Could not update {} locally: missing local ID", name));
             }
         }
 
@@ -240,7 +240,7 @@ impl SyncEngine {
                     let Some(local_conn) = local_connection_map.get(&local_id) else {
                         result
                             .errors
-                            .push(format!("上传失败 {}: 本地数据不存在", local_id));
+                            .push(format!("Could not upload {}: local data not found", local_id));
                         continue;
                     };
                     match self.upload_connection(local_conn).await {
@@ -256,14 +256,14 @@ impl SyncEngine {
                                 }
                                 Err(e) => {
                                     let error_message =
-                                        format!("上传失败 {}: {}", local_conn.name, e);
+                                        format!("Could not upload {}: {}", local_conn.name, e);
                                     result.errors.push(error_message.clone());
                                     queue.mark_failed(queued_operation, error_message);
                                 }
                             }
                         }
                         Err(e) => {
-                            let error_message = format!("上传失败 {}: {}", local_conn.name, e);
+                            let error_message = format!("Could not upload {}: {}", local_conn.name, e);
                             result.errors.push(error_message.clone());
                             queue.mark_failed(queued_operation, error_message);
                         }
@@ -273,13 +273,13 @@ impl SyncEngine {
                     let Some(local_conn) = local_connection_map.get(&local_id) else {
                         result
                             .errors
-                            .push(format!("更新云端失败 {}: 本地数据不存在", local_id));
+                            .push(format!("Could not update {} in the cloud: local data not found", local_id));
                         continue;
                     };
                     let Some(cloud_data) = cloud_data_map.get(&cloud_id) else {
                         result
                             .errors
-                            .push(format!("更新云端失败 {}: 云端数据不存在", cloud_id));
+                            .push(format!("Could not update {} in the cloud: cloud data not found", cloud_id));
                         continue;
                     };
                     match self.update_cloud_connection(local_conn, cloud_data).await {
@@ -295,14 +295,14 @@ impl SyncEngine {
                                 }
                                 Err(e) => {
                                     let error_message =
-                                        format!("更新云端失败 {}: {}", local_conn.name, e);
+                                        format!("Could not update {} in the cloud: {}", local_conn.name, e);
                                     result.errors.push(error_message.clone());
                                     queue.mark_failed(queued_operation, error_message);
                                 }
                             }
                         }
                         Err(e) => {
-                            let error_message = format!("更新云端失败 {}: {}", local_conn.name, e);
+                            let error_message = format!("Could not update {} in the cloud: {}", local_conn.name, e);
                             result.errors.push(error_message.clone());
                             queue.mark_failed(queued_operation, error_message);
                         }
@@ -312,13 +312,13 @@ impl SyncEngine {
                     let Some(local_conn) = local_connection_map.get(&local_id) else {
                         result
                             .errors
-                            .push(format!("更新本地失败 {}: 本地数据不存在", local_id));
+                            .push(format!("Could not update {} locally: local data not found", local_id));
                         continue;
                     };
                     let Some(cloud_data) = cloud_data_map.get(&cloud_id) else {
                         result
                             .errors
-                            .push(format!("更新本地失败 {}: 云端数据不存在", cloud_id));
+                            .push(format!("Could not update {} locally: cloud data not found", cloud_id));
                         continue;
                     };
                     let name = cloud_name_map
@@ -331,7 +331,7 @@ impl SyncEngine {
                             tracing::info!("[更新本地] 成功: {}", name);
                         }
                         Err(e) => {
-                            let error_message = format!("更新本地失败 {}: {}", name, e);
+                            let error_message = format!("Could not update {} locally: {}", name, e);
                             result.errors.push(error_message.clone());
                             queue.mark_failed(queued_operation, error_message);
                         }
@@ -341,7 +341,7 @@ impl SyncEngine {
                     let Some(cloud_data) = cloud_data_map.get(&cloud_id) else {
                         result
                             .errors
-                            .push(format!("下载失败 {}: 云端数据不存在", cloud_id));
+                            .push(format!("Could not download {}: cloud data not found", cloud_id));
                         continue;
                     };
                     let name = cloud_name_map
@@ -354,7 +354,7 @@ impl SyncEngine {
                             tracing::info!("[下载] 成功: {}", name);
                         }
                         Err(e) => {
-                            let error_message = format!("下载失败 {}: {}", name, e);
+                            let error_message = format!("Could not download {}: {}", name, e);
                             result.errors.push(error_message.clone());
                             queue.mark_failed(queued_operation, error_message);
                         }
@@ -367,7 +367,7 @@ impl SyncEngine {
                             tracing::info!("[删除云端] 成功: {}", cloud_id);
                         }
                         Err(e) => {
-                            let error_message = format!("删除云端失败 {}: {}", cloud_id, e);
+                            let error_message = format!("Could not delete {} from the cloud: {}", cloud_id, e);
                             result.errors.push(error_message.clone());
                             queue.mark_failed(queued_operation, error_message);
                         }
@@ -380,7 +380,7 @@ impl SyncEngine {
                             tracing::info!("[删除本地] 成功: {}", local_id);
                         }
                         Err(e) => {
-                            let error_message = format!("删除本地失败 {}: {}", local_id, e);
+                            let error_message = format!("Could not delete {} locally: {}", local_id, e);
                             result.errors.push(error_message.clone());
                             queue.mark_failed(queued_operation, error_message);
                         }
@@ -395,7 +395,7 @@ impl SyncEngine {
                     tracing::info!("[冲突解决] 成功应用");
                 }
                 Err(e) => {
-                    result.errors.push(format!("应用冲突解决失败: {}", e));
+                    result.errors.push(format!("Could not apply conflict resolution: {}", e));
                 }
             }
         }
@@ -404,7 +404,7 @@ impl SyncEngine {
         match self.finalize_connection_workspaces(&active_cloud_data) {
             Ok(0) => {}
             Ok(aligned) => tracing::info!("[同步] 对齐连接分组: {} 个", aligned),
-            Err(e) => result.errors.push(format!("对齐连接分组失败: {}", e)),
+            Err(e) => result.errors.push(format!("Could not reconcile connection groups: {}", e)),
         }
 
         self.store_operation_queue(CONNECTION_QUEUE_KEY, queue)?;
@@ -728,7 +728,7 @@ impl SyncEngine {
                     copy.cloud_id = None;
                     copy.last_synced_at = None;
                     let timestamp = Self::current_timestamp();
-                    copy.name = format!("{} (冲突副本 {})", copy.name, timestamp);
+                    copy.name = format!("{} (conflict copy {})", copy.name, timestamp);
 
                     resolved.push(ResolvedConflictAction {
                         conflict: conflict.clone(),
@@ -755,7 +755,7 @@ impl SyncEngine {
             let service = self
                 .crypto_service
                 .read()
-                .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+                .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
             service.prepare_sync_data_upload_with_workspace_cloud_id(
                 conn,
                 conn.team_id.as_deref(),
@@ -789,7 +789,7 @@ impl SyncEngine {
             let service = self
                 .crypto_service
                 .read()
-                .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+                .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
             let mut data = service.prepare_sync_data_upload_with_workspace_cloud_id(
                 local_conn,
                 local_conn.team_id.as_deref(),
@@ -814,7 +814,7 @@ impl SyncEngine {
         let service = self
             .crypto_service
             .read()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
         let (mut local_conn, workspace_cloud_id) =
             service.decrypt_sync_data_connection_with_workspace_cloud_id(cloud_data)?;
@@ -865,7 +865,7 @@ impl SyncEngine {
         let service = self
             .crypto_service
             .read()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
         let (mut updated, workspace_cloud_id) =
             service.decrypt_sync_data_connection_with_workspace_cloud_id(cloud_data)?;
@@ -919,7 +919,7 @@ impl SyncEngine {
             let service = self
                 .crypto_service
                 .read()
-                .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+                .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
             cloud_data_list
                 .iter()
                 .filter(|data| data.team_id.is_none() && data.deleted_at.is_none())
@@ -997,7 +997,7 @@ impl SyncEngine {
             .ok_or_else(|| SyncError::StorageError("ConnectionRepository not found".to_string()))?;
         let local_id = snapshot
             .id
-            .ok_or_else(|| SyncError::StorageError("连接缺少本地 ID".to_string()))?;
+            .ok_or_else(|| SyncError::StorageError("Connection has no local ID".to_string()))?;
         let current = repo
             .get(local_id)
             .map_err(|e| SyncError::StorageError(e.to_string()))?
@@ -1098,7 +1098,7 @@ impl SyncEngine {
         let local_id = conflict
             .local
             .id
-            .ok_or_else(|| SyncError::StorageError("冲突本地连接缺少 ID".to_string()))?;
+            .ok_or_else(|| SyncError::StorageError("Conflicting local connection has no ID".to_string()))?;
         let latest = self
             .fetch_latest_connection_cloud_data(&conflict.cloud.id)
             .await?;
@@ -1137,14 +1137,14 @@ impl SyncEngine {
             copy.id = None;
             copy.cloud_id = None;
             copy.last_synced_at = None;
-            copy.name = format!("{} (冲突副本 {})", copy.name, Self::current_timestamp());
+            copy.name = format!("{} (conflict copy {})", copy.name, Self::current_timestamp());
             repo.insert(&mut copy)
                 .map_err(|e| SyncError::StorageError(e.to_string()))?;
         }
         let local_id = conflict
             .local
             .id
-            .ok_or_else(|| SyncError::StorageError("冲突本地连接缺少 ID".to_string()))?;
+            .ok_or_else(|| SyncError::StorageError("Conflicting local connection has no ID".to_string()))?;
         self.delete_local_connection(local_id)
     }
 
@@ -1236,7 +1236,7 @@ impl SyncEngine {
         let conn = connections
             .iter()
             .find(|c| c.id == Some(local_id))
-            .ok_or_else(|| SyncError::StorageError(format!("连接 {} 不存在", local_id)))?;
+            .ok_or_else(|| SyncError::StorageError(format!("Connection {} does not exist", local_id)))?;
 
         if let Some(cloud_id) = &conn.cloud_id {
             if let Err(e) = self.delete_cloud_connection(cloud_id).await {
@@ -1312,7 +1312,7 @@ impl SyncEngine {
     /// 等分组拿到云端 ID 之后再传。
     fn pending_workspace_error(connection: &StoredConnection, workspace_name: &str) -> SyncError {
         SyncError::StorageError(format!(
-            "连接「{}」所属分组「{}」尚未同步到云端，本轮跳过上传以免丢失分组归属",
+            "Skipped uploading connection “{}” to keep it in its group. Group “{}” has not synced to the cloud yet.",
             connection.name, workspace_name
         ))
     }

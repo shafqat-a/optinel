@@ -282,7 +282,7 @@ mod tests {
     #[test]
     fn subagent_system_prompt_names_agent_and_forbids_nested_tools() {
         let prompt = subagent_system_prompt("researcher");
-        assert!(prompt.contains("Navop"));
+        assert!(prompt.contains("Optinel"));
         assert!(prompt.contains("researcher"));
         assert!(prompt.contains("delegate_task"));
         assert!(prompt.contains("update_plan"));

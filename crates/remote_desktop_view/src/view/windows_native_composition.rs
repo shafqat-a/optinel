@@ -86,7 +86,7 @@ impl WindowsNativeComposition {
             return Ok(());
         }
         let attachment = self.surface.platform_surface()?;
-        // The window handle travels as a raw `usize`: navop's Win32 layer already
+        // The window handle travels as a raw `usize`: optinel's Win32 layer already
         // deals in bare handles, and nothing forces it to agree with the
         // `windows` crate version GPUI was built against.
         //

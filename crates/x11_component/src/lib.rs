@@ -77,32 +77,32 @@ pub struct X11RestartNotification {
 /// X11 组件操作错误。
 #[derive(Debug, thiserror::Error)]
 pub enum X11ComponentError {
-    #[error("当前平台不支持内置 X11 服务：{0}")]
+    #[error("The built-in X11 server is unsupported on this platform: {0}")]
     UnsupportedPlatform(String),
-    #[error("组件清单无效：{0}")]
+    #[error("Invalid component manifest: {0}")]
     InvalidManifest(String),
-    #[error("当前平台没有 X11 组件：{0}")]
+    #[error("No X11 component is available for this platform: {0}")]
     MissingArtifact(String),
-    #[error("X11 组件 SHA256 不匹配")]
+    #[error("X11 component SHA256 mismatch")]
     Sha256Mismatch { expected: String, actual: String },
-    #[error("X11 组件 Ed25519 验签失败：{0}")]
+    #[error("X11 component Ed25519 signature verification failed: {0}")]
     SignatureInvalid(String),
-    #[error("X11 组件安装失败：{0}")]
+    #[error("X11 component installation failed: {0}")]
     Install(String),
-    #[error("Vulkan 能力不满足要求：需要 {required}，实际 {actual:?}")]
+    #[error("Insufficient Vulkan support. Required {required}, found {actual:?}")]
     VulkanUnavailable {
         required: String,
         actual: Option<String>,
     },
-    #[error("X11 握手失败：{0}")]
+    #[error("X11 handshake failed: {0}")]
     Handshake(String),
-    #[error("内置 X11 服务已禁用：{0}")]
+    #[error("Built-in X11 server disabled: {0}")]
     EmbeddedDisabled(String),
-    #[error("另一 Navop 实例已启动内置 X11 服务：{0}")]
+    #[error("Another Optinel instance has started the built-in X11 server: {0}")]
     ActiveOtherInstance(String),
-    #[error("X11 服务进程失败：{0}")]
+    #[error("X11 server process failed: {0}")]
     Process(String),
-    #[error("X11 配置失败：{0}")]
+    #[error("X11 configuration failed: {0}")]
     Config(String),
 }
 

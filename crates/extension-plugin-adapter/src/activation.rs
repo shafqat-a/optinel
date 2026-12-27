@@ -902,7 +902,7 @@ impl ActivationManager {
 
     /// Attaches the host-owned lifecycle manager for provider event streams.
     ///
-    /// The provider still produces and buffers events, while Navop owns the
+    /// The provider still produces and buffers events, while Optinel owns the
     /// stream registry, authorization, and cleanup across restart generations.
     pub fn with_event_activation(mut self, events: Arc<EventActivationManager>) -> Self {
         self.events = Some(events);

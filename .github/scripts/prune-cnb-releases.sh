@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 清理 navop 在 CNB 上的 Release，只保留最新若干个版本。
+# 清理 optinel 在 CNB 上的 Release，只保留最新若干个版本。
 #
 # 背景：CNB 对象存储免费额度 100 GiB，统计「制品、LFS 对象、图片及附件」，
-# 而 navop 每个版本在 CNB Release 上约有 27 个安装包（约 1.75 GiB）。发版节奏
+# 而 optinel 每个版本在 CNB Release 上约有 27 个安装包（约 1.75 GiB）。发版节奏
 # 一快就会顶满 100 GiB 并开始按 ¥1/GiB/月 计费。GitHub Release 才是分发主线，
 # CNB 只是国内镜像，旧版本没有保留价值。
 #

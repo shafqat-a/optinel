@@ -18,7 +18,7 @@ Review generated SQL and commands before execution and compare explanations with
 
 Use `@` to reference available connections, query results, files, or resource-pool entries, and attach images when useful. Provide only the minimum data needed; names, result rows, and screenshots may be sensitive.
 
-Skills supply focused workflows and rules. The Navop Skill lets terminal-capable AI Agents such as Codex operate Navop resources through `navop ... --json`, discovering commands and schemas only when a task needs them instead of carrying the complete MCP tool catalog in every model turn. This can reduce repeated tool-definition context and Token overhead. The CLI still connects to Navop's local Public MCP runtime and cannot bypass Tool Exposure, permissions, or approvals. Review Skill source and permissions before import and re-evaluate behavior after updates.
+Skills supply focused workflows and rules. The Optinel Skill lets terminal-capable AI Agents such as Codex operate Optinel resources through `npx -y @navop/cli@latest ... --json`, discovering commands and schemas only when a task needs them instead of carrying the complete MCP tool catalog in every model turn. This can reduce repeated tool-definition context and Token overhead. The CLI still connects to Optinel's local Public MCP runtime and cannot bypass Tool Exposure, permissions, or approvals. Review Skill source and permissions before import and re-evaluate behavior after updates.
 
 ## Manage sessions and approvals
 
@@ -32,6 +32,6 @@ Messages typed while the model is generating are queued instead of interrupting 
 
 ## Use ACP and HTML preview
 
-ACP extensions connect external Agents and may request login and permissions. Externally managed tasks are not necessarily persisted by Navop. Even after ACP authorization, a Public MCP call can require a second Navop approval; this is an intentional host-security boundary.
+ACP extensions connect external Agents and may request login and permissions. Externally managed tasks are not necessarily persisted by Optinel. Even after ACP authorization, a Public MCP call can require a second Optinel approval; this is an intentional host-security boundary.
 
 HTML code blocks can be copied, downloaded, opened in a browser, or previewed in-app. Source remains available if WebView cannot run. Inspect unknown HTML first because preview may load external resources or execute scripts; it is not a guaranteed sandbox.

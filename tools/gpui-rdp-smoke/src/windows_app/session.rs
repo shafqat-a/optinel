@@ -13,7 +13,7 @@ use crate::{cli::Config, native_overlay::NativeOverlay};
 ///
 /// The distinction matters for one specific question: whether
 /// `CreateSurfaceFromHwnd` captures pixels from a window that has never been on
-/// screen. `Early` composes before the window is ever shown (what Navop does);
+/// screen. `Early` composes before the window is ever shown (what Optinel does);
 /// `Late` composes after login has completed, so the window has been visible and
 /// its session has real content.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

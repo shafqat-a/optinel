@@ -48,8 +48,8 @@ jobs:
             if (body.split('\n').length < 3) {
               errors.push('请按模板分段落填写，至少包含现象、复现步骤、环境信息三部分。');
             }
-            if (!/(navop\s*\d|v?\d+\.\d+|\d+\.\d+\.\d+)/i.test(body)) {
-              errors.push('请填写 navop 版本号。');
+            if (!/(optinel\s*\d|v?\d+\.\d+|\d+\.\d+\.\d+)/i.test(body)) {
+              errors.push('请填写 optinel 版本号。');
             }
 
             if (errors.length === 0) {
@@ -74,7 +74,7 @@ jobs:
                   '',
                   ...errors.map((e) => '- ' + e),
                   '',
-                  '如果是使用咨询或开放讨论，请改用 [Discussions](https://github.com/feigeCode/navop/discussions)。',
+                  '如果是使用咨询或开放讨论，请改用 [Discussions](https://github.com/${{ github.repository }}/discussions)。',
                 ].join('\n'),
               });
             }
@@ -105,7 +105,7 @@ jobs:
             const body = String(issue.body || '').trim();
             const title = String(issue.title || '').trim();
             const ok = body.length >= 60 && title.length >= 8
-              && /(navop\s*\d|v?\d+\.\d+|\d+\.\d+\.\d+)/i.test(body);
+              && /(optinel\s*\d|v?\d+\.\d+|\d+\.\d+\.\d+)/i.test(body);
             if (!ok) {
               core.info('format still invalid');
               return;

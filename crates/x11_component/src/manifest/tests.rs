@@ -58,9 +58,9 @@ fn parses_stable_channel_and_platform_artifact() {
 
 #[test]
 fn pinned_requirement_matches_navop_version() {
-    parse(&valid_manifest()).expect("yserver 0.15.2 不应被要求满足 Navop >=0.16");
+    parse(&valid_manifest()).expect("yserver 0.15.2 不应被要求满足 Optinel >=0.16");
     let error = ComponentManifest::parse(&valid_manifest(), &Version::new(0, 15, 9))
-        .expect_err("旧 Navop 必须被拒绝");
+        .expect_err("旧 Optinel 必须被拒绝");
     assert!(error.to_string().contains("pinned_for_navop"));
     let invalid = change_manifest(|value| {
         value["components"]["x11-server"]["artifacts"]["windows-x86_64"]["version"] =
@@ -118,7 +118,7 @@ fn duplicate_target_is_rejected_instead_of_overwritten() {
     );
     let error = parse(&text).unwrap_err();
     assert!(
-        error.to_string().contains("重复"),
+        error.to_string().contains("Duplicate target"),
         "重复 target 必须 fail-closed：{error}"
     );
 }

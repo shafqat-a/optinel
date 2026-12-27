@@ -42,15 +42,15 @@ pub(super) fn load(
     let package_path = entry.with_extension("nshpkg");
     if package_path.is_file() {
         let bytes = std::fs::read(&package_path)
-            .with_context(|| format!("读取签名包失败: {}", package_path.display()))?;
+            .with_context(|| format!("Failed to read signed package: {}", package_path.display()))?;
         // 验签与解包都碰磁盘：这是嵌入路径上唯一的重活，M4 会挪到后台线程
         // （方案 §7）；M3 先同步做，失败信息足够定位。
         let loaded = nsh_platform_gpui::verify_package(&trust.borrow(), &bytes, &assets_root())
-            .map_err(|message| anyhow!("验证 {} 失败: {message}", package_path.display()))?;
+            .map_err(|message| anyhow!("Failed to verify {}: {message}", package_path.display()))?;
         tracing::info!(
             app = %loaded.app.id,
             build = loaded.app.build,
-            "nsh 签名包已验证，等首帧健康后接受"
+            "NSH signature verified. Waiting for the first frame before accepting the package."
         );
         // 签名包只证明"包完整、发布者可信"，不证明"页面该拿什么能力"。能力面
         // 一律从安装期注册的 extension.json 重建（`contribution` 就是它的注册
@@ -67,7 +67,7 @@ pub(super) fn load(
     }
 
     let source = std::fs::read_to_string(entry)
-        .with_context(|| format!("读取页面入口失败: {}", entry.display()))?;
+        .with_context(|| format!("Failed to read page entry point: {}", entry.display()))?;
     let mut bundle = Bundle::source(source);
     bundle.app_id = Some(app_id.clone());
     let granted = apply_host_policy(&mut bundle, contribution);
@@ -97,7 +97,7 @@ fn apply_host_policy(
         tracing::warn!(
             ?skipped,
             extension = %contribution.extension_id,
-            "这些权限无法翻译成 nsh 能力，已按 fail-closed 丢弃"
+            "These permissions could not be mapped to NSH capabilities and were denied"
         );
     }
     bundle.policy.harden = true;
@@ -115,7 +115,7 @@ fn log_page_declaration_drift(entry: &Path, granted: &Capabilities) {
     let Ok((page, dropped)) = Capabilities::from_json_lenient(&value) else {
         tracing::debug!(
             path = %entry.display(),
-            "页面自带的能力声明无法解析，忽略（以 extension.json 为准）"
+            "Cannot parse the page capabilities. Using extension.json."
         );
         return;
     };
@@ -123,7 +123,7 @@ fn log_page_declaration_drift(entry: &Path, granted: &Capabilities) {
         tracing::debug!(
             ?dropped,
             path = %entry.display(),
-            "页面自带的能力声明有字段被丢弃"
+            "Some fields in the page capability declaration were ignored"
         );
     }
     let mut page_hosts = page.host;
@@ -135,7 +135,7 @@ fn log_page_declaration_drift(entry: &Path, granted: &Capabilities) {
             path = %entry.display(),
             ?page_hosts,
             ?granted_hosts,
-            "页面自带的能力声明与宿主授予不同，以 extension.json 为准"
+            "The page requests different capabilities from those granted by the host. Using extension.json."
         );
     }
 }
@@ -162,7 +162,7 @@ fn root() -> PathBuf {
     one_core::app_dirs::data_dir()
         .map(Ok)
         .unwrap_or_else(one_core::app_dirs::config_dir)
-        .unwrap_or_else(|_| std::env::temp_dir().join("navop-nsh"))
+        .unwrap_or_else(|_| std::env::temp_dir().join("optinel-nsh"))
         .join("extensions")
         .join("nsh")
 }
@@ -216,7 +216,7 @@ fn read_capabilities(entry: &Path) -> Option<serde_json::Value> {
 }
 
 fn default_app_id(contribution: &RegisteredShellAppContribution) -> String {
-    format!("dev.navop.{}", sanitize(&contribution.extension_id))
+    format!("dev.optinel.{}", sanitize(&contribution.extension_id))
 }
 
 fn sanitize(value: &str) -> String {

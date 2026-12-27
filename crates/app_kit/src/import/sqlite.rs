@@ -27,13 +27,13 @@ use one_core::app_dirs::DATABASE_FILE_NAME as DB_FILE_NAME;
 /// sqlite 文件头魔数，用来区分 `one-hub.db` 与迁移包 JSON。
 const SQLITE_MAGIC: &[u8; 16] = b"SQLite format 3\0";
 /// 全量产品的 app id，写入迁移包便于追溯来源。
-const SOURCE_APP_ID: &str = "navop";
+const SOURCE_APP_ID: &str = "optinel";
 
 /// 全量产品可能的数据目录下的数据库文件；按优先级排序并去重。
 ///
 /// 目录规则统一由 [`one_core::app_dirs::full_product_database_candidates`] 提供，
-/// 与全量产品自己的 `config_dir` 解析保持同一套名字（`navop` / 历史 `one-hub` /
-/// 开发 `~/.navop-dev`）：独立产品的目录名已被换成 `.navop-data-dev` 之类，不能
+/// 与全量产品自己的 `config_dir` 解析保持同一套名字（`optinel` / 历史 `one-hub` /
+/// 开发 `~/.optinel-dev`）：独立产品的目录名已被换成 `.optinel-data-dev` 之类，不能
 /// 按当前身份解析。
 pub fn full_product_candidates() -> Vec<PathBuf> {
     one_core::app_dirs::full_product_database_candidates()
@@ -108,7 +108,7 @@ pub fn is_sqlite_database(path: &Path) -> bool {
 /// 只读读取数据库里的连接与工作区，组装成迁移包。
 pub fn read_bundle_from_sqlite(path: &Path) -> Result<ConnectionBundle> {
     let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .with_context(|| format!("无法只读打开数据库：{}", path.display()))?;
+        .with_context(|| format!("Could not open the database in read-only mode: {}", path.display()))?;
     let (workspaces, workspace_names) = read_workspaces(&connection)?;
     let connections = read_connections(&connection, &workspace_names)?;
     Ok(ConnectionBundle {
@@ -140,7 +140,7 @@ pub fn read_migration_from_sqlite(
     source_key: Option<&str>,
 ) -> Result<SqliteMigration> {
     let connection = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .with_context(|| format!("无法只读打开数据库：{}", path.display()))?;
+        .with_context(|| format!("Could not open the database in read-only mode: {}", path.display()))?;
     let source_key = source_key
         .map(str::to_owned)
         .or_else(crypto::get_raw_master_key);
@@ -152,14 +152,14 @@ pub fn read_migration_from_sqlite(
         }
         let Some(source_key) = source_key.as_deref() else {
             bail!(
-                "源库连接「{}」包含已加密的密码/密钥，请输入源环境主密钥后再导入",
+                "Connection “{}” has an encrypted password or key. Enter the source master key before importing.",
                 connection.name
             );
         };
         connection.params = decrypt_sensitive_params_with_key(&connection.params, source_key)
             .with_context(|| {
                 format!(
-                    "无法解密源库连接「{}」的密码/密钥，请确认源环境主密钥",
+                    "Could not decrypt the password or key for “{}”. Check the source master key.",
                     connection.name
                 )
             })?;
@@ -210,11 +210,11 @@ fn validate_migration_references(
         {
             match cloud_id {
                 Some(cloud_id) => bail!(
-                    "源库连接「{}」引用了不存在的钥匙串条目（cloud id：{cloud_id}），请先在源环境修复该凭据",
+                    "Connection “{}” refers to a missing keychain entry (cloud ID {cloud_id}). Fix the credential in the source installation first.",
                     connection.name
                 ),
                 None => bail!(
-                    "源库连接「{}」引用了不存在的钥匙串条目（id：{credential_id}），请先在源环境修复该凭据",
+                    "Connection “{}” refers to a missing keychain entry (ID {credential_id}). Fix the credential in the source installation first.",
                     connection.name
                 ),
             }
@@ -275,7 +275,7 @@ fn read_credentials(
         {
             continue;
         }
-        let name = non_empty(raw.name).unwrap_or_else(|| format!("凭据 {}", raw.id));
+        let name = non_empty(raw.name).unwrap_or_else(|| format!("Credential {}", raw.id));
         let password = decrypt_secret(raw.password, source_key, &name, "password")?;
         let private_key_content = decrypt_secret(
             raw.private_key_content,
@@ -287,7 +287,7 @@ fn read_credentials(
         let ssh_expect = match decrypt_secret(raw.ssh_expect, source_key, &name, "ssh_expect")? {
             Some(serialized) if !serialized.is_empty() => {
                 serde_json::from_str::<SshAccountExpect>(&serialized)
-                    .with_context(|| format!("源库钥匙串条目「{name}」的自动登录配置已损坏"))?
+                    .with_context(|| format!("The source keychain entry “{name}” has invalid auto-login settings"))?
             }
             _ => SshAccountExpect::default(),
         };
@@ -321,12 +321,12 @@ fn decrypt_secret(
         return Ok(Some(value));
     }
     let Some(source_key) = source_key else {
-        bail!("源库钥匙串条目「{credential}」包含已加密的凭据，请输入源环境主密钥后再导入");
+        bail!("The source keychain entry “{credential}” contains encrypted credentials. Enter the source master key before importing.");
     };
     crypto::decrypt_with_key(&value, source_key)
         .map(Some)
         .with_context(|| {
-            format!("无法解密源库钥匙串条目「{credential}」的 {field}，请确认源环境主密钥")
+            format!("Could not decrypt {field} in source keychain entry “{credential}”. Check the source master key.")
         })
 }
 
@@ -393,7 +393,7 @@ fn read_connections(
     workspace_names: &HashMap<i64, String>,
 ) -> Result<Vec<BundleConnection>> {
     let columns = table_columns(conn, "connections")?;
-    anyhow::ensure!(!columns.is_empty(), "数据库缺少 connections 表");
+    anyhow::ensure!(!columns.is_empty(), "The database has no connections table");
     let sql = format!(
         "SELECT {}, {}, {}, {}, {}, {}, {} FROM connections ORDER BY {}",
         column_expr(&columns, "name", "NULL"),
@@ -421,7 +421,7 @@ fn read_connections(
     for row in rows {
         let raw = row?;
         connections.push(BundleConnection {
-            name: non_empty(raw.name).unwrap_or_else(|| "未命名连接".to_string()),
+            name: non_empty(raw.name).unwrap_or_else(|| "Untitled connection".to_string()),
             connection_type: raw.connection_type.unwrap_or_default(),
             params: raw.params.unwrap_or_default(),
             workspace: raw
@@ -484,7 +484,7 @@ mod tests {
                 std::sync::atomic::AtomicUsize::new(0);
             let counter = TEMP_DB_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let unique = format!(
-                "navop-import-{}-{}-{}.db",
+                "optinel-import-{}-{}-{}.db",
                 std::process::id(),
                 Utc::now().timestamp_nanos_opt().unwrap_or_default(),
                 counter
@@ -509,8 +509,8 @@ mod tests {
         assert!(candidates.iter().all(|path| path.ends_with(DB_FILE_NAME)));
         let unique: std::collections::HashSet<_> = candidates.iter().collect();
         assert_eq!(unique.len(), candidates.len());
-        // 与全量产品的目录规则一致：现行 `navop`、开发 `.navop-dev`、历史 `one-hub`。
-        for name in ["navop", ".navop-dev", "one-hub"] {
+        // 与全量产品的目录规则一致：现行 `optinel`、开发 `.optinel-dev`、历史 `one-hub`。
+        for name in ["optinel", ".optinel-dev", "one-hub"] {
             assert!(
                 candidates
                     .iter()
@@ -528,7 +528,7 @@ mod tests {
         );
         let bundle = read_bundle_from_sqlite(&db.0).expect("读取失败");
         assert_eq!(bundle.version, BUNDLE_VERSION);
-        assert_eq!(bundle.app_id.as_deref(), Some("navop"));
+        assert_eq!(bundle.app_id.as_deref(), Some("optinel"));
         assert!(bundle.workspaces.is_empty());
         assert_eq!(bundle.connections.len(), 1);
         let connection = &bundle.connections[0];
@@ -621,7 +621,7 @@ mod tests {
 
         let json_dir = std::env::temp_dir();
         let json_path = json_dir.join(format!(
-            "navop-import-bundle-{}-{}.json",
+            "optinel-import-bundle-{}-{}.json",
             std::process::id(),
             Utc::now().timestamp_nanos_opt().unwrap_or_default()
         ));
@@ -710,7 +710,7 @@ mod tests {
 
         let error =
             read_migration_from_sqlite(&db.0, Some("wrong-master")).expect_err("错误主密钥应失败");
-        assert!(error.to_string().contains("无法解密"), "{error}");
+        assert!(error.to_string().contains("Could not decrypt"), "{error}");
     }
 
     #[test]
@@ -739,12 +739,12 @@ mod tests {
              );",
         );
         let error = read_migration_from_sqlite(&db.0, None).expect_err("悬空引用应失败");
-        assert!(error.to_string().contains("不存在的钥匙串条目"), "{error}");
+        assert!(error.to_string().contains("missing keychain entry"), "{error}");
     }
 
     #[test]
     fn pick_candidate_skips_unreadable_files() {
-        let missing = std::env::temp_dir().join("navop-import-missing-candidate.db");
+        let missing = std::env::temp_dir().join("optinel-import-missing-candidate.db");
         let db = TempDb::create("CREATE TABLE connections (id INTEGER PRIMARY KEY, name TEXT);");
         assert_eq!(
             pick_candidate(vec![missing, db.0.clone()]),

@@ -30,7 +30,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 
 use crate::{
-    host_error::{ErrorCode, NavopError, service_error},
+    host_error::{ErrorCode, OptinelError, service_error},
     universal_plugins::UniversalPluginService,
 };
 use extension_protocol::resource::ResourceOpenResult;
@@ -119,7 +119,7 @@ impl NshSession {
         resource_type: String,
         config: Value,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let client = self.client(alias)?;
         let result = client
             .client()
@@ -132,7 +132,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel.clone()),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         if cancel.is_cancelled() {
             // 页面已经关了：provider 那边刚建出来的 resource 不能泄漏。
             let _ = client
@@ -170,7 +170,7 @@ impl NshSession {
         method: String,
         params: Value,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, resource_id) = self.resource(handle)?;
         let result = client
             .client()
@@ -183,7 +183,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel.clone()),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         // 页面只需要"调一个方法、拿到数据"。provider 用 `ResultRef` 表达大结果，
         // 这里替页面落成值：内联直接给，大块尽量读完并解析成 JSON。页面的 API
         // 面因此只剩 invoke —— 不再需要自己拼 result_ref 的分支。
@@ -203,9 +203,9 @@ impl NshSession {
                             stream_id: id.clone(),
                         })
                         .await;
-                    return Err(NavopError::new(
+                    return Err(OptinelError::new(
                         ErrorCode::ProtocolError,
-                        format!("事件流登记失败: {error}"),
+                        format!("Failed to register the event stream: {error}"),
                     ));
                 }
                 Ok(json!({
@@ -226,7 +226,7 @@ impl NshSession {
         resource: &str,
         id: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let mut raw = String::new();
         let mut bytes = 0;
         let mut complete = false;
@@ -240,7 +240,7 @@ impl NshSession {
                     RequestOptions::default().with_cancel(cancel.clone()),
                 )
                 .await
-                .map_err(NavopError::from)?;
+                .map_err(OptinelError::from)?;
             raw.push_str(&chunk.data);
             bytes += chunk.bytes_read as usize;
             if chunk.done {
@@ -267,7 +267,7 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, resource_id) = self.resource(handle)?;
         client
             .client()
@@ -276,7 +276,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         Ok(Value::Null)
     }
 
@@ -284,7 +284,7 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, resource_id) = self.resource(handle)?;
         self.close_children(handle).await;
         client
@@ -296,7 +296,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         self.forget_matching(&self.resources, handle, &resource_id);
         Ok(Value::Null)
     }
@@ -309,7 +309,7 @@ impl NshSession {
         method: String,
         params: Value,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, resource_id) = self.resource(resource)?;
         let job = client
             .start_job_with_options(
@@ -321,7 +321,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel.clone()),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         if cancel.is_cancelled() {
             let _ = client.cancel_job(&job).await;
             let _ = client.close_job(&job).await;
@@ -344,12 +344,12 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, job) = self.job(handle)?;
         let status = client
             .job_status_with_options(&job, RequestOptions::default().with_cancel(cancel))
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         serde_json::to_value(status).map_err(protocol)
     }
 
@@ -357,12 +357,12 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, job) = self.job(handle)?;
         client
             .cancel_job_with_options(&job, RequestOptions::default().with_cancel(cancel))
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         Ok(Value::Null)
     }
 
@@ -370,7 +370,7 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, job) = self.job(handle)?;
         let resource = self
             .jobs
@@ -382,7 +382,7 @@ impl NshSession {
         let result = client
             .job_result_with_options(&job, RequestOptions::default().with_cancel(cancel))
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         self.result_ref(&client, &resource, &result.result)
     }
 
@@ -390,12 +390,12 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, job) = self.job(handle)?;
         client
             .close_job_with_options(&job, RequestOptions::default().with_cancel(cancel))
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         self.jobs
             .lock()
             .map_err(|_| poisoned("job"))?
@@ -411,7 +411,7 @@ impl NshSession {
         kind: String,
         capacity: Option<u32>,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, _) = self.resource(resource)?;
         let result = client
             .open_event_stream_with_options(
@@ -423,7 +423,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel.clone()),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         if cancel.is_cancelled() {
             let _ = client
                 .close_event_stream(&EventCloseParams {
@@ -448,7 +448,7 @@ impl NshSession {
         max_events: Option<u32>,
         wait_ms: Option<u32>,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, stream_id) = self.provider_handle(&self.events, "event", handle)?;
         let result = client
             .read_event_stream_with_options(
@@ -460,7 +460,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         serde_json::to_value(result).map_err(protocol)
     }
 
@@ -468,7 +468,7 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, stream_id) = self.provider_handle(&self.events, "event", handle)?;
         client
             .close_event_stream_with_options(
@@ -478,7 +478,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         self.forget_matching(&self.events, handle, &stream_id);
         Ok(Value::Null)
     }
@@ -490,12 +490,12 @@ impl NshSession {
         handle: &str,
         max_bytes: Option<u32>,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         // 不给 maxBytes 时由 provider 决定批次大小（协议默认），给了就必须在
         // 1..=MAX_BLOB_CHUNK_BYTES 之内：越界是页面写错，不是缺省。
         let max_bytes = match max_bytes {
             Some(value) if !(1..=MAX_BLOB_CHUNK_BYTES).contains(&value) => {
-                return Err(NavopError::new(
+                return Err(OptinelError::new(
                     ErrorCode::InvalidArgument,
                     format!("maxBytes must be between 1 and {MAX_BLOB_CHUNK_BYTES}"),
                 ));
@@ -509,7 +509,7 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         Ok(json!({
             "data": result.data,
             "bytesRead": result.bytes_read,
@@ -521,7 +521,7 @@ impl NshSession {
         &self,
         handle: &str,
         cancel: CancellationToken,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         let (client, blob_id) = self.provider_handle(&self.blobs, "blob", handle)?;
         client
             .close_blob_with_options(
@@ -531,14 +531,14 @@ impl NshSession {
                 RequestOptions::default().with_cancel(cancel),
             )
             .await
-            .map_err(NavopError::from)?;
+            .map_err(OptinelError::from)?;
         self.forget_matching(&self.blobs, handle, &blob_id);
         Ok(Value::Null)
     }
 
     // ---- runtime ------------------------------------------------------
 
-    pub(crate) fn runtime_info(&self, alias: &str) -> Result<Value, NavopError> {
+    pub(crate) fn runtime_info(&self, alias: &str) -> Result<Value, OptinelError> {
         let client = self.client(alias)?;
         Ok(json!({
             "backend": alias,
@@ -555,7 +555,7 @@ impl NshSession {
         client: &ManagedUniversalPluginClient,
         resource: &str,
         result: &ResultRef,
-    ) -> Result<Value, NavopError> {
+    ) -> Result<Value, OptinelError> {
         match result {
             ResultRef::Inline { value } => Ok(json!({ "kind": "inline", "value": value })),
             ResultRef::Blob { id } => Ok(json!({
@@ -573,9 +573,9 @@ impl NshSession {
         }
     }
 
-    fn client(&self, alias: &str) -> Result<ManagedUniversalPluginClient, NavopError> {
+    fn client(&self, alias: &str) -> Result<ManagedUniversalPluginClient, OptinelError> {
         let runtime_id = self.backends.get(alias).ok_or_else(|| {
-            NavopError::new(
+            OptinelError::new(
                 ErrorCode::BackendNotFound,
                 format!("unknown backend alias `{alias}`"),
             )
@@ -585,7 +585,7 @@ impl NshSession {
             .map_err(service_error)
     }
 
-    fn resource(&self, handle: &str) -> Result<(ManagedUniversalPluginClient, String), NavopError> {
+    fn resource(&self, handle: &str) -> Result<(ManagedUniversalPluginClient, String), OptinelError> {
         let record = self
             .resources
             .lock()
@@ -600,7 +600,7 @@ impl NshSession {
     fn job(
         &self,
         handle: &str,
-    ) -> Result<(ManagedUniversalPluginClient, JobActivationHandle), NavopError> {
+    ) -> Result<(ManagedUniversalPluginClient, JobActivationHandle), OptinelError> {
         let record = self
             .jobs
             .lock()
@@ -622,7 +622,7 @@ impl NshSession {
     fn checked_client(
         &self,
         record: &ProviderHandle,
-    ) -> Result<ManagedUniversalPluginClient, NavopError> {
+    ) -> Result<ManagedUniversalPluginClient, OptinelError> {
         let client = self
             .service
             .universal_plugin_client(&record.runtime_id)
@@ -640,7 +640,7 @@ impl NshSession {
         resource: &str,
         generation: u64,
         provider_id: &str,
-    ) -> Result<String, NavopError> {
+    ) -> Result<String, OptinelError> {
         let runtime_id = self
             .resources
             .lock()
@@ -667,7 +667,7 @@ impl NshSession {
         registry: &Mutex<HashMap<String, ProviderHandle>>,
         kind: &str,
         handle: &str,
-    ) -> Result<(ManagedUniversalPluginClient, String), NavopError> {
+    ) -> Result<(ManagedUniversalPluginClient, String), OptinelError> {
         let record = registry
             .lock()
             .map_err(|_| poisoned(kind))?
@@ -717,7 +717,7 @@ impl NshSession {
         &self,
         client: &ManagedUniversalPluginClient,
         result: ResourceOpenResult,
-    ) -> Result<String, NavopError> {
+    ) -> Result<String, OptinelError> {
         let handle = new_handle("resource");
         self.resources
             .lock()
@@ -838,31 +838,31 @@ fn new_handle(kind: &str) -> String {
     format!("{kind}-{}", Uuid::new_v4())
 }
 
-fn cancelled(what: &str) -> NavopError {
-    NavopError::new(ErrorCode::RequestCancelled, what)
+fn cancelled(what: &str) -> OptinelError {
+    OptinelError::new(ErrorCode::RequestCancelled, what)
 }
 
-fn invalid_handle(kind: &str, handle: &str) -> NavopError {
-    NavopError::new(
+fn invalid_handle(kind: &str, handle: &str) -> OptinelError {
+    OptinelError::new(
         ErrorCode::InvalidHandle,
         format!("invalid {kind} handle `{handle}`"),
     )
 }
 
-fn stale_handle(kind: &str, handle: &str) -> NavopError {
-    NavopError::new(
+fn stale_handle(kind: &str, handle: &str) -> OptinelError {
+    OptinelError::new(
         ErrorCode::StaleHandle,
         format!("stale {kind} handle `{handle}` after provider restart"),
     )
 }
 
-fn poisoned(registry: &str) -> NavopError {
-    NavopError::new(
+fn poisoned(registry: &str) -> OptinelError {
+    OptinelError::new(
         ErrorCode::RuntimeUnavailable,
         format!("nsh {registry} registry poisoned"),
     )
 }
 
-fn protocol(error: serde_json::Error) -> NavopError {
-    NavopError::new(ErrorCode::ProtocolError, error.to_string())
+fn protocol(error: serde_json::Error) -> OptinelError {
+    OptinelError::new(ErrorCode::ProtocolError, error.to_string())
 }

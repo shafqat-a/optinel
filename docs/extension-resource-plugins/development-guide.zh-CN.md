@@ -1,10 +1,12 @@
-# Navop 通用资源扩展开发指南
+# Optinel 通用资源扩展开发指南
+
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
 
 > UI 部分已迁移到 nsh：页面不再用 gpui-shell 的 builder 链方言，而是 TSX 页面
 > （见 [`nsh-page-guide.zh-CN.md`](nsh-page-guide.zh-CN.md)）。本文的 provider /
 > runtime / 清单 / 权限章节仍然有效，涉及 shell view 装载与脚本 API 的部分已过期。
 
-本文描述当前 Navop 通用资源扩展机制的实际开发方式。可运行参考实现位于：
+本文描述当前 Optinel 通用资源扩展机制的实际开发方式。可运行参考实现位于：
 
 ```text
 navop-extensions/extensions/composite/elasticsearch
@@ -20,7 +22,7 @@ navop-extensions/extensions/composite/elasticsearch
 2. **Headless provider**：独立进程实现稳定的 resource/job/event/blob JSON-RPC 协议。
 3. **可选页面**：nsh（TSX）页面，只负责显示和交互，不负责连接持久化或 secret 管理。
 
-连接统一保存为 Navop 的 `StoredConnection`，不会创建插件专属 profile 表。宿主自动提供：
+连接统一保存为 Optinel 的 `StoredConnection`，不会创建插件专属 profile 表。宿主自动提供：
 
 - 连接名称
 - Workspace
@@ -41,7 +43,7 @@ navop-extensions/extensions/composite/elasticsearch
 
 声明 `contributes.connections`，不设置 `shellViewId`。
 
-用户打开连接时，Navop 激活 provider、执行 `resource/open`，并显示宿主提供的连接状态页。适合：
+用户打开连接时，Optinel 激活 provider、执行 `resource/open`，并显示宿主提供的连接状态页。适合：
 
 - 只被 Public MCP、Agent 或其他宿主能力消费的 provider
 - 暂时没有自定义 UI 的中间件
@@ -51,7 +53,7 @@ navop-extensions/extensions/composite/elasticsearch
 
 连接声明设置 `shellViewId`，并声明对应 `contributes.shellViews`。
 
-Navop 的打开顺序是：
+Optinel 的打开顺序是：
 
 ```text
 读取 StoredConnection
@@ -587,7 +589,7 @@ secret 保存流程：
 ```text
 用户填写 Password 字段
 → Host 将值放入 ExtensionConnectionParams.secrets
-→ ConnectionRepository 使用 Navop master key 加密
+→ ConnectionRepository 使用 Optinel master key 加密
 → provider config 只获得 secret://self/<connection-id>:<field-id>
 → provider 通过 host/secret/resolve 解析
 ```
@@ -757,8 +759,8 @@ cargo test -p elasticsearch-provider --test end_to_end -- --test-threads=1
 
 ```bash
 cargo test -p extension-runtime
-cargo test -p navop_app
-cargo run -p navop
+cargo test -p optinel_app
+cargo run -p optinel
 ```
 
 扩展仓库脚本测试：
@@ -782,7 +784,7 @@ bash scripts/install-local-composite-extensions.sh my-provider
 3. 打包 extension.json、provider、UI 和资源。
 4. 执行 package verifier。
 5. 备份旧安装。
-6. 安装到 Navop composite extension 目录。
+6. 安装到 Optinel composite extension 目录。
 
 默认安装目录：
 
@@ -797,10 +799,10 @@ NAVOP_COMPOSITE_EXTENSION_DIR=/tmp/navop-extensions \
   bash scripts/install-local-composite-extensions.sh my-provider
 ```
 
-安装后启动 Navop：
+安装后启动 Optinel：
 
 ```bash
-cargo run -p navop
+cargo run -p optinel
 ```
 
 ## 16. 手工打包
@@ -870,7 +872,7 @@ CI、Release、R2 upload 和 Windows x86 backfill 已识别 `extensions/composit
 
 ## 18. 发布检查清单
 
-- [ ] `extension.json` 可被 Navop parser 加载。
+- [ ] `extension.json` 可被 Optinel parser 加载。
 - [ ] `verify-composite-package.sh` 通过。
 - [ ] `spawn:` 权限与 command 完全一致。
 - [ ] 所有网络 endpoint 都有对应权限。
@@ -886,9 +888,9 @@ CI、Release、R2 upload 和 Windows x86 backfill 已识别 `extensions/composit
 - [ ] 页面不读取保存 config 或 secret。
 - [ ] provider E2E 通过。
 - [ ] `cargo test -p extension-runtime` 通过。
-- [ ] `cargo test -p navop_app` 通过。
+- [ ] `cargo test -p optinel_app` 通过。
 - [ ] 扩展脚本测试通过。
-- [ ] 本地安装后 Navop 能发现扩展。
+- [ ] 本地安装后 Optinel 能发现扩展。
 - [ ] 真实目标服务完成一次 Test、Save、Open、Close 冒烟验证。
 
 ## 19. 当前边界
@@ -914,10 +916,10 @@ crates/extension-runtime/src/extension/manifest/contributes/connection.rs
 crates/extension-runtime/src/registration.rs
 crates/core/src/storage/models.rs
 crates/core/src/storage/repository.rs
-crates/navop_app/src/extension_connection_form.rs
-crates/navop_app/src/extension_connection_tab.rs
-crates/navop_app/src/shell_plugin_host/
-crates/navop_app/src/universal_plugins.rs
+crates/optinel_app/src/extension_connection_form.rs
+crates/optinel_app/src/extension_connection_tab.rs
+crates/optinel_app/src/shell_plugin_host/
+crates/optinel_app/src/universal_plugins.rs
 ```
 
 示例扩展：

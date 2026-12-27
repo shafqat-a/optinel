@@ -45,7 +45,7 @@ pub async fn connect_scp_session(manager: SshSessionManager) -> Result<RemoteFil
         },
         // 探测本身失败（网关拒绝执行、远端 exec 受限）时也退回 SFTP：
         // SFTP 子系统与 exec 通道是两条独立通路，能救回来就不该让用户看到错误。
-        Err(error) => format!("无法探测远端 scp 能力：{error:#}"),
+        Err(error) => format!("Could not check remote scp support: {error:#}"),
     };
 
     tracing::warn!(
@@ -61,7 +61,7 @@ pub async fn connect_scp_session(manager: SshSessionManager) -> Result<RemoteFil
 }
 
 /// 远端不支持 scp 时的缺省原因文案。
-pub(crate) const DEFAULT_FALLBACK_REASON: &str = "远端不支持 scp 命令";
+pub(crate) const DEFAULT_FALLBACK_REASON: &str = "The remote host does not support scp";
 
 /// 依据能力探测结果判断是否需要退回 SFTP，并给出要提示用户的原因。
 ///

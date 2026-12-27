@@ -683,7 +683,7 @@ impl RedisFormWindow {
             .await
             .map_err(|e| {
                 let detailed = format!("{:#}", e);
-                error!("Redis 连接测试失败: {}", detailed);
+                error!("Redis connection test failed: {}", detailed);
                 detailed
             });
 
@@ -881,7 +881,7 @@ impl RedisFormWindow {
             .child(self.render_form_row(&t!("Redis.name"), Input::new(&self.name_input)))
             .child(self.render_form_row(&t!("Redis.host"), Input::new(&self.host_input)))
             .child(self.render_form_row(&t!("Redis.port"), Input::new(&self.port_input)))
-            .child(self.render_form_row("钥匙串", self.credential_picker.clone()))
+            .child(self.render_form_row("Keychain", self.credential_picker.clone()))
             .when(credential_is_manual, |form| {
                 form.child(
                     self.render_form_row(&t!("Redis.username"), Input::new(&self.username_input)),
@@ -1003,7 +1003,7 @@ impl RedisFormWindow {
                     &t!("Redis.sentinel_nodes"),
                     Textarea::new(&self.sentinel_nodes_input),
                 ))
-                .child(self.render_form_row("钥匙串", self.sentinel_credential_picker.clone()))
+                .child(self.render_form_row("Keychain", self.sentinel_credential_picker.clone()))
                 .when(sentinel_credential_is_manual, |form| {
                     form.child(self.render_form_row(
                         &t!("Redis.sentinel_password"),

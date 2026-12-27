@@ -48,7 +48,7 @@ impl TerminalFontOption {
         let label = if is_installed_font_family(font_family, installed_font_names) {
             SharedString::from(font_family)
         } else {
-            format!("{} (未安装)", font_family).into()
+            format!("{} (not installed)", font_family).into()
         };
 
         Self {
@@ -2092,7 +2092,7 @@ mod tests {
                 .filter(|font| font.as_str() == "Consolas")
                 .count()
         );
-        // 系统字体是已安装状态，标签里不应带「(未安装)」。
+        // 系统字体是已安装状态，标签里不应带「(not installed)」。
         assert!(fonts.iter().any(|font| {
             font.value.as_ref() == "Sarasa Mono SC" && font.label.as_ref() == "Sarasa Mono SC"
         }));
@@ -2131,10 +2131,10 @@ mod tests {
                 .any(|font| { font.value.as_ref() == default && font.label.as_ref() == default })
         );
         assert!(fonts.iter().any(|font| {
-            font.value.as_ref() == "Fira Code" && font.label.as_ref() == "Fira Code (未安装)"
+            font.value.as_ref() == "Fira Code" && font.label.as_ref() == "Fira Code (not installed)"
         }));
         assert!(fonts.iter().any(|font| {
-            font.value.as_ref() == "Custom Mono" && font.label.as_ref() == "Custom Mono (未安装)"
+            font.value.as_ref() == "Custom Mono" && font.label.as_ref() == "Custom Mono (not installed)"
         }));
     }
 

@@ -1,5 +1,7 @@
 # macOS「关闭即隐藏」窗口复用 · 内部验收方案
 
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
 适用范围：打包时传了 `macos-touchbar-window-hide` 的 macOS 构建。该开关现在**已关闭**
 （上游 zed#65186 修掉了根因，随 gpui-pre fork-0.3.124 进来；见
 `docs/macos-memory-investigation.md` §10.13），所以下面这套行为当前不会在任何构建上生效，
@@ -52,9 +54,9 @@ live_sessions=..., opened_windows=..., opened_sessions=...
 取日志：
 
 ```bash
-# 默认日志文件在平台配置目录下（macOS 一般是 ~/Library/Application Support/navop/logs/navop.log），
+# 默认日志文件在平台配置目录下（macOS 一般是 ~/Library/Application Support/optinel/logs/optinel.log），
 # 设置里可以覆盖路径。
-LOG="$HOME/Library/Application Support/navop/logs/navop.log"
+LOG="$HOME/Library/Application Support/optinel/logs/optinel.log"
 grep popup_lifecycle "$LOG" | tail -40
 # 只关心这套机制时可以把 env filter 收窄：
 # RUST_LOG=one_core::popup_lifecycle=info
@@ -142,7 +144,7 @@ grep popup_lifecycle "$LOG" | tail -40
 
 Activity Monitor 的一个数字分不清「受控保留」和「持续增长」。Apple 推荐的做法是代际标记：
 
-1. Instruments → Allocations，attach 到 navop。
+1. Instruments → Allocations，attach 到 Optinel。
 2. 记基线（Mark Generation A）。
 3. 跑完一轮场景（例如 S1 的 10 次开关），等界面回到稳态、GC/autorelease 排空。
 4. Mark Generation B，看**两代之间的存活分配**（Persistent 部分），按 size 排序找

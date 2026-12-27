@@ -130,7 +130,7 @@ fn load_connections(connection: &rusqlite::Connection) -> Result<Vec<ScannedConn
             // 未知类型（未来版本写入、损坏或跨版本导入）不应让删除任意凭据
             // 永远失败；跳过该行，仅失去它自身的引用信息。
             tracing::warn!(
-                "跳过连接 {id}（{name}）：无法识别的连接类型 {raw_connection_type}，不参与凭据引用扫描"
+                "Skipping connection {id} ({name}) during credential reference checks: unknown connection type {raw_connection_type}"
             );
             return None;
         };

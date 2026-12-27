@@ -23,17 +23,17 @@ struct DelegateTaskArgs {
 pub fn delegate_task_spec() -> ToolSpec {
     ToolSpec::new(
         DELEGATE_TASK_TOOL,
-        "将一个边界清晰的子任务派发给隔离子代理执行。子代理只能调用只读业务工具,不能继续委派或更新计划,最终返回结论摘要。",
+        "Delegate a clearly defined subtask to an isolated agent. It can only use read-only application tools and cannot delegate further or update the plan. It returns a summary of its findings.",
         json!({
             "type": "object",
             "properties": {
                 "name": {
                     "type": "string",
-                    "description": "根据子任务用途分配的子代理名称,例如 reviewer、researcher、planner"
+                    "description": "Agent name based on its role, such as reviewer, researcher, or planner"
                 },
                 "task": {
                     "type": "string",
-                    "description": "说明这个子代理被用来做什么,并给出需要完成的明确任务"
+                    "description": "Explain the role of the agent and the specific task it should complete."
                 }
             },
             "required": ["name", "task"],

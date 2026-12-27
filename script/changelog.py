@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain and extract Navop's bilingual release changelog."""
+"""Maintain and extract Optinel's bilingual release changelog."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 
-INSERTION_MARKER = "<!-- NAVOP_RELEASES -->"
+INSERTION_MARKER = "<!-- OPTINEL_RELEASES -->"
 TAG_PATTERN = r"v[0-9]+\.[0-9]+\.[0-9]+(?:[.-][0-9A-Za-z.-]+)?"
 CNB_MIRROR_LINE_RE = re.compile(
     r"国内下载：如果 GitHub 下载较慢，可从 \[CNB 镜像\]"
@@ -172,6 +172,15 @@ def extract_release_notes(changelog: str, tag: str) -> str:
         entry_body = changelog[match.end() : end].strip()
         if not entry_body:
             raise ChangelogError(f"changelog entry for {normalized_tag} is empty")
+        # Older upstream entries nested English headings one level deeper
+        # than their Chinese counterparts. Keep the archived text untouched.
+        if "\n### English\n" in entry_body:
+            entry_body = re.sub(
+                r"^##### (What's New|Fixes and Improvements)$",
+                r"#### \1",
+                entry_body,
+                flags=re.MULTILINE,
+            )
         notes = transform_headings(entry_body, -1).strip() + "\n"
         validate_release_notes(notes)
         return notes
@@ -269,7 +278,7 @@ def command_validate(arguments: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Maintain Navop's bilingual CHANGELOG.md release entries."
+        description="Maintain Optinel's bilingual CHANGELOG.md release entries."
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

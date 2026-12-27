@@ -32,21 +32,21 @@ impl Tool for ReadSkillFileTool {
     fn spec(&self, _resources: &ResourceContext) -> ToolSpec {
         ToolSpec::new(
             "read_skill_file",
-            "读取当前 Skill 目录中 SKILL.md 引用的相对文本文件。只能读取该 Skill 目录内部文件,不能读取任意路径。",
+            "Read a relative text file referenced by SKILL.md within the current skill directory. Files outside that directory are inaccessible.",
             json!({
                 "type": "object",
                 "properties": {
                     "name": {
                         "type": "string",
-                        "description": "Skill 名称,必须与 Skill catalog 中的 name 完全一致"
+                        "description": "Skill name, exactly as listed in the skill catalog"
                     },
                     "path": {
                         "type": "string",
-                        "description": "Skill catalog 中列出的 SKILL.md 完整路径"
+                        "description": "Full path to SKILL.md as listed in the skill catalog"
                     },
                     "file_path": {
                         "type": "string",
-                        "description": "相对 Skill 目录的文件路径,例如 references/guide.md"
+                        "description": "Path relative to the skill directory, such as references/guide.md"
                     }
                 },
                 "required": ["file_path"]
@@ -63,11 +63,11 @@ impl Tool for ReadSkillFileTool {
         )?;
         let target = resolve_skill_file_path(&skill, &args.file_path)?;
         let contents = fs::read_to_string(&target)
-            .map_err(|err| ToolError::Execution(format!("读取 Skill 文件失败: {err}")))?;
+            .map_err(|err| ToolError::Execution(format!("Could not read the skill file: {err}")))?;
         Ok(ToolObservation::success(
             invocation.call_id,
             invocation.tool_name,
-            format!("已读取 Skill 文件 `{}`", args.file_path.display()),
+            format!("Read skill file `{}`", args.file_path.display()),
             ObservationData::Text(contents),
         ))
     }
@@ -83,7 +83,7 @@ fn resolve_skill(
     }
     let Some(name) = name.map(str::trim).filter(|value| !value.is_empty()) else {
         return Err(ToolError::InvalidArguments(
-            "必须提供 name 或 path".to_string(),
+            "Provide either name or path.".to_string(),
         ));
     };
     find_by_name(catalog, name)
@@ -95,7 +95,7 @@ fn find_by_path(catalog: &[SkillSummary], path: &Path) -> Result<SkillSummary, T
         .find(|skill| skill.path == path)
         .cloned()
         .ok_or_else(|| {
-            ToolError::InvalidArguments(format!("Skill path 不在当前目录中: {}", path.display()))
+            ToolError::InvalidArguments(format!("Skill path not found in this catalog: {}", path.display()))
         })
 }
 
@@ -108,10 +108,10 @@ fn find_by_name(catalog: &[SkillSummary], name: &str) -> Result<SkillSummary, To
     match matches.as_slice() {
         [skill] => Ok(skill.clone()),
         [] => Err(ToolError::InvalidArguments(format!(
-            "Skill name 不在当前目录中: {name}"
+            "Skill name not found in this catalog: {name}"
         ))),
         _ => Err(ToolError::InvalidArguments(format!(
-            "Skill name `{name}` 不唯一,请改用 path"
+            "Multiple skills have the name `{name}`. Use the path instead."
         ))),
     }
 }
@@ -119,27 +119,27 @@ fn find_by_name(catalog: &[SkillSummary], name: &str) -> Result<SkillSummary, To
 fn resolve_skill_file_path(skill: &SkillSummary, file_path: &Path) -> Result<PathBuf, ToolError> {
     if file_path.is_absolute() {
         return Err(ToolError::InvalidArguments(
-            "file_path 必须是相对路径".to_string(),
+            "file_path must be relative.".to_string(),
         ));
     }
     if file_path.components().any(is_forbidden_component) {
         return Err(ToolError::InvalidArguments(
-            "file_path 不能包含 .. 或根路径前缀".to_string(),
+            "file_path cannot contain .. or a root prefix.".to_string(),
         ));
     }
     let skill_dir = skill.path.parent().ok_or_else(|| {
-        ToolError::InvalidArguments(format!("Skill path 无父目录: {}", skill.path.display()))
+        ToolError::InvalidArguments(format!("The skill path has no parent directory: {}", skill.path.display()))
     })?;
     let base = skill_dir
         .canonicalize()
-        .map_err(|err| ToolError::Execution(format!("解析 Skill 目录失败: {err}")))?;
+        .map_err(|err| ToolError::Execution(format!("Could not resolve the skill directory: {err}")))?;
     let target = base.join(file_path);
     let canonical = target
         .canonicalize()
-        .map_err(|err| ToolError::Execution(format!("解析 Skill 文件失败: {err}")))?;
+        .map_err(|err| ToolError::Execution(format!("Could not resolve the skill file: {err}")))?;
     if !canonical.starts_with(&base) {
         return Err(ToolError::InvalidArguments(
-            "file_path 不能指向 Skill 目录外部".to_string(),
+            "file_path cannot point outside the skill directory.".to_string(),
         ));
     }
     Ok(canonical)

@@ -106,14 +106,14 @@ impl TypeMappingOverrides {
                 TypeCompatibility::Unsupported,
             )
             .with_warning(format!(
-                "用户自定义类型映射的目标类型无效或包含不安全 SQL：{}",
+                "The custom target type is invalid or contains unsafe SQL: {}",
                 override_entry.target_type
             ));
         }
         let target_type = raw_target_type.trim();
         MappedColumnType::new(target_type.to_string(), TypeCompatibility::Equivalent).with_warning(
             format!(
-                "用户自定义类型映射：{} → {}",
+                "Custom type mapping: {} → {}",
                 override_entry.source_type, override_entry.target_type
             ),
         )

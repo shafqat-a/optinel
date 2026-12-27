@@ -55,7 +55,7 @@ pub fn should_use_embedded(
 fn parse_rollout_id(text: &str) -> Result<u64, X11ComponentError> {
     text.trim()
         .parse()
-        .map_err(|_| X11ComponentError::Config("rollout-id 已损坏".into()))
+        .map_err(|_| X11ComponentError::Config("The rollout ID is corrupted".into()))
 }
 
 fn config_error(error: std::io::Error) -> X11ComponentError {

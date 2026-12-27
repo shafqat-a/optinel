@@ -1,18 +1,18 @@
 # Quick start
 
-Navop is a desktop workspace built natively with Rust and GPUI — no browser runtime. You do not need to configure everything at once. Start with one real connection and one read-only task, then grow from there.
+Optinel is a desktop workspace built natively with Rust and GPUI — no browser runtime. You do not need to configure everything at once. Start with one real connection and one read-only task, then grow from there.
 
-![Navop workspace overview](/images/app.png)
+![Optinel workspace overview](/images/optinel-home.png)
 
 The home screen in the screenshot is where connections and workspaces begin. Database, SSH/SFTP, Redis, MongoDB, terminal, and remote desktop connections are all created there; the matching editor, browser, or terminal tab appears after you open a connection.
 
 ## Your first task in five minutes
 
-Download Navop from the [download center](https://navop.dev/en-US/extensions). Installation is covered in [Install and update](./install-update).
+Open the local Optinel build. See [Install and update](./install-update) for installation paths.
 
-1. Start Navop, choose **New connection** on the home screen, and create a database or SSH connection. Enter the host, port, and credentials, then run **Test connection**.
+1. Start Optinel, choose **New connection** on the home screen, and create a database or SSH connection. Enter the host, port, and credentials, then run **Test connection**.
 2. Open the connection once the test passes. A database connection opens the database workspace, where you can expand schemas and tables and run a read-only query in the SQL editor. An SSH connection opens a terminal workspace; run low-risk commands such as `pwd` and `whoami`, then browse the remote directory over SFTP.
-3. For local work, open Terminal or Notes directly. Navop also registers file associations for `.db`, `.duckdb`, `.md`, and `.cast`.
+3. For local work, open Terminal or Notes directly. Optinel also registers file associations for `.db`, `.duckdb`, `.md`, and `.cast`.
 
 ## Know the workspaces
 
@@ -24,7 +24,7 @@ Download Navop from the [download center](https://navop.dev/en-US/extensions). I
 - **Notes and AI:** local Markdown preview and editing; AI can generate, explain, and troubleshoot in SQL, result, and terminal context.
 - **Extensions and collaboration:** install database drivers, ACP agents, remote desktop providers, and language packs; manage team spaces and shared connections.
 
-Public MCP lets external clients such as Codex and Claude call the running Navop. It uses a dynamic loopback port and a user-only discovery token, and the exposed tools follow Tool Exposure, permission level, and approval policy.
+Public MCP lets external clients such as Codex and Claude call the running Optinel. It uses a dynamic loopback port and a user-only discovery token, and the exposed tools follow Tool Exposure, permission level, and approval policy.
 
 ## Recommended onboarding order
 
@@ -58,7 +58,7 @@ ORDER BY order_count DESC;
 4. Go back to table data, page through a table, and open the large-text or JSON editor for one record.
 5. Close the query and data tabs, keep the connection card, and continue with the database connection or SQL editor chapters.
 
-If the demo database does not appear, make sure the app completed its first-launch initialization, or download the current stable build from the [download center](https://navop.dev/en-US/extensions) and relaunch. Do not treat the demo database as a production backup or sync source.
+If no demo appears, finish first-launch setup or create a local SQLite database. Keep example data separate from production backups and sync.
 
 ## Completion checklist
 

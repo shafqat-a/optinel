@@ -1,6 +1,6 @@
 # Teams, sync, and encryption security
 
-Navop supports personal sync and team-shared connection configuration. Accounts, sign-in, teams, members, and team keys are all managed in the app's **Team** page. The app performs local encryption, decryption, and actual connection use, and cloud storage contains locally produced ciphertext, not directly readable credentials.
+Optinel supports personal sync and team-shared connection configuration. Accounts, sign-in, teams, members, and team keys are all managed in the app's **Team** page. The app performs local encryption, decryption, and actual connection use, and cloud storage contains locally produced ciphertext, not directly readable credentials.
 
 ## Sign in and assign roles
 
@@ -30,6 +30,6 @@ Rotation re-encrypts team records in bulk. Ensure an administrator device is onl
 
 ## Operate teams securely
 
-Review Owner, Admin, Member, and shared-resource scope regularly. On departure, remove team access and rotate team and remote-service credentials when risk warrants it. Removing Navop membership does not revoke database, SSH, or cloud accounts in those systems.
+Review Owner, Admin, Member, and shared-resource scope regularly. On departure, remove team access and rotate team and remote-service credentials when risk warrants it. Removing Optinel membership does not revoke database, SSH, or cloud accounts in those systems.
 
 Do not claim that the website, sync service, or administrators can directly decrypt connection secrets. For decryption failures, check account, master key, team key, version, and record ownership without publishing the encrypted database.

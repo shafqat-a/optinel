@@ -100,17 +100,17 @@ void dispatch(
     const uint8_t* payload,
     uint32_t payload_length) noexcept {
     const uint64_t generation = host->generation;
-    const NavopRdpEvent event{
-        static_cast<uint32_t>(sizeof(NavopRdpEvent)),
-        NAVOP_RDP_ABI_VERSION,
+    const OptinelRdpEvent event{
+        static_cast<uint32_t>(sizeof(OptinelRdpEvent)),
+        OPTINEL_RDP_ABI_VERSION,
         kind,
         UINT32_C(0),
         static_cast<uint32_t>(generation),
         static_cast<uint32_t>(generation >> 32U),
         code,
         payload_length};
-    const NavopRdpResult result = dispatch_event(host, &event, payload);
-    if (result != NAVOP_RDP_RESULT_OK) {
+    const OptinelRdpResult result = dispatch_event(host, &event, payload);
+    if (result != OPTINEL_RDP_RESULT_OK) {
         trace_native_result("event_sink.dispatch_failure", result);
     }
 }
@@ -122,7 +122,7 @@ void dispatch_disconnected(
     if (extended_code == nullptr) {
         dispatch(
             host,
-            NAVOP_RDP_EVENT_DISCONNECTED,
+            OPTINEL_RDP_EVENT_DISCONNECTED,
             disconnect_code,
             nullptr,
             0);
@@ -135,7 +135,7 @@ void dispatch_disconnected(
         payload.data());
     dispatch(
         host,
-        NAVOP_RDP_EVENT_DISCONNECTED,
+        OPTINEL_RDP_EVENT_DISCONNECTED,
         disconnect_code,
         payload.data(),
         static_cast<uint32_t>(payload.size()));
@@ -227,7 +227,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_CONNECTING)) {
+                        OPTINEL_RDP_EVENT_CONNECTING)) {
                     trace_native_stage("event_sink.connecting.malformed_arguments");
                 }
                 break;
@@ -235,7 +235,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_CONNECTED)) {
+                        OPTINEL_RDP_EVENT_CONNECTED)) {
                     trace_native_stage("event_sink.connected.malformed_arguments");
                 }
                 break;
@@ -243,7 +243,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_LOGIN_COMPLETE)) {
+                        OPTINEL_RDP_EVENT_LOGIN_COMPLETE)) {
                     trace_native_stage(
                         "event_sink.login_complete.malformed_arguments");
                 }
@@ -258,7 +258,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_ENTER_FULLSCREEN)) {
+                        OPTINEL_RDP_EVENT_ENTER_FULLSCREEN)) {
                     trace_native_stage(
                         "event_sink.enter_fullscreen.malformed_arguments");
                 }
@@ -267,7 +267,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_LEAVE_FULLSCREEN)) {
+                        OPTINEL_RDP_EVENT_LEAVE_FULLSCREEN)) {
                     trace_native_stage(
                         "event_sink.leave_fullscreen.malformed_arguments");
                 }
@@ -276,7 +276,7 @@ public:
                 if (!dispatch_code(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_FATAL_ERROR)) {
+                        OPTINEL_RDP_EVENT_FATAL_ERROR)) {
                     trace_native_stage("event_sink.fatal_error.malformed_arguments");
                 }
                 break;
@@ -284,7 +284,7 @@ public:
                 if (!dispatch_code(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_WARNING)) {
+                        OPTINEL_RDP_EVENT_WARNING)) {
                     trace_native_stage("event_sink.warning.malformed_arguments");
                 }
                 break;
@@ -302,7 +302,7 @@ public:
                             payload.data() + 4);
                         dispatch(
                             host,
-                            NAVOP_RDP_EVENT_REMOTE_DESKTOP_SIZE_CHANGED,
+                            OPTINEL_RDP_EVENT_REMOTE_DESKTOP_SIZE_CHANGED,
                             0,
                             payload.data(),
                             8);
@@ -322,7 +322,7 @@ public:
                         VARIANT_TRUE)) {
                     dispatch(
                         host,
-                        NAVOP_RDP_EVENT_CLOSE_CONFIRMED,
+                        OPTINEL_RDP_EVENT_CLOSE_CONFIRMED,
                         0,
                         nullptr,
                         0);
@@ -352,7 +352,7 @@ public:
                             payload.data());
                         dispatch(
                             host,
-                            NAVOP_RDP_EVENT_RECONNECTING,
+                            OPTINEL_RDP_EVENT_RECONNECTING,
                             0,
                             payload.data(),
                             4);
@@ -369,7 +369,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_AUTHENTICATION_WARNING_DISPLAYED)) {
+                        OPTINEL_RDP_EVENT_AUTHENTICATION_WARNING_DISPLAYED)) {
                     trace_native_stage(
                         "event_sink.authentication_displayed.malformed_arguments");
                 }
@@ -378,7 +378,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_AUTHENTICATION_WARNING_DISMISSED)) {
+                        OPTINEL_RDP_EVENT_AUTHENTICATION_WARNING_DISMISSED)) {
                     trace_native_stage(
                         "event_sink.authentication_dismissed.malformed_arguments");
                 }
@@ -387,7 +387,7 @@ public:
                 if (!dispatch_code(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_LOGON_ERROR)) {
+                        OPTINEL_RDP_EVENT_LOGON_ERROR)) {
                     trace_native_stage("event_sink.logon_error.malformed_arguments");
                 }
                 break;
@@ -402,7 +402,7 @@ public:
                             static_cast<uint32_t>(direction));
                         dispatch(
                             host,
-                            NAVOP_RDP_EVENT_FOCUS_RELEASED,
+                            OPTINEL_RDP_EVENT_FOCUS_RELEASED,
                             0,
                             nullptr,
                             0);
@@ -440,7 +440,7 @@ public:
                             payload.data());
                         dispatch(
                             host,
-                            NAVOP_RDP_EVENT_NETWORK_STATUS_CHANGED,
+                            OPTINEL_RDP_EVENT_NETWORK_STATUS_CHANGED,
                             0,
                             payload.data(),
                             4);
@@ -457,7 +457,7 @@ public:
                 if (!dispatch_no_arguments(
                         host,
                         parameters,
-                        NAVOP_RDP_EVENT_RECONNECTED)) {
+                        OPTINEL_RDP_EVENT_RECONNECTED)) {
                     trace_native_stage(
                         "event_sink.auto_reconnected.malformed_arguments");
                 }
@@ -488,7 +488,7 @@ public:
                             payload.data() + 4);
                         dispatch(
                             host,
-                            NAVOP_RDP_EVENT_RECONNECTING,
+                            OPTINEL_RDP_EVENT_RECONNECTING,
                             0,
                             payload.data(),
                             8);
@@ -503,7 +503,7 @@ public:
                 break;
             default:
                 // Future type-library events are intentionally ignored until
-                // Navop assigns them an immutable Rust event kind/schema.
+                // Optinel assigns them an immutable Rust event kind/schema.
                 trace_native_win32(
                     "event_sink.unknown_dispatch_id",
                     static_cast<uint32_t>(dispatch_id));
@@ -558,20 +558,20 @@ private:
         }
 
         int32_t extended_code = 0;
-        const NavopRdpResult extended_result =
+        const OptinelRdpResult extended_result =
             get_active_x_extended_disconnect_reason(
                 host->active_x_resources,
                 &extended_code);
         trace_active_x_disconnect_description(
             host->active_x_resources,
             static_cast<int32_t>(disconnect_code),
-            extended_result == NAVOP_RDP_RESULT_OK
+            extended_result == OPTINEL_RDP_RESULT_OK
                 ? extended_code
                 : 0);
         dispatch_disconnected(
             host,
             static_cast<int32_t>(disconnect_code),
-            extended_result == NAVOP_RDP_RESULT_OK
+            extended_result == OPTINEL_RDP_RESULT_OK
                 ? &extended_code
                 : nullptr);
         return true;
@@ -589,7 +589,7 @@ struct NativeRdpEventSubscription {
     DWORD advise_cookie = 0;
 };
 
-NavopRdpResult create_event_subscription(
+OptinelRdpResult create_event_subscription(
     NativeRdpHost* host,
     IUnknown* control,
     NativeRdpEventSubscription** out_subscription) noexcept {
@@ -598,10 +598,10 @@ NavopRdpResult create_event_subscription(
             control == nullptr ||
             out_subscription == nullptr) {
             return host == nullptr
-                ? NAVOP_RDP_RESULT_INVALID_ARGUMENT
+                ? OPTINEL_RDP_RESULT_INVALID_ARGUMENT
                 : record_last_error(
                       host,
-                      NAVOP_RDP_RESULT_INVALID_ARGUMENT);
+                      OPTINEL_RDP_RESULT_INVALID_ARGUMENT);
         }
         *out_subscription = nullptr;
 
@@ -616,10 +616,10 @@ NavopRdpResult create_event_subscription(
             if (FAILED(result)) {
                 return record_last_hresult(
                     host,
-                    NAVOP_RDP_RESULT_UNAVAILABLE,
+                    OPTINEL_RDP_RESULT_UNAVAILABLE,
                     static_cast<int32_t>(result));
             }
-            return record_last_error(host, NAVOP_RDP_RESULT_UNAVAILABLE);
+            return record_last_error(host, OPTINEL_RDP_RESULT_UNAVAILABLE);
         }
 
         CComPtr<IConnectionPoint> connection_point;
@@ -634,10 +634,10 @@ NavopRdpResult create_event_subscription(
             if (FAILED(result)) {
                 return record_last_hresult(
                     host,
-                    NAVOP_RDP_RESULT_UNAVAILABLE,
+                    OPTINEL_RDP_RESULT_UNAVAILABLE,
                     static_cast<int32_t>(result));
             }
-            return record_last_error(host, NAVOP_RDP_RESULT_UNAVAILABLE);
+            return record_last_error(host, OPTINEL_RDP_RESULT_UNAVAILABLE);
         }
 
         trace_native_stage("event_subscription.allocate.before");
@@ -647,14 +647,14 @@ NavopRdpResult create_event_subscription(
             trace_native_stage("event_subscription.allocate.failed");
             return record_last_error(
                 host,
-                NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+                OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
         }
         RdpEventSink* sink = new (std::nothrow) RdpEventSink(host);
         if (sink == nullptr) {
             trace_native_stage("event_subscription.sink_allocate.failed");
             return record_last_error(
                 host,
-                NAVOP_RDP_RESULT_ALLOCATION_FAILED);
+                OPTINEL_RDP_RESULT_ALLOCATION_FAILED);
         }
         trace_native_stage("event_subscription.allocate.after");
 
@@ -671,10 +671,10 @@ NavopRdpResult create_event_subscription(
             if (FAILED(result)) {
                 return record_last_hresult(
                     host,
-                    NAVOP_RDP_RESULT_UNAVAILABLE,
+                    OPTINEL_RDP_RESULT_UNAVAILABLE,
                     static_cast<int32_t>(result));
             }
-            return record_last_error(host, NAVOP_RDP_RESULT_UNAVAILABLE);
+            return record_last_error(host, OPTINEL_RDP_RESULT_UNAVAILABLE);
         }
 
         subscription->connection_point = connection_point;
@@ -682,9 +682,9 @@ NavopRdpResult create_event_subscription(
         subscription->advise_cookie = advise_cookie;
         *out_subscription = subscription.release();
         trace_native_stage("event_subscription.complete");
-        return NAVOP_RDP_RESULT_OK;
+        return OPTINEL_RDP_RESULT_OK;
     } catch (...) {
-        return record_last_error(host, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(host, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 }
 
@@ -725,7 +725,7 @@ void destroy_event_subscription(
     trace_native_stage("event_subscription.destroy.complete");
 }
 
-extern "C" NavopRdpResult navop_rdp_test_invoke_active_x_event(
+extern "C" OptinelRdpResult optinel_rdp_test_invoke_active_x_event(
     NativeRdpHost* host,
     int32_t dispatch_id,
     int32_t* arguments,
@@ -736,7 +736,7 @@ extern "C" NavopRdpResult navop_rdp_test_invoke_active_x_event(
             argument_count > kMaxTestArguments ||
             (argument_count != 0 &&
              (arguments == nullptr || variant_types == nullptr))) {
-            return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+            return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
         }
 
         std::array<VARIANTARG, kMaxTestArguments> variants{};
@@ -778,7 +778,7 @@ extern "C" NavopRdpResult navop_rdp_test_invoke_active_x_event(
             0};
         RdpEventSink* sink = new (std::nothrow) RdpEventSink(host);
         if (sink == nullptr) {
-            return NAVOP_RDP_RESULT_ALLOCATION_FAILED;
+            return OPTINEL_RDP_RESULT_ALLOCATION_FAILED;
         }
         const HRESULT result = sink->Invoke(
             static_cast<DISPID>(dispatch_id),
@@ -800,24 +800,24 @@ extern "C" NavopRdpResult navop_rdp_test_invoke_active_x_event(
             }
         }
         return SUCCEEDED(result)
-            ? NAVOP_RDP_RESULT_OK
-            : NAVOP_RDP_RESULT_INTERNAL_ERROR;
+            ? OPTINEL_RDP_RESULT_OK
+            : OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     } catch (...) {
-        return NAVOP_RDP_RESULT_INTERNAL_ERROR;
+        return OPTINEL_RDP_RESULT_INTERNAL_ERROR;
     }
 }
 
-extern "C" NavopRdpResult navop_rdp_test_dispatch_disconnect_event(
+extern "C" OptinelRdpResult optinel_rdp_test_dispatch_disconnect_event(
     NativeRdpHost* host,
     int32_t disconnect_code,
     uint32_t has_extended_code,
     int32_t extended_code) noexcept {
     if (host == nullptr || has_extended_code > UINT32_C(1)) {
-        return NAVOP_RDP_RESULT_INVALID_ARGUMENT;
+        return OPTINEL_RDP_RESULT_INVALID_ARGUMENT;
     }
     dispatch_disconnected(
         host,
         disconnect_code,
         has_extended_code == UINT32_C(1) ? &extended_code : nullptr);
-    return NAVOP_RDP_RESULT_OK;
+    return OPTINEL_RDP_RESULT_OK;
 }

@@ -1,6 +1,6 @@
 # FTP 與 FTPS 遠端檔案
 
-Navop 支援透過 FTP / FTPS 管理遠端檔案。FTP 與 SSH 是兩套獨立協定：你可以新建一條 FTP 連線，也可以在既有的 SSH 連線記錄上把遠端檔案協定切換為 FTP 或 FTPS，藉此重用連線名稱、工作區與憑證參照，但底層始終是分開的連線。
+Optinel 支援透過 FTP / FTPS 管理遠端檔案。FTP 與 SSH 是兩套獨立協定：你可以新建一條 FTP 連線，也可以在既有的 SSH 連線記錄上把遠端檔案協定切換為 FTP 或 FTPS，藉此重用連線名稱、工作區與憑證參照，但底層始終是分開的連線。
 
 ![SFTP 檔案管理器](/images/sftp.png)
 
@@ -13,7 +13,7 @@ Navop 支援透過 FTP / FTPS 管理遠端檔案。FTP 與 SSH 是兩套獨立�
 
 ## FTPS 與加密
 
-FTPS 使用顯式 AUTH TLS（`use_tls`）。啟用後，Navop 會在控制連線上協商 TLS，再傳輸資料。相較於 SFTP，FTP 的控制與資料連線通常是明文，使用者名稱、密碼與檔案內容可能被中間人讀取，因此：
+FTPS 使用顯式 AUTH TLS（`use_tls`）。啟用後，Optinel 會在控制連線上協商 TLS，再傳輸資料。相較於 SFTP，FTP 的控制與資料連線通常是明文，使用者名稱、密碼與檔案內容可能被中間人讀取，因此：
 
 - 能用 SFTP 時優先使用 SFTP。
 - 必須用 FTP 時，盡量啟用 FTPS，並確認伺服器憑證可信。

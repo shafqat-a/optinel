@@ -6,7 +6,7 @@ Notes opens and edits local Markdown files through two modes: a **read-only prev
 
 ## Open Markdown files
 
-Choose a readable and writable local resource folder in Notes to browse its Markdown files. You can also use the operating-system file association to open a `.md` file directly in Navop.
+Choose a readable and writable local resource folder in Notes to browse its Markdown files. You can also use the operating-system file association to open a `.md` file directly in Optinel.
 
 Changing the Notes folder does not move existing files. When the folder is managed by a cloud drive, network share, or Git repository, that system remains responsible for synchronization, locking, and conflict resolution.
 
@@ -26,7 +26,7 @@ After pasting external content, inspect the generated Markdown, HTML fragments, 
 
 Observe unsaved-change prompts before closing a file and save important edits explicitly. If another editor, Git operation, or cloud-sync process changes the same file, compare the versions before reloading or overwriting.
 
-Navop does not choose the correct side of a conflict and does not replace Git history or another backup system. Back up the Notes folder regularly and inspect the actual diff before committing or sharing a document.
+Optinel does not choose the correct side of a conflict and does not replace Git history or another backup system. Back up the Notes folder regularly and inspect the actual diff before committing or sharing a document.
 
 ## Security reminder
 

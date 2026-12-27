@@ -30,7 +30,7 @@ impl EndpointPlan {
             }
         }
         Err(X11ComponentError::Process(
-            "无法在 6000 + display 范围内找到空闲回环端口".into(),
+            "No available loopback port in the 6000 + display range".into(),
         ))
     }
 
@@ -45,7 +45,7 @@ impl EndpointPlan {
             }
         }
         Err(X11ComponentError::Process(
-            "无法找到空闲 X11 Unix socket".into(),
+            "No available X11 Unix socket".into(),
         ))
     }
 
@@ -124,11 +124,11 @@ impl CommandSpec {
             }
             (ServerEndpoint::Inet { .. }, TcpListen::LegacyAllInterfaces) => {
                 Err(X11ComponentError::EmbeddedDisabled(
-                    "Windows 手动 yserver 不支持 TCP：无法验证旧上游监听地址，请使用内置组件或 Unix socket"
+                    "A manually configured yserver on Windows does not support TCP because the legacy upstream address cannot be verified. Use the built-in component or a Unix socket."
                         .into(),
                 ))
             }
-            _ => Err(X11ComponentError::Config("内置端点不是本地安全地址".into())),
+            _ => Err(X11ComponentError::Config("The built-in endpoint is not a safe local address".into())),
         }
     }
 

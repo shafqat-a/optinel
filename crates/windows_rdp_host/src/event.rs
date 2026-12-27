@@ -13,7 +13,7 @@ use crate::ffi::{
     EVENT_ENTER_FULLSCREEN, EVENT_FATAL_ERROR, EVENT_FOCUS_RELEASED, EVENT_LEAVE_FULLSCREEN,
     EVENT_LOGIN_COMPLETE, EVENT_LOGON_ERROR, EVENT_NETWORK_STATUS_CHANGED, EVENT_RECONNECTED,
     EVENT_RECONNECTING, EVENT_REMOTE_DESKTOP_SIZE_CHANGED, EVENT_WARNING, MAX_EVENT_PAYLOAD_BYTES,
-    NavopRdpEvent,
+    OptinelRdpEvent,
 };
 
 /// An owned event copied from the native callback boundary.
@@ -77,7 +77,7 @@ impl From<OwnedNativeEvent> for WindowsRdpRawEvent {
 /// Stable semantic event shape for the ActiveX event sink.
 ///
 /// Native DISPID decoding stays on the native side. This layer decodes the
-/// architecture-independent byte protocol documented by `NavopRdpEvent`; an
+/// architecture-independent byte protocol documented by `OptinelRdpEvent`; an
 /// unknown kind or malformed known payload remains available as `Unknown`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowsRdpEvent {
@@ -371,7 +371,7 @@ impl EventBridge {
 
 pub(crate) unsafe extern "C" fn native_event_callback(
     context: *mut c_void,
-    event: *const NavopRdpEvent,
+    event: *const OptinelRdpEvent,
     payload: *const u8,
 ) {
     // In `panic = "unwind"` builds this keeps a panic from unwinding across the
@@ -387,12 +387,12 @@ pub(crate) unsafe extern "C" fn native_event_callback(
         // SAFETY: Native callbacks must provide a readable event prefix. Fields
         // are read individually so no field beyond struct_size is accessed.
         let struct_size = unsafe { std::ptr::addr_of!((*event).struct_size).read() };
-        if struct_size < size_of::<NavopRdpEvent>() as u32 {
+        if struct_size < size_of::<OptinelRdpEvent>() as u32 {
             return;
         }
 
         // SAFETY: The validated struct_size includes every field in the current
-        // NavopRdpEvent layout.
+        // OptinelRdpEvent layout.
         let abi_version = unsafe { std::ptr::addr_of!((*event).abi_version).read() };
         if abi_version != ABI_VERSION {
             return;
@@ -737,9 +737,9 @@ mod tests {
     fn callback_queue_filters_generation_then_decodes_disconnect_diagnostics() {
         let bridge = EventBridge::new(42);
         let extended_code = 768_i32.to_le_bytes();
-        let stale = NavopRdpEvent::current(7, EVENT_DISCONNECTED, 2308, extended_code.len() as u32);
+        let stale = OptinelRdpEvent::current(7, EVENT_DISCONNECTED, 2308, extended_code.len() as u32);
         let current =
-            NavopRdpEvent::current(42, EVENT_DISCONNECTED, 2308, extended_code.len() as u32);
+            OptinelRdpEvent::current(42, EVENT_DISCONNECTED, 2308, extended_code.len() as u32);
 
         unsafe {
             native_event_callback(
@@ -775,7 +775,7 @@ mod tests {
     #[test]
     fn callback_rejects_payloads_above_the_protocol_limit_before_reading_them() {
         let bridge = EventBridge::new(42);
-        let event = NavopRdpEvent::current(42, EVENT_CONNECTED, 0, MAX_EVENT_PAYLOAD_BYTES + 1);
+        let event = OptinelRdpEvent::current(42, EVENT_CONNECTED, 0, MAX_EVENT_PAYLOAD_BYTES + 1);
 
         unsafe {
             native_event_callback(

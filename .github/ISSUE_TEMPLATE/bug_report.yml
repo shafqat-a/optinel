@@ -36,8 +36,8 @@ body:
     id: environment
     attributes:
       label: 版本与系统 / Version and system
-      description: 如果方便，请填写 Navop 版本和操作系统。If convenient, include the Navop version and operating system.
-      placeholder: "例如 / e.g. Navop 0.10.3, Windows 11"
+      description: 如果方便，请填写 Optinel 版本和操作系统。If convenient, include the Optinel version and operating system.
+      placeholder: "例如 / e.g. Optinel 0.10.3, Windows 11"
 
   - type: textarea
     id: evidence

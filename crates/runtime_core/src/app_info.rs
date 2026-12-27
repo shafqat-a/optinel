@@ -23,7 +23,7 @@ impl ToolHandler for AppInfoTool {
         ToolDescriptor {
             id: "onetcli.app_info".to_string(),
             title: "App Info".to_string(),
-            description: "Read metadata for the running Navop application, including app name and version. Use this for version checks, diagnostics, or compatibility reporting; it does not inspect remote hosts or saved connections.".to_string(),
+            description: "Read metadata for the running Optinel application, including app name and version. Use this for version checks, diagnostics, or compatibility reporting; it does not inspect remote hosts or saved connections.".to_string(),
             input_schema: serde_json::json!({
                 "type": "object",
                 "properties": {}
@@ -50,7 +50,7 @@ impl ToolHandler for AppInfoTool {
         let version = self.version;
         Box::pin(async move {
             Ok(ToolResult::structured(serde_json::json!({
-                "name": "Navop",
+                "name": "Optinel",
                 "version": version
             })))
         })

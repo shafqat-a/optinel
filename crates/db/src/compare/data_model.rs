@@ -7,6 +7,7 @@ pub type CellValue = serde_json::Value;
 
 /// Tagged JSON object used to preserve binary query cells through the
 /// database-agnostic row comparison model.
+/// Keep the original on-disk tag so existing comparison data stays readable.
 pub(crate) const BINARY_CELL_TAG: &str = "$navop_binary";
 
 pub(crate) fn binary_cell_value(bytes: &[u8]) -> CellValue {
@@ -25,7 +26,10 @@ pub(crate) fn binary_cell_bytes(value: &CellValue) -> Option<Vec<u8>> {
     if object.len() != 1 {
         return None;
     }
-    let encoded = object.get(BINARY_CELL_TAG)?.as_str()?;
+    let encoded = object
+        .get(BINARY_CELL_TAG)
+        .or_else(|| object.get("$optinel_binary"))?
+        .as_str()?;
     base64::engine::general_purpose::STANDARD
         .decode(encoded.as_bytes())
         .ok()
@@ -85,24 +89,24 @@ pub struct DataCompareModifiedRow {
 /// 数据比较错误
 #[derive(Debug, thiserror::Error)]
 pub enum DataCompareError {
-    #[error("键列不能为空")]
+    #[error("Select at least one key column")]
     EmptyKeyColumns,
 
-    #[error("键列 {0} 不存在于比较列中")]
+    #[error("Key column {0} is missing from the comparison columns")]
     KeyColumnNotFound(String),
 
-    #[error("源端存在重复键: {0}")]
+    #[error("Duplicate key in source: {0}")]
     DuplicateSourceKey(String),
 
-    #[error("目标端存在重复键: {0}")]
+    #[error("Duplicate key in target: {0}")]
     DuplicateTargetKey(String),
 
-    #[error("无共同列可比较")]
+    #[error("No common columns to compare")]
     NoCommonColumns,
 
-    #[error("查询失败: {0}")]
+    #[error("Query failed: {0}")]
     QueryError(String),
 
-    #[error("数据转换失败: {0}")]
+    #[error("Data conversion failed: {0}")]
     ConversionError(String),
 }

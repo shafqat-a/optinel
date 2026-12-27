@@ -4,52 +4,52 @@ use std::fs;
 use std::path::Path;
 
 const POWERSHELL_SCRIPT: &str = r#"
-if ($global:__NavopShellIntegrated) {
+if ($global:__OptinelShellIntegrated) {
     return
 }
-$global:__NavopShellIntegrated = $true
-$global:__NavopOriginalPrompt = $function:prompt
+$global:__OptinelShellIntegrated = $true
+$global:__OptinelOriginalPrompt = $function:prompt
 
-function global:__NavopWriteOsc([string] $Payload) {
+function global:__OptinelWriteOsc([string] $Payload) {
     [Console]::Write(([char]27).ToString() + ']' + $Payload + [char]7)
 }
 
 function global:prompt {
     $succeeded = $?
-    if ($global:__NavopCommandPending) {
-        $global:__NavopCommandPending = $false
+    if ($global:__OptinelCommandPending) {
+        $global:__OptinelCommandPending = $false
         $result = if ($succeeded) { 0 } else { 1 }
         if (-not $succeeded -and $global:LASTEXITCODE -and
-            $global:LASTEXITCODE -ne $global:__NavopPreviousExit) {
+            $global:LASTEXITCODE -ne $global:__OptinelPreviousExit) {
             $result = $global:LASTEXITCODE
         }
-        __NavopWriteOsc "133;D;$result"
+        __OptinelWriteOsc "133;D;$result"
     }
 
     # Preserve PSReadLine's editing and history policy. Never emit command text.
-    if (-not $global:__NavopReadLine -and $function:PSConsoleHostReadLine) {
-        $global:__NavopReadLine = $function:PSConsoleHostReadLine
+    if (-not $global:__OptinelReadLine -and $function:PSConsoleHostReadLine) {
+        $global:__OptinelReadLine = $function:PSConsoleHostReadLine
         function global:PSConsoleHostReadLine {
-            $line = & $global:__NavopReadLine @args
+            $line = & $global:__OptinelReadLine @args
             if (-not [string]::IsNullOrWhiteSpace($line)) {
-                $global:__NavopPreviousExit = $global:LASTEXITCODE
-                $global:__NavopCommandPending = $true
-                __NavopWriteOsc '133;C'
+                $global:__OptinelPreviousExit = $global:LASTEXITCODE
+                $global:__OptinelCommandPending = $true
+                __OptinelWriteOsc '133;C'
             }
             return $line
         }
     }
     $path = (Get-Location).Path.Replace('\', '/')
-    __NavopWriteOsc "7;file://localhost/$path"
-    __NavopWriteOsc '133;A'
+    __OptinelWriteOsc "7;file://localhost/$path"
+    __OptinelWriteOsc '133;A'
 
-    if ($null -ne $global:__NavopOriginalPrompt) {
-        $promptText = & $global:__NavopOriginalPrompt
+    if ($null -ne $global:__OptinelOriginalPrompt) {
+        $promptText = & $global:__OptinelOriginalPrompt
     } else {
         $promptText = "PS $((Get-Location).Path)> "
     }
 
-    __NavopWriteOsc '133;B'
+    __OptinelWriteOsc '133;B'
     return $promptText
 }
 "#;

@@ -12,7 +12,7 @@ mod windows_app;
 use cli::{Config, ParseOutcome, parse_args, usage};
 
 fn main() -> ExitCode {
-    let password = env::var("NAVOP_RDP_PASSWORD").ok();
+    let password = env::var("OPTINEL_RDP_PASSWORD").ok();
     let outcome = match parse_args(env::args().skip(1), password) {
         Ok(outcome) => outcome,
         Err(error) => {
@@ -43,7 +43,7 @@ fn run(config: Config) -> ExitCode {
     // `SMOKE_RDP_COMPOSE`:
     //
     //   off (default)  classic child HWND — needs GPUI's DirectComposition off
-    //   early / late   the composition path Navop uses — needs it on
+    //   early / late   the composition path Optinel uses — needs it on
     //
     // GPUI's Windows platform reads `GPUI_DISABLE_DIRECT_COMPOSITION` exactly once,
     // while it builds its platform singleton, so the decision has to be made here,
@@ -59,7 +59,7 @@ fn run(config: Config) -> ExitCode {
         }
         // Keep the native presentation stage traces so the smoke tool still
         // produces the diagnostic output its README workflow relies on.
-        env::set_var("NAVOP_REMOTE_DESKTOP_DIAGNOSTICS", "1");
+        env::set_var("OPTINEL_REMOTE_DESKTOP_DIAGNOSTICS", "1");
     }
     println!(
         "presentation: compose_mode={compose:?} direct_composition={}",

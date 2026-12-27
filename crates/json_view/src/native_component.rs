@@ -1,4 +1,4 @@
-//! `navop.json`：在扩展页面复用同一个原生 JSON 编辑器与树形视图。
+//! `optinel.json`：在扩展页面复用同一个原生 JSON 编辑器与树形视图。
 
 #[cfg(feature = "nsh-native")]
 use gpui::{App, AppContext as _, Focusable as _, IntoElement as _, Window};
@@ -8,7 +8,7 @@ use nsh_platform_gpui::NativeComponent;
 use serde_json::Value;
 
 #[cfg(feature = "nsh-native")]
-pub const NATIVE_COMPONENT: &str = "navop.json";
+pub const NATIVE_COMPONENT: &str = "optinel.json";
 
 #[cfg(feature = "nsh-native")]
 pub fn component(context: nsh_platform_gpui::ComponentContext) -> Box<dyn NativeComponent> {
@@ -92,6 +92,6 @@ mod tests {
 
     #[test]
     fn native_name_is_stable() {
-        assert_eq!(super::NATIVE_COMPONENT, "navop.json");
+        assert_eq!(super::NATIVE_COMPONENT, "optinel.json");
     }
 }

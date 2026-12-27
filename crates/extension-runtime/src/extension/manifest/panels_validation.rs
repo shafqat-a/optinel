@@ -20,8 +20,7 @@ pub(crate) fn validate_panels(manifest: &Manifest) -> Result<(), PanelsValidatio
     let Some(_app) = manifest.contributes.shell_app.as_ref() else {
         return Err(error(
             "/contributes/panels",
-            "声明面板的扩展必须同时声明 shellApp（面板是 app 的附加 surface，\
-             入口复用 shellApp.entry）",
+            "Extensions that declare panels must declare a shellApp. Panels use shellApp.entry.",
         ));
     };
     let mut seen_ids = HashSet::new();
@@ -40,42 +39,41 @@ fn validate_panel(
     if !is_valid_panel_id(&panel.id) {
         return Err(error(
             field("id"),
-            "id 只能包含小写字母、数字、点、下划线、连字符，长度 1–64，\
-             且不能以 .-_ 开头或结尾",
+            "Use 1–64 lowercase letters, digits, periods, underscores or hyphens. Start and end with a letter or digit.",
         ));
     }
     if !seen_ids.insert(panel.id.clone()) {
-        return Err(error(field("id"), "同一扩展内的面板 id 不能重复"));
+        return Err(error(field("id"), "Panel IDs must be unique within an extension"));
     }
     if let Some(title) = panel.title.as_deref() {
         if title.trim().is_empty() {
-            return Err(error(field("title"), "title 声明了就不能为空"));
+            return Err(error(field("title"), "title cannot be empty if specified"));
         }
         if title.chars().count() > 40 {
-            return Err(error(field("title"), "title 长度不能超过 40"));
+            return Err(error(field("title"), "title cannot exceed 40 characters"));
         }
     }
     if let Some(icon) = panel.icon.as_deref() {
         if icon.trim().is_empty() {
-            return Err(error(field("icon"), "icon 声明了就不能为空"));
+            return Err(error(field("icon"), "icon cannot be empty if specified"));
         }
     }
     if !SUPPORTED_ANCHORS.contains(&panel.anchor.as_str()) {
         return Err(error(
             field("anchor"),
             format!(
-                "anchor `{}` 不受支持；当前支持 {}",
+                "Unsupported anchor `{}`. Supported values: {}",
                 panel.anchor,
                 SUPPORTED_ANCHORS.join("、")
             ),
         ));
     }
     if !(-1000..=1000).contains(&panel.order) {
-        return Err(error(field("order"), "order 必须在 -1000–1000 之间"));
+        return Err(error(field("order"), "order must be between -1000 and 1000"));
     }
     if let Some(when) = panel.when.as_deref() {
         if when.chars().count() > 256 {
-            return Err(error(field("when"), "when 长度不能超过 256"));
+            return Err(error(field("when"), "when cannot exceed 256 characters"));
         }
         // 语法交给 one_core::when_clause 在求值时解析；这里只挡明显超长的。
     }
@@ -175,7 +173,7 @@ mod tests {
         let manifest = manifest_with(json!([valid_panel(), valid_panel()]));
         let error = validate_error(&manifest);
         assert_eq!("/contributes/panels/inspector/id", error.field);
-        assert!(error.reason.contains("重复"), "{}", error.reason);
+        assert!(error.reason.contains("unique"), "{}", error.reason);
     }
 
     #[test]

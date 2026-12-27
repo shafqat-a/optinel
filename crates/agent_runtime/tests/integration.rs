@@ -1088,7 +1088,7 @@ async fn stalled_plan_continuation_is_bounded_and_reports_incomplete() {
         panic!("连续空转应诚实结束，不应无限续跑");
     };
     let answer = answer.expect("incomplete answer");
-    assert!(answer.contains("计划仍未完成"));
+    assert!(answer.contains("The plan is still incomplete"));
     assert!(answer.contains("尚未实际执行"));
     assert_eq!(model.request_count(), 4, "最多自动续跑两次");
     assert_eq!(
@@ -1105,7 +1105,7 @@ async fn stalled_plan_continuation_is_bounded_and_reports_incomplete() {
     );
     assert!(
         session.history_snapshot().items().iter().any(|item| {
-            matches!(item, HistoryItem::Assistant(text) if text.contains("计划仍未完成"))
+            matches!(item, HistoryItem::Assistant(text) if text.contains("The plan is still incomplete"))
         }),
         "暂停说明必须落入助手消息，才能实时展示并在恢复会话后保留"
     );

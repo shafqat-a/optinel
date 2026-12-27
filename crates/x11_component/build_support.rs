@@ -2,9 +2,9 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub const BUNDLED_ARCHIVE_ENV: &str = "NAVOP_X11_BUNDLED_ARCHIVE";
-pub const BUNDLED_TARGET_ENV: &str = "NAVOP_X11_BUNDLED_TARGET";
-pub const BUNDLED_ARCHIVE_FILE: &str = "navop-x11-bundled.zip";
+pub const BUNDLED_ARCHIVE_ENV: &str = "OPTINEL_X11_BUNDLED_ARCHIVE";
+pub const BUNDLED_TARGET_ENV: &str = "OPTINEL_X11_BUNDLED_TARGET";
+pub const BUNDLED_ARCHIVE_FILE: &str = "optinel-x11-bundled.zip";
 
 pub struct EmbeddedBuild {
     pub target: &'static str,
@@ -85,7 +85,7 @@ mod tests {
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "navop-x11-build-{name}-{}-{unique}",
+            "optinel-x11-build-{name}-{}-{unique}",
             std::process::id()
         ));
         fs::create_dir_all(&path).unwrap();

@@ -88,7 +88,7 @@ pub trait ShellExtras: Send + Sync {
 
     /// 调用系统远程桌面客户端（Windows 的 mstsc）；其它平台返回错误说明。
     fn launch_remote_desktop_external(&self, _connection: &StoredConnection) -> Result<(), String> {
-        Err("当前产品不支持外部远程桌面客户端".to_string())
+        Err("This edition does not support external remote desktop clients".to_string())
     }
 
     /// 端口转发运行时；`None` 表示当前产品不提供端口转发。

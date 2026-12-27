@@ -24,8 +24,8 @@ pub fn delete_connection(connection: StoredConnection, window: &mut Window, cx: 
     window.open_dialog(cx, move |dialog, _window, _cx| {
         let confirm = connection.clone();
         dialog
-            .title("删除连接")
-            .child(format!("确定删除「{name}」吗？此操作不可撤销。"))
+            .title("Delete connection")
+            .child(format!("Delete “{name}”? This cannot be undone."))
             .confirm()
             .on_ok(
                 move |_, window, cx| match remove_local_connection(&confirm, cx) {
@@ -39,14 +39,14 @@ pub fn delete_connection(connection: StoredConnection, window: &mut Window, cx: 
                             cx,
                         );
                         window.push_notification(
-                            Notification::success(format!("已删除「{}」", confirm.name)),
+                            Notification::success(format!("Deleted “{}”", confirm.name)),
                             cx,
                         );
                         true
                     }
                     Err(error) => {
                         window.push_notification(
-                            Notification::error(format!("删除失败：{error:#}")),
+                            Notification::error(format!("Could not delete connection: {error:#}")),
                             cx,
                         );
                         false
@@ -59,11 +59,11 @@ pub fn delete_connection(connection: StoredConnection, window: &mut Window, cx: 
 fn remove_local_connection(connection: &StoredConnection, cx: &mut App) -> anyhow::Result<()> {
     let id = connection
         .id
-        .ok_or_else(|| anyhow::anyhow!("连接尚未保存，无法删除"))?;
+        .ok_or_else(|| anyhow::anyhow!("Save this connection before deleting it"))?;
     let storage = cx.global::<GlobalStorageState>().storage.clone();
     let repository = storage
         .get::<ConnectionRepository>()
-        .ok_or_else(|| anyhow::anyhow!("连接仓库未初始化"))?;
+        .ok_or_else(|| anyhow::anyhow!("The connection store is not initialized"))?;
     repository
         .delete(id)
         .map_err(|error| anyhow::anyhow!("{error}"))

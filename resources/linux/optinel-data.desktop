@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Optinel Data
+Comment=Optinel Data - Database, Redis, MongoDB, SQL. Optinel was forked from NavOps.
+Exec=optinel-data %F
+Icon=optinel-data
+Type=Application
+X-Optinel-GitHub=https://github.com/shafqat-a/optinel
+X-Optinel-Upstream=https://github.com/feigeCode/navop
+Categories=Development;Database;
+Terminal=false
+StartupWMClass=optinel-data
+Keywords=database;sql;postgresql;mysql;sqlite;duckdb;redis;mongodb;

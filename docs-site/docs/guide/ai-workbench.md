@@ -20,7 +20,7 @@ Ask 适合问答、解释和生成草稿，通常不主动推进复杂工具流�
 
 使用 `@` 从资源池引用连接、查询结果、文件或其他可用上下文，也可以添加图片附件。只提供解决当前问题所需的最小数据；资源名称、结果行和截图都可能包含敏感信息。
 
-Skill 为 AI Agent 提供特定工作流和规则，可导入、启用、管理或移除。Navop Skill 允许 Codex 等终端型 AI Agent 通过 `navop ... --json` 按需操作 Navop 资源，只在任务需要时发现命令和 Schema，不必在每轮上下文中携带完整 MCP 工具目录，因此可减少重复工具定义带来的 Token 开销。CLI 底层仍连接 Navop 的本机 Public MCP runtime，不能突破 Tool Exposure、权限和审批。安装前阅读来源与权限，更新后重新检查行为。
+Skill 为 AI Agent 提供特定工作流和规则，可导入、启用、管理或移除。Optinel Skill 允许 Codex 等终端型 AI Agent 通过 `npx -y @navop/cli@latest ... --json` 按需操作 Optinel 资源，只在任务需要时发现命令和 Schema，不必在每轮上下文中携带完整 MCP 工具目录，因此可减少重复工具定义带来的 Token 开销。CLI 底层仍连接 Optinel 的本机 Public MCP runtime，不能突破 Tool Exposure、权限和审批。安装前阅读来源与权限，更新后重新检查行为。
 
 ## 会话、任务与工具确认
 
@@ -34,6 +34,6 @@ Agent 可使用计划和子代理组织工作，但最终输出仍需人工验�
 
 ## ACP Agent 与 HTML 预览
 
-ACP Agent 通过扩展接入外部 Agent。ACP 会话可能要求登录和权限授权；外部管理的任务不一定由 Navop 持久化。即使 ACP 已获得授权，调用 Public MCP 时仍可能根据 Navop 权限策略触发第二次审批，这是预期的安全边界。
+ACP Agent 通过扩展接入外部 Agent。ACP 会话可能要求登录和权限授权；外部管理的任务不一定由 Optinel 持久化。即使 ACP 已获得授权，调用 Public MCP 时仍可能根据 Optinel 权限策略触发第二次审批，这是预期的安全边界。
 
 HTML 代码块可以复制、下载到 Downloads、在浏览器打开或在应用内预览。WebView 不可用时仍保留源码。预览未知 HTML 可能加载外部资源或执行脚本，应先检查内容，不要把预览当作安全沙箱。

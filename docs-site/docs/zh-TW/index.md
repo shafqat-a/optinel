@@ -1,8 +1,14 @@
-# Navop 使用說明
+# Optinel 使用說明
 
-Navop 是一個**以 Rust 與 GPUI 原生建構**的桌面工作台：沒有 WebView，也沒有 Electron，介面、終端、表格和圖表都由 GPU 加速繪製。它把資料庫、伺服器、遠端桌面和 AI Agent 放進同一個視窗，涵蓋從連線管理、SQL 開發、檔案傳輸到遠端排查的日常工作。
+[Optinel](https://github.com/shafqat-a/optinel) 是從 [NavOps](https://github.com/feigeCode/navop) 衍生的專案。
 
-## 為什麼是 Navop
+Optinel 是一個**以 Rust 與 GPUI 原生建構**的桌面工作台：沒有 WebView，也沒有 Electron，介面、終端、表格和圖表都由 GPU 加速繪製。它把資料庫、伺服器、遠端桌面和 AI Agent 放進同一個視窗，涵蓋從連線管理、SQL 開發、檔案傳輸到遠端排查的日常工作。
+
+[SSH 和 RDP 的 VPN 路由](./guide/vpn)
+
+![Optinel](/images/optinel-home.png)
+
+## 為什麼是 Optinel
 
 - **原生效能**：GPUI 直接繪製介面，多連線、終端分屏和大結果集不會因為瀏覽器版面配置而變慢。
 - **全端 Rust**：資料庫驅動、SSH/SFTP、終端模擬、AI 執行環境與介面共用同一套 Rust 程式碼。
@@ -10,7 +16,7 @@ Navop 是一個**以 Rust 與 GPUI 原生建構**的桌面工作台：沒有 Web
 - **可擴充**：資料庫驅動、遠端桌面、文件轉譯和資源工作台都可以透過 WASM 擴充安裝，無需重啟應用程式。
 - **跨平台一致**：macOS（arm64/x64）、Windows（x64/win32）和 Linux（x64/arm64）使用同一套介面與能力。
 
-## Navop 支援什麼
+## Optinel 支援什麼
 
 - **資料庫**：MySQL、PostgreSQL、MariaDB、SQLite、DuckDB、SQL Server、Oracle、ClickHouse、TDengine，以及達夢、金倉、GBase、OceanBase、openGauss、IoTDB、Oscar 等擴充驅動。
 - **資料工具**：物件瀏覽、SQL 編輯器與執行計畫、匯入匯出、結構與資料比較、ER 圖、表資料批次編輯。
@@ -23,9 +29,9 @@ Navop 是一個**以 Rust 與 GPUI 原生建構**的桌面工作台：沒有 Web
 
 ## 安裝與版本
 
-從[官網下載中心](https://navop.dev/zh-TW/extensions)、[GitHub Releases](https://github.com/feigeCode/navop/releases) 或 [CNB](https://cnb.cool/navop-dev/navop/-/releases) 取得最新安裝包。安裝包命名遵循 `navop-<version>-<label>.<ext>`，支援 macOS、Windows 和 Linux；每次發佈都附帶校驗檔案。
+Optinel 從原始碼建置。上游安裝包提供原版 Navop。Optinel 的安裝路徑與資料目錄見[安裝與更新](./guide/install-update)。
 
-同一份原始碼還會建構兩個更小的版本：**Navop Shell**（SSH、終端與遠端桌面）和 **Navop Data**（資料庫與資料瀏覽）。它們與 Navop 共用原生外殼、AI、同步與擴充體系，適合只需要部分能力的場景；大多數使用者直接使用 Navop 即可。
+同一份原始碼還會建構兩個更小的版本：**Optinel Shell**（SSH、終端與遠端桌面）和 **Optinel Data**（資料庫與資料瀏覽）。它們與 Optinel 共用原生外殼、AI、同步與擴充體系，適合只需要部分能力的場景；大多數使用者直接使用 Optinel 即可。
 
 安裝包矩陣、平台差異與升級說明見[安裝與更新](./guide/install-update)。
 
@@ -44,8 +50,8 @@ Navop 是一個**以 Rust 與 GPUI 原生建構**的桌面工作台：沒有 Web
 - 遠端桌面、串口與伺服器監控：[遠端存取](./guide/remote-access)
 - 原生資源工作台（Docker 等）：[資源工作台](./guide/resource-workbench)
 - Notes Markdown 預覽與原始碼編輯：[Notes](./guide/notes)
-- AI 工作台、Navop Skill 與 Public MCP：[AI 與 MCP](./guide/ai-workbench)
+- AI 工作台、Optinel Skill 與 Public MCP：[AI 與 MCP](./guide/ai-workbench)
 - 團隊同步與安全：[團隊同步](./guide/teams-sync-security)
 - 設定與疑難排解：[設定與疑難排解](./guide/settings-shortcuts)
 
-本文件隨 Navop 持續更新。涉及正式資料庫、遠端伺服器、寫入 SQL、檔案覆寫和批次同步時，請先確認目前環境和操作範圍。
+本文件隨 Optinel 持續更新。涉及正式資料庫、遠端伺服器、寫入 SQL、檔案覆寫和批次同步時，請先確認目前環境和操作範圍。

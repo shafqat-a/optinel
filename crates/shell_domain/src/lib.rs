@@ -1,4 +1,4 @@
-//! `navopShell` 的领域实现。
+//! `optinelShell` 的领域实现。
 //!
 //! 当前覆盖 KnownHosts 与本地终端；SSH/SFTP/端口转发等较重的域
 //! 后续按同样方式加入。
@@ -96,7 +96,7 @@ fn register_mcp_toolsets() {
             };
             let workspaces = mcp_host::workspace_repository(cx);
             vec![mcp_host::runtime_provider(
-                navop_runtime::connections::connection_tool_registry_with_workspaces(
+                optinel_runtime::connections::connection_tool_registry_with_workspaces(
                     repo, workspaces,
                 ),
             )]
@@ -307,7 +307,7 @@ impl TabOpener for TerminalTabOpener {
                             .find(|profile| profile.id == id)
                     });
                     let Some(custom) = custom else {
-                        home.notify(NotifyLevel::Error, "自定义本地终端配置不存在", window, cx);
+                        home.notify(NotifyLevel::Error, "Custom local terminal profile not found.", window, cx);
                         return false;
                     };
                     let title = (!custom.name.trim().is_empty()).then(|| custom.name.trim().to_string());
@@ -341,7 +341,7 @@ impl TabOpener for TerminalTabOpener {
             Err(error) => {
                 home.notify(
                     NotifyLevel::Error,
-                    &format!("本地终端配置无效：{error}"),
+                    &format!("Invalid local terminal profile: {error}"),
                     window,
                     cx,
                 );
@@ -567,7 +567,12 @@ impl ConnectionOpener for RemoteDesktopConnectionOpener {
         let Some(options) = remote_desktop_options(&connection, protocol) else {
             return true;
         };
-        let tab_id = remote_desktop_tab_id(protocol, connection.id);
+        let mut tab_id = remote_desktop_tab_id(protocol, connection.id);
+        if let Ok(route) = connection.network_route()
+            && let Some(ticket) = route.ticket()
+        {
+            tab_id.push_str(&format!("-{ticket}"));
+        }
         let tab_index = home.next_tab_index(&connection.name, cx);
         let title = connection.name.clone();
         let tab_kind = remote_desktop_tab_kind(protocol);

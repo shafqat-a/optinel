@@ -83,7 +83,7 @@ pub(super) fn map_canonical_type(
 }
 
 fn map_row_version(target: &MappingTarget<'_>) -> MappedColumnType {
-    target.unsupported("SQL Server rowversion/timestamp 不是日期时间类型，无法安全跨库映射")
+    target.unsupported("SQL Server rowversion/timestamp is not a date or time type and cannot be safely mapped across databases")
 }
 
 pub(super) fn unsupported_mapping(
@@ -96,7 +96,7 @@ pub(super) fn unsupported_mapping(
         TypeCompatibility::Unsupported,
     )
     .with_warning(format!(
-        "无法将字段类型 `{}` 安全映射到 {}：{}",
+        "Cannot safely map column type `{}` to {}: {}",
         source_type.trim(),
         target_database_type.storage_key(),
         reason

@@ -1284,27 +1284,27 @@ impl RedisCliView {
         self.output_entries.push_back(CliEntry {
             command: "HELP".to_string(),
             result: CliResult::Success(RedisValue::String(
-                r#"Redis CLI 帮助
-================
+                r#"Redis CLI help
+==============
 
-本地命令:
-  CLEAR, CLS    清空输出
-  HELP          显示此帮助信息
+Local commands
+  CLEAR, CLS    Clear output
+  HELP          Show this help
 
-键盘快捷键:
-  Enter         执行命令
-  ↑ / ↓         浏览命令历史
-  Ctrl+L        清空输出
-  Cmd+C         复制
-  Cmd+V         粘贴
+Keyboard shortcuts
+  Enter         Run command
+  ↑ / ↓         Browse command history
+  Ctrl+L        Clear output
+  Cmd+C         Copy
+  Cmd+V         Paste
 
-常用 Redis 命令:
-  PING          测试连接
-  INFO          获取服务器信息
-  KEYS *        列出所有键
-  GET <key>     获取字符串值
-  SET <key> <value>  设置字符串值
-  DEL <key>     删除键"#
+Common Redis commands
+  PING               Test the connection
+  INFO               Show server information
+  KEYS *             List all keys
+  GET <key>          Read a string value
+  SET <key> <value>  Set a string value
+  DEL <key>          Delete a key"#
                     .to_string(),
             )),
         });

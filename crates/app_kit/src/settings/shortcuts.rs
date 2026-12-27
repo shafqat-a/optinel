@@ -6,7 +6,7 @@ use gpui_component::button::Button;
 use gpui_component::setting::{SettingField, SettingGroup, SettingItem, SettingPage};
 
 const RESET_HINT: &str =
-    "多个键位用逗号分隔，例如 cmd-n, ctrl-n；清空表示禁用。修改后重启应用生效。";
+    "Separate shortcuts with commas, e.g. cmd-n, ctrl-n. Clear to disable. Restart Optinel to apply changes.";
 /// 当前尚未接线到实际动作的快捷键（独立产品暂不实现复制标签与切换器）。
 const UNSUPPORTED_ACTIONS: &[&str] = &[
     one_core::keybindings::action_id::APP_DUPLICATE_TAB,
@@ -20,10 +20,10 @@ pub fn shortcuts_page(cx: &App) -> SettingPage {
         .iter()
         .map(|entry| shortcut_item(entry, cx))
         .collect();
-    SettingPage::new("快捷键")
-        .description("自定义本产品的快捷键")
+    SettingPage::new("Keyboard shortcuts")
+        .description("Customize keyboard shortcuts")
         .groups([SettingGroup::new()
-            .title("应用")
+            .title("Application")
             .items(items)
             .item(reset_item())])
 }
@@ -31,17 +31,17 @@ pub fn shortcuts_page(cx: &App) -> SettingPage {
 fn shortcut_item(entry: &'static ShortcutEntry, cx: &App) -> SettingItem {
     let default_text = entry.defaults().join(", ");
     let customized = if actions::is_customized(cx, entry) {
-        "（已自定义）"
+        " (custom)"
     } else {
         ""
     };
     let unsupported = if UNSUPPORTED_ACTIONS.contains(&entry.action_id) {
-        "（当前版本暂不支持，键位保留）"
+        " (Unavailable in this edition. Shortcut reserved.)"
     } else {
         ""
     };
     let description = format!(
-        "{}{}默认：{}。{RESET_HINT}{unsupported}",
+        "{}{}. Default: {}. {RESET_HINT}{unsupported}",
         entry.description, customized, default_text
     );
     SettingItem::new(
@@ -74,7 +74,7 @@ pub fn reset_all(cx: &mut App) {
 fn reset_item() -> SettingItem {
     SettingItem::render(|_options, _window: &mut Window, _cx: &mut App| {
         Button::new("reset-all-shortcuts")
-            .label("全部恢复默认")
+            .label("Restore all defaults")
             .on_click(|_, _, cx| reset_all(cx))
     })
 }

@@ -49,12 +49,12 @@ pub(super) fn backend_label(backend: RecordingBackend) -> &'static str {
 }
 
 pub(super) fn local_identity(entry: &SessionLogEntry) -> Option<String> {
-    let session = entry.header.navop.session.as_ref()?;
+    let session = entry.header.optinel.session.as_ref()?;
     user_host(session.local_user.as_deref(), session.local_host.as_deref())
 }
 
 pub(super) fn remote_identity(entry: &SessionLogEntry) -> Option<String> {
-    let session = entry.header.navop.session.as_ref()?;
+    let session = entry.header.optinel.session.as_ref()?;
     let identity = user_host(
         session.remote_user.as_deref(),
         session.remote_host.as_deref(),
@@ -81,9 +81,9 @@ pub(super) fn exported_text_base_name(path: &Path) -> String {
 
 fn searchable_fields(entry: &SessionLogEntry) -> Vec<String> {
     let mut fields = vec![
-        backend_label(entry.header.navop.backend).to_string(),
-        entry.header.navop.recording_id.clone(),
-        format_started_at(entry.header.navop.started_at_unix_ms),
+        backend_label(entry.header.optinel.backend).to_string(),
+        entry.header.optinel.recording_id.clone(),
+        format_started_at(entry.header.optinel.started_at_unix_ms),
         entry
             .path
             .file_name()
@@ -91,7 +91,7 @@ fn searchable_fields(entry: &SessionLogEntry) -> Vec<String> {
             .to_string_lossy()
             .into(),
     ];
-    if let Some(session) = entry.header.navop.session.as_ref() {
+    if let Some(session) = entry.header.optinel.session.as_ref() {
         extend_session_fields(&mut fields, session);
     }
     fields
@@ -152,7 +152,7 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
     use terminal::recording::{
-        ASCIICAST_VERSION, NAVOP_EVENT_STREAM, NAVOP_RECORDING_FORMAT_VERSION,
+        ASCIICAST_VERSION, OPTINEL_EVENT_STREAM, OPTINEL_RECORDING_FORMAT_VERSION,
         RecordingArtifactKind, RecordingCompleteness, RecordingHeader, RecordingHeaderMetadata,
         RecordingSessionMetadata,
     };
@@ -165,8 +165,8 @@ mod tests {
                 width: 120,
                 height: 40,
                 timestamp: 1_765_000_000,
-                navop: RecordingHeaderMetadata {
-                    format_version: NAVOP_RECORDING_FORMAT_VERSION,
+                optinel: RecordingHeaderMetadata {
+                    format_version: OPTINEL_RECORDING_FORMAT_VERSION,
                     recording_id: "recording-1".to_string(),
                     session_id: "session-1".to_string(),
                     backend,
@@ -174,7 +174,7 @@ mod tests {
                     application_version: "0.10.7".to_string(),
                     started_at_unix_ms: 1_765_000_000_000,
                     capture_input: false,
-                    event_stream: NAVOP_EVENT_STREAM.to_string(),
+                    event_stream: OPTINEL_EVENT_STREAM.to_string(),
                     session: Some(RecordingSessionMetadata {
                         connection_name: Some("Production Shell".to_string()),
                         local_user: Some("hufei".to_string()),

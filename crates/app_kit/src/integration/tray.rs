@@ -73,7 +73,7 @@ pub enum MainWindowCloseAction {
 /// 宿主注入的平台相关回调。没注入的回调走本模块的通用实现。
 ///
 /// 全量产品的「显示主窗口」必须自己实现原生 order-front（见
-/// `crates/navop_app/src/window_visibility.rs`），所以这里给的是一个**完整接管**的
+/// `crates/optinel_app/src/window_visibility.rs`），所以这里给的是一个**完整接管**的
 /// 异步回调，而不是一个可选装饰步骤。
 #[derive(Clone, Copy, Default)]
 pub struct TrayHost {
@@ -91,7 +91,7 @@ pub struct TrayHost {
 
 /// 产品自己的托盘外观与菜单开关。
 pub struct TrayConfig {
-    /// 菜单文案里的产品名（「显示 Navop」「退出 Navop」）。
+    /// 菜单文案里的产品名（「显示 Optinel」「退出 Optinel」）。
     pub display_name: String,
     /// 托盘悬停提示。
     pub tooltip: String,
@@ -143,7 +143,7 @@ impl TrayConfig {
 const fn brand_icon_png() -> &'static [u8] {
     include_bytes!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../resources/navop-icon.png"
+        "/../../resources/optinel-icon.png"
     ))
 }
 
@@ -163,7 +163,7 @@ fn host() -> &'static TrayHost {
 }
 
 pub(super) fn config() -> &'static TrayConfig {
-    CONFIG.get_or_init(|| TrayConfig::new("Navop"))
+    CONFIG.get_or_init(|| TrayConfig::new("Optinel"))
 }
 
 /// 初始化系统托盘，返回托盘是否可用。重复调用返回已有状态。
@@ -192,7 +192,7 @@ pub fn install(host: TrayHost, config: TrayConfig, cx: &mut App) -> bool {
     }
 
     #[cfg(debug_assertions)]
-    if std::env::var_os("NAVOP_TRAY_SMOKE").is_some() {
+    if std::env::var_os("OPTINEL_TRAY_SMOKE").is_some() {
         smoke::install(cx);
     }
 

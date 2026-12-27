@@ -693,7 +693,7 @@ fn download_marketplace_entry_to_staging_requires_sha256_for_non_language_entrie
     ))
     .unwrap_err();
 
-    assert!(err.to_string().contains("缺少 sha256"));
+    assert!(err.to_string().contains("no SHA-256 checksum"));
     assert!(client.take_requests().is_empty());
 }
 

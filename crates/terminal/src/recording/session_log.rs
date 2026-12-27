@@ -77,9 +77,9 @@ pub fn scan_session_logs(
     catalog.entries.sort_by(|left, right| {
         right
             .header
-            .navop
+            .optinel
             .started_at_unix_ms
-            .cmp(&left.header.navop.started_at_unix_ms)
+            .cmp(&left.header.optinel.started_at_unix_ms)
             .then_with(|| left.path.cmp(&right.path))
     });
     Ok(catalog)
@@ -136,7 +136,7 @@ fn append_recording(
                 .events
                 .last()
                 .map_or(Duration::ZERO, |event| event.elapsed);
-            let favorite = favorites.contains(&recording.header.navop.recording_id);
+            let favorite = favorites.contains(&recording.header.optinel.recording_id);
             catalog.entries.push(SessionLogEntry {
                 path,
                 header: recording.header,

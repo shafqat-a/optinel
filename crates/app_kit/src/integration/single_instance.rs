@@ -69,16 +69,16 @@ pub enum SingleInstanceError {
 }
 
 impl SingleInstanceError {
-    /// 面向用户的中文提示：启动失败不是用户操作错误，要说清「怎么办」。
+    /// 面向用户的提示：启动失败不是用户操作错误，要说清「怎么办」。
     pub fn user_message(&self) -> String {
         match self {
             Self::Forward(error) => format!(
-                "无法把启动请求转交给正在运行的 Navop 实例：{error}\n\
-                 请先退出正在运行的 Navop，或重启电脑后再试。"
+                "Could not forward the launch request to the running Optinel instance: {error}\n\
+                 Quit Optinel or restart your computer and try again."
             ),
             Self::Listen(error) => format!(
-                "无法创建 Navop 单实例监听：{error}\n\
-                 请检查系统临时目录是否可写，或重启电脑后再试。"
+                "Could not start the Optinel single-instance listener: {error}\n\
+                 Check that you can write to the system temporary folder or restart your computer and try again."
             ),
         }
     }
@@ -120,7 +120,7 @@ pub fn acquire(
         let _ = (app_id, request, on_request);
         Err(SingleInstanceError::Listen(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
-            "当前平台未实现单实例门禁",
+            "Single-instance mode is unavailable on this platform",
         )))
     }
 }
@@ -158,7 +158,7 @@ impl StartupGate {
                 tracing::info!(
                     app_id,
                     paths = request.paths().len(),
-                    "已有实例转发了启动请求，前置主窗口"
+                    "Launch request forwarded to the existing instance. Bringing the main window to the front."
                 );
                 bring_main_window_to_front(&mut cx);
             }

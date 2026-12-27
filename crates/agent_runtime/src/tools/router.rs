@@ -53,7 +53,7 @@ impl ToolCall {
             serde_json::Value::Object(Default::default())
         } else {
             serde_json::from_str(args_str)
-                .map_err(|e| ToolError::InvalidArguments(format!("工具参数不是合法 JSON: {e}")))?
+                .map_err(|e| ToolError::InvalidArguments(format!("Tool arguments contain invalid JSON: {e}")))?
         };
         let call_id = if tc.id.is_empty() {
             ToolCallId::new()

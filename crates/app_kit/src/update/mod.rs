@@ -93,6 +93,13 @@ pub(crate) struct UpdateDialogInfo {
 }
 
 impl UpdateDialogInfo {
+    fn portable_download_url(&self) -> Option<url::Url> {
+        self.download_urls()
+            .into_iter()
+            .filter_map(|value| url::Url::parse(&value).ok())
+            .find(|url| url.scheme() == "https" && url.host_str().is_some())
+    }
+
     fn download_urls(&self) -> Vec<String> {
         let mut urls = Vec::new();
         push_unique_url(&mut urls, self.download_url.clone());
@@ -123,7 +130,7 @@ pub fn handle_update_command() -> bool {
     }
 
     let Some(download_path) = args.next().map(PathBuf::from) else {
-        eprintln!("缺少更新包路径");
+        eprintln!("Missing update package path");
         return true;
     };
 
@@ -134,7 +141,7 @@ pub fn handle_update_command() -> bool {
         .unwrap_or_else(|| download_path.clone());
 
     if let Err(err) = apply_update_helper(&download_path, &target_path) {
-        eprintln!("更新失败: {}", err);
+        eprintln!("Update failed: {}", err);
     }
 
     true
@@ -197,7 +204,7 @@ fn run_update_check(cx: &mut App, trigger: UpdateCheckTrigger) {
         let outcome = match update_task.await {
             Ok(outcome) => outcome,
             Err(err) => {
-                let message = format!("更新检查任务执行失败: {}", err);
+                let message = format!("Update check failed: {}", err);
                 tracing::warn!("{}", message);
                 finish_check(
                     cx,
@@ -258,7 +265,7 @@ async fn perform_update_check(
 ) -> UpdateCheckOutcome {
     let attempts = update_attempts(&config, channel, mirror);
     if attempts.is_empty() {
-        return UpdateCheckOutcome::Failure("没有可用的更新源".to_string());
+        return UpdateCheckOutcome::Failure("No update source available".to_string());
     }
 
     let mut last_error = None;
@@ -299,7 +306,7 @@ async fn perform_update_check(
         return match channel {
             UpdateChannel::Beta => UpdateCheckOutcome::NoUpdate,
             UpdateChannel::Stable => {
-                UpdateCheckOutcome::Failure("更新接口返回异常状态码: 404 Not Found".to_string())
+                UpdateCheckOutcome::Failure("Unexpected update HTTP status: 404 Not Found".to_string())
             }
         };
     }
@@ -326,7 +333,7 @@ fn update_attempts(
     _channel: UpdateChannel,
     _mirror: UpdateMirror,
 ) -> Vec<UpdateAttempt> {
-    if is_local_file_source(&config.update_url) {
+    if is_local_file_source(&config.update_url) || mirror::github_repository().is_none() {
         vec![UpdateAttempt::Manifest(UpdateMirror::Auto)]
     } else {
         vec![UpdateAttempt::Github]
@@ -350,10 +357,14 @@ fn update_attempts(
             UpdateMirror::Cloudflare if config.is_valid() => {
                 attempts.push(UpdateAttempt::Manifest(UpdateMirror::Cloudflare));
             }
-            UpdateMirror::Cnb => attempts.push(UpdateAttempt::Cnb),
+            UpdateMirror::Cnb if mirror::cnb_repository().is_some() => {
+                attempts.push(UpdateAttempt::Cnb);
+            }
             // GitHub 的 `releases/latest` 天然排除预发布，放进测试通道只会把通道悄悄
             // 降级成稳定通道，所以测试通道不做 GitHub 兜底。
-            UpdateMirror::Github if channel == UpdateChannel::Stable => {
+            UpdateMirror::Github
+                if channel == UpdateChannel::Stable && mirror::github_repository().is_some() =>
+            {
                 attempts.push(UpdateAttempt::Github);
             }
             _ => {}
@@ -383,7 +394,7 @@ async fn fetch_dialog_info_from_attempt(
             // 再取该 tag 的 feed 资产，等价于「从清单里拿最新版本 + 下载地址」。
             let tags = mirror::fetch_cnb_tags(http_client.clone()).await?;
             let tag = mirror::latest_tag_for_channel(&tags, channel)
-                .ok_or_else(|| "CNB 镜像还没有可用版本".to_string())?;
+                .ok_or_else(|| "No release available on the CNB mirror yet".to_string())?;
             let product = mirror::feed_product_slug();
             let feed_url =
                 mirror::cnb_release_asset_url(&tag, &mirror::feed_asset_name(product, channel));
@@ -554,9 +565,9 @@ async fn fetch_github_dialog_info(
 ) -> Result<Option<UpdateDialogInfo>, String> {
     let release = fetch_github_release(http_client).await?;
     let latest_version = parse_version(&release.tag_name)
-        .ok_or_else(|| format!("版本号无法解析 {}", release.tag_name))?;
+        .ok_or_else(|| format!("Could not parse version {}", release.tag_name))?;
     let current_semver = parse_version(current_version)
-        .ok_or_else(|| format!("当前版本号无法解析 {}", current_version))?;
+        .ok_or_else(|| format!("Could not parse current version {}", current_version))?;
 
     if !should_offer_update(&latest_version, &current_semver, channel) {
         return Ok(None);
@@ -573,7 +584,7 @@ async fn fetch_github_dialog_info(
     };
     result
         .map(Some)
-        .map_err(|err| format!("转换 GitHub Release 失败: {}", err))
+        .map_err(|err| format!("Could not convert GitHub Release: {}", err))
 }
 
 async fn fetch_manifest_outcome(
@@ -583,7 +594,7 @@ async fn fetch_manifest_outcome(
     channel: UpdateChannel,
 ) -> Result<AttemptOutcome, String> {
     if !config.is_valid() {
-        return Err("缺少更新接口地址，无法检查更新".to_string());
+        return Err("No update URL configured. Cannot check for updates.".to_string());
     }
 
     let Some(response) = fetch_update_info(http_client, &config.update_url).await? else {
@@ -592,9 +603,9 @@ async fn fetch_manifest_outcome(
         return Ok(AttemptOutcome::MissingManifest);
     };
     let latest_version = parse_version(&response.version)
-        .ok_or_else(|| format!("版本号无法解析 {}", response.version))?;
+        .ok_or_else(|| format!("Could not parse version {}", response.version))?;
     let current_semver = parse_version(current_version)
-        .ok_or_else(|| format!("当前版本号无法解析 {}", current_version))?;
+        .ok_or_else(|| format!("Could not parse current version {}", current_version))?;
 
     if !should_offer_update(&latest_version, &current_semver, channel) {
         return Ok(AttemptOutcome::UpToDate);
@@ -603,7 +614,7 @@ async fn fetch_manifest_outcome(
     let is_appimage = appimage::runtime_image_path().is_some();
     let (download_url, fallback_download_url, expected_sha256) = if is_appimage {
         let package = select_appimage_package(&response).ok_or_else(|| {
-            "更新清单缺少当前平台的 AppImage 安装包，无法执行应用内更新".to_string()
+            "The update manifest has no AppImage for this platform. In-app updates are unavailable.".to_string()
         })?;
         (
             Some(resolve_local_reference(&config.update_url, &package.url)),
@@ -691,7 +702,7 @@ pub(crate) mod test_support {
             http::Response::builder()
                 .status(status)
                 .body(AsyncBody::from(body.as_bytes().to_vec()))
-                .map_err(|err| anyhow!("构建响应失败: {}", err))
+                .map_err(|err| anyhow!("Could not build response: {}", err))
         }
     }
 
@@ -727,7 +738,7 @@ pub(crate) mod test_support {
                 .lock()
                 .expect("responses 锁失败")
                 .pop_front()
-                .unwrap_or_else(|| Err(anyhow!("缺少 fake response")));
+                .unwrap_or_else(|| Err(anyhow!("Missing fake response")));
 
             async move { result }.boxed()
         }
@@ -968,6 +979,26 @@ mod tests {
     }
 
     #[test]
+    fn portable_update_opens_only_a_configured_https_package() {
+        let mut info = UpdateDialogInfo {
+            current_version: "0.1.0".to_owned(),
+            latest_version: "1.0.0".to_owned(),
+            release_notes: None,
+            download_url: Some("file:///tmp/ignored".to_owned()),
+            fallback_download_url: None,
+            expected_sha256: None,
+            is_local_simulation: false,
+            is_prerelease: false,
+        };
+        assert!(info.portable_download_url().is_none());
+        info.fallback_download_url = Some("https://example.test/optinel.zip".to_owned());
+        assert_eq!(
+            info.portable_download_url().unwrap().as_str(),
+            "https://example.test/optinel.zip"
+        );
+    }
+
+    #[test]
     fn update_dialog_info_download_urls_deduplicate_repeated_fallback() {
         let info = UpdateDialogInfo {
             current_version: "0.1.0".to_string(),
@@ -989,7 +1020,7 @@ mod tests {
     #[tokio::test]
     async fn local_manifest_skips_network_check_and_enables_safe_simulation() {
         let temp_dir = tempfile::TempDir::new().expect("创建临时目录失败");
-        let package_path = temp_dir.path().join("navop-local-update.tar.gz");
+        let package_path = temp_dir.path().join("optinel-local-update.tar.gz");
         let manifest_path = temp_dir.path().join("latest.json");
         std::fs::write(&package_path, b"local-package").expect("写入本地更新包失败");
         std::fs::write(
@@ -997,7 +1028,7 @@ mod tests {
             r###"{
                 "version": "99.0.0",
                 "release_notes": "## 本地更新模拟",
-                "download_url": "navop-local-update.tar.gz"
+                "download_url": "optinel-local-update.tar.gz"
             }"###,
         )
         .expect("写入本地 manifest 失败");
@@ -1071,7 +1102,7 @@ mod tests {
         assert_eq!(requests[2].uri, "https://api.github.com/");
         assert_eq!(
             requests[3].uri,
-            "https://api.github.com/repos/feigeCode/navop/releases/latest"
+            "https://api.github.com/repos/example/optinel/releases/latest"
         );
     }
 
@@ -1105,7 +1136,7 @@ mod tests {
         assert_eq!(requests[1].uri, "https://api.github.com/");
         assert_eq!(
             requests[2].uri,
-            "https://api.github.com/repos/feigeCode/navop/releases/latest"
+            "https://api.github.com/repos/example/optinel/releases/latest"
         );
     }
 
@@ -1147,7 +1178,7 @@ mod tests {
         assert_eq!(requests[3].uri, "https://api.github.com/");
         assert_eq!(
             requests[4].uri,
-            "https://api.github.com/repos/feigeCode/navop/releases/latest"
+            "https://api.github.com/repos/example/optinel/releases/latest"
         );
     }
 
@@ -1191,7 +1222,7 @@ mod tests {
             info.fallback_download_url.as_deref(),
             Some(
                 format!(
-                    "https://github.com/feigeCode/navop/releases/download/v9.9.9/{}",
+                    "https://github.com/example/optinel/releases/download/v9.9.9/{}",
                     expected_archive_name()
                 )
                 .as_str()
@@ -1222,7 +1253,7 @@ mod tests {
                     "{}": "https://onetcli.pdyyds.cn/releases/v{version}/{}"
                 }},
                 "fallback_downloads": {{
-                    "{}": "https://github.com/feigeCode/navop/releases/download/v{version}/{}"
+                    "{}": "https://github.com/example/optinel/releases/download/v{version}/{}"
                 }}
             }}"#,
             current_target_key(),
@@ -1367,7 +1398,7 @@ mod tests {
             requests[2].uri,
             super::mirror::cnb_release_asset_url(
                 "v9.9.9",
-                &super::mirror::feed_asset_name("navop", UpdateChannel::Stable)
+                &super::mirror::feed_asset_name("optinel", UpdateChannel::Stable)
             )
         );
     }

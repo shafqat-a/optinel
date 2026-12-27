@@ -160,7 +160,7 @@ pub(crate) const REQUEST_CLOSE_CAN_PROCEED: u32 = 0;
 pub(crate) const REQUEST_CLOSE_WAIT_FOR_EVENTS: u32 = 1;
 
 // Shared reconnect bounds. MAX_RECONNECT_ATTEMPTS mirrors
-// NAVOP_RDP_MAX_RECONNECT_ATTEMPTS; MAX_KEEP_ALIVE_SECONDS keeps the
+// OPTINEL_RDP_MAX_RECONNECT_ATTEMPTS; MAX_KEEP_ALIVE_SECONDS keeps the
 // seconds→milliseconds LONG conversion in range.
 pub(crate) const MAX_RECONNECT_ATTEMPTS: u32 = 200;
 pub(crate) const MAX_KEEP_ALIVE_SECONDS: u32 = (i32::MAX / 1_000) as u32;
@@ -192,12 +192,12 @@ pub(crate) struct NativeRdpHost {
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpProbeOptions {
+pub(crate) struct OptinelRdpProbeOptions {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
 }
 
-impl NavopRdpProbeOptions {
+impl OptinelRdpProbeOptions {
     pub(crate) fn current() -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -207,14 +207,14 @@ impl NavopRdpProbeOptions {
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpProbeResult {
+pub(crate) struct OptinelRdpProbeResult {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) available: u32,
     pub(crate) reserved: u32,
 }
 
-impl NavopRdpProbeResult {
+impl OptinelRdpProbeResult {
     pub(crate) fn current() -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -233,7 +233,7 @@ impl NavopRdpProbeResult {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NavopRdpLastError {
+pub(crate) struct OptinelRdpLastError {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) result: NativeResult,
@@ -245,7 +245,7 @@ pub(crate) struct NavopRdpLastError {
     pub(crate) has_win32_code: u32,
 }
 
-impl NavopRdpLastError {
+impl OptinelRdpLastError {
     pub(crate) fn current() -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -270,14 +270,14 @@ impl NavopRdpLastError {
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpCreateOptions {
+pub(crate) struct OptinelRdpCreateOptions {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) generation_low: u32,
     pub(crate) generation_high: u32,
 }
 
-impl NavopRdpCreateOptions {
+impl OptinelRdpCreateOptions {
     pub(crate) fn current(generation: u64) -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -289,7 +289,7 @@ impl NavopRdpCreateOptions {
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpCreateWithParentOptions {
+pub(crate) struct OptinelRdpCreateWithParentOptions {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) generation_low: u32,
@@ -297,7 +297,7 @@ pub(crate) struct NavopRdpCreateWithParentOptions {
     pub(crate) parent_hwnd: usize,
 }
 
-impl NavopRdpCreateWithParentOptions {
+impl OptinelRdpCreateWithParentOptions {
     pub(crate) fn current(generation: u64, parent_hwnd: usize) -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -311,14 +311,14 @@ impl NavopRdpCreateWithParentOptions {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NavopRdpBounds {
+pub(crate) struct OptinelRdpBounds {
     pub(crate) x: i32,
     pub(crate) y: i32,
     pub(crate) width: i32,
     pub(crate) height: i32,
 }
 
-impl NavopRdpBounds {
+impl OptinelRdpBounds {
     pub(crate) const fn new(x: i32, y: i32, width: i32, height: i32) -> Self {
         Self {
             x,
@@ -331,7 +331,7 @@ impl NavopRdpBounds {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NavopRdpSessionDisplaySettings {
+pub(crate) struct OptinelRdpSessionDisplaySettings {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) desktop_width: u32,
@@ -343,7 +343,7 @@ pub(crate) struct NavopRdpSessionDisplaySettings {
     pub(crate) device_scale_factor: u32,
 }
 
-impl NavopRdpSessionDisplaySettings {
+impl OptinelRdpSessionDisplaySettings {
     pub(crate) const fn current(
         desktop_width: u32,
         desktop_height: u32,
@@ -369,7 +369,7 @@ impl NavopRdpSessionDisplaySettings {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct NavopRdpPresentationState {
+pub(crate) struct OptinelRdpPresentationState {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) control_hwnd_valid: u32,
@@ -380,7 +380,7 @@ pub(crate) struct NavopRdpPresentationState {
     pub(crate) host_visible: u32,
 }
 
-impl NavopRdpPresentationState {
+impl OptinelRdpPresentationState {
     pub(crate) const fn current() -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -407,7 +407,7 @@ impl NavopRdpPresentationState {
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpEvent {
+pub(crate) struct OptinelRdpEvent {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) kind: u32,
@@ -418,7 +418,7 @@ pub(crate) struct NavopRdpEvent {
     pub(crate) payload_len: u32,
 }
 
-impl NavopRdpEvent {
+impl OptinelRdpEvent {
     #[cfg(test)]
     pub(crate) fn current(generation: u64, kind: u32, code: i32, payload_len: u32) -> Self {
         Self {
@@ -435,7 +435,7 @@ impl NavopRdpEvent {
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpEventCallbackOptions {
+pub(crate) struct OptinelRdpEventCallbackOptions {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
     pub(crate) generation_low: u32,
@@ -444,36 +444,36 @@ pub(crate) struct NavopRdpEventCallbackOptions {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub(crate) struct NavopRdpBorrowedUtf16 {
+pub(crate) struct OptinelRdpBorrowedUtf16 {
     pub(crate) data: *const u16,
     pub(crate) len: u32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub(crate) struct NavopRdpBorrowedSecret {
+pub(crate) struct OptinelRdpBorrowedSecret {
     pub(crate) data: *const u16,
     pub(crate) len: u32,
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpCredentialBundle {
+pub(crate) struct OptinelRdpCredentialBundle {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
-    pub(crate) server_password: NavopRdpBorrowedSecret,
-    pub(crate) gateway_password: NavopRdpBorrowedSecret,
+    pub(crate) server_password: OptinelRdpBorrowedSecret,
+    pub(crate) gateway_password: OptinelRdpBorrowedSecret,
     pub(crate) flags: u32,
-    pub(crate) username: NavopRdpBorrowedUtf16,
-    pub(crate) domain: NavopRdpBorrowedUtf16,
-    pub(crate) gateway_username: NavopRdpBorrowedUtf16,
-    pub(crate) gateway_domain: NavopRdpBorrowedUtf16,
+    pub(crate) username: OptinelRdpBorrowedUtf16,
+    pub(crate) domain: OptinelRdpBorrowedUtf16,
+    pub(crate) gateway_username: OptinelRdpBorrowedUtf16,
+    pub(crate) gateway_domain: OptinelRdpBorrowedUtf16,
 }
 
 #[repr(C)]
-pub(crate) struct NavopRdpConnectionOptions {
+pub(crate) struct OptinelRdpConnectionOptions {
     pub(crate) struct_size: u32,
     pub(crate) abi_version: u32,
-    pub(crate) host: NavopRdpBorrowedUtf16,
+    pub(crate) host: OptinelRdpBorrowedUtf16,
     pub(crate) port: u32,
     pub(crate) desktop_width: i32,
     pub(crate) desktop_height: i32,
@@ -498,16 +498,16 @@ pub(crate) struct NavopRdpConnectionOptions {
     pub(crate) gateway_mode: u32,
     pub(crate) gateway_flags: u32,
     pub(crate) gateway_credential_source: u32,
-    pub(crate) gateway_hostname: NavopRdpBorrowedUtf16,
+    pub(crate) gateway_hostname: OptinelRdpBorrowedUtf16,
     pub(crate) keep_alive_seconds: u32,
     pub(crate) timeout_seconds: u32,
     pub(crate) connection_flags: u32,
     pub(crate) max_reconnect_attempts: u32,
 }
 
-impl NavopRdpConnectionOptions {
+impl OptinelRdpConnectionOptions {
     pub(crate) fn current(
-        host: NavopRdpBorrowedUtf16,
+        host: OptinelRdpBorrowedUtf16,
         port: u32,
         desktop_width: i32,
         desktop_height: i32,
@@ -541,7 +541,7 @@ impl NavopRdpConnectionOptions {
             gateway_mode: 0,
             gateway_flags: GATEWAY_FLAG_BYPASS_LOCAL,
             gateway_credential_source: 0,
-            gateway_hostname: NavopRdpBorrowedUtf16 {
+            gateway_hostname: OptinelRdpBorrowedUtf16 {
                 data: std::ptr::null(),
                 len: 0,
             },
@@ -571,19 +571,19 @@ unsafe fn read_abi_field<T: Copy>(
 }
 
 #[allow(dead_code)]
-fn valid_borrowed_utf16(value: NavopRdpBorrowedUtf16) -> bool {
+fn valid_borrowed_utf16(value: OptinelRdpBorrowedUtf16) -> bool {
     value.len == 0 || !value.data.is_null()
 }
 
 #[allow(dead_code)]
-fn valid_borrowed_secret(value: NavopRdpBorrowedSecret) -> bool {
+fn valid_borrowed_secret(value: OptinelRdpBorrowedSecret) -> bool {
     value.len == 0 || !value.data.is_null()
 }
 
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn normalize_connection_options(
-    options: *const NavopRdpConnectionOptions,
-) -> Result<NavopRdpConnectionOptions, NativeResult> {
+    options: *const OptinelRdpConnectionOptions,
+) -> Result<OptinelRdpConnectionOptions, NativeResult> {
     let base = options.cast::<c_void>();
     let struct_size = unsafe { read_abi_field::<u32>(base, size_of::<u32>() as u32, 0) }
         .ok_or(RESULT_INVALID_ARGUMENT)?;
@@ -594,25 +594,25 @@ unsafe fn normalize_connection_options(
     let read_required = |offset| unsafe {
         read_abi_field::<u32>(base, struct_size, offset).ok_or(RESULT_INVALID_ARGUMENT)
     };
-    let abi_version = read_required(std::mem::offset_of!(NavopRdpConnectionOptions, abi_version))?;
+    let abi_version = read_required(std::mem::offset_of!(OptinelRdpConnectionOptions, abi_version))?;
     if abi_version != ABI_VERSION {
         return Err(RESULT_ABI_MISMATCH);
     }
 
     let host = unsafe {
-        read_abi_field::<NavopRdpBorrowedUtf16>(
+        read_abi_field::<OptinelRdpBorrowedUtf16>(
             base,
             struct_size,
-            std::mem::offset_of!(NavopRdpConnectionOptions, host),
+            std::mem::offset_of!(OptinelRdpConnectionOptions, host),
         )
     }
     .ok_or(RESULT_INVALID_ARGUMENT)?;
-    let port = read_required(std::mem::offset_of!(NavopRdpConnectionOptions, port))?;
+    let port = read_required(std::mem::offset_of!(OptinelRdpConnectionOptions, port))?;
     let desktop_width = unsafe {
         read_abi_field::<i32>(
             base,
             struct_size,
-            std::mem::offset_of!(NavopRdpConnectionOptions, desktop_width),
+            std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_width),
         )
     }
     .ok_or(RESULT_INVALID_ARGUMENT)?;
@@ -620,7 +620,7 @@ unsafe fn normalize_connection_options(
         read_abi_field::<i32>(
             base,
             struct_size,
-            std::mem::offset_of!(NavopRdpConnectionOptions, desktop_height),
+            std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_height),
         )
     }
     .ok_or(RESULT_INVALID_ARGUMENT)?;
@@ -628,14 +628,14 @@ unsafe fn normalize_connection_options(
         read_abi_field::<i32>(
             base,
             struct_size,
-            std::mem::offset_of!(NavopRdpConnectionOptions, color_depth),
+            std::mem::offset_of!(OptinelRdpConnectionOptions, color_depth),
         )
     }
     .ok_or(RESULT_INVALID_ARGUMENT)?;
-    let flags = read_required(std::mem::offset_of!(NavopRdpConnectionOptions, flags))?;
+    let flags = read_required(std::mem::offset_of!(OptinelRdpConnectionOptions, flags))?;
 
     let mut normalized =
-        NavopRdpConnectionOptions::current(host, port, desktop_width, desktop_height, color_depth);
+        OptinelRdpConnectionOptions::current(host, port, desktop_width, desktop_height, color_depth);
     normalized.flags = flags;
 
     macro_rules! copy_optional_field {
@@ -644,7 +644,7 @@ unsafe fn normalize_connection_options(
                 read_abi_field(
                     base,
                     struct_size,
-                    std::mem::offset_of!(NavopRdpConnectionOptions, $field),
+                    std::mem::offset_of!(OptinelRdpConnectionOptions, $field),
                 )
             } {
                 normalized.$field = value;
@@ -659,7 +659,7 @@ unsafe fn normalize_connection_options(
     copy_optional_field!(resource_flags);
     let audio_mode_available = abi_field_available::<u32>(
         struct_size,
-        std::mem::offset_of!(NavopRdpConnectionOptions, audio_mode),
+        std::mem::offset_of!(OptinelRdpConnectionOptions, audio_mode),
     );
     copy_optional_field!(audio_mode);
     copy_optional_field!(audio_quality);
@@ -688,7 +688,7 @@ unsafe fn normalize_connection_options(
 }
 
 #[cfg(not(windows_rdp_host_native))]
-fn validate_connection_options(options: &NavopRdpConnectionOptions) -> NativeResult {
+fn validate_connection_options(options: &OptinelRdpConnectionOptions) -> NativeResult {
     if options.flags & !CONNECTION_FLAGS_KNOWN != 0
         || options.display_flags & !DISPLAY_FLAGS_KNOWN != 0
         || options.resource_flags & !RESOURCE_FLAGS_KNOWN != 0
@@ -761,206 +761,206 @@ fn validate_connection_options(options: &NavopRdpConnectionOptions) -> NativeRes
 const _: () = {
     assert!(size_of::<NativeResult>() == 4);
 
-    assert!(size_of::<NavopRdpProbeOptions>() == 8);
-    assert!(align_of::<NavopRdpProbeOptions>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpProbeOptions, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpProbeOptions, abi_version) == 4);
+    assert!(size_of::<OptinelRdpProbeOptions>() == 8);
+    assert!(align_of::<OptinelRdpProbeOptions>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpProbeOptions, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpProbeOptions, abi_version) == 4);
 
-    assert!(size_of::<NavopRdpProbeResult>() == 16);
-    assert!(align_of::<NavopRdpProbeResult>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpProbeResult, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpProbeResult, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpProbeResult, available) == 8);
-    assert!(std::mem::offset_of!(NavopRdpProbeResult, reserved) == 12);
+    assert!(size_of::<OptinelRdpProbeResult>() == 16);
+    assert!(align_of::<OptinelRdpProbeResult>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpProbeResult, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpProbeResult, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpProbeResult, available) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpProbeResult, reserved) == 12);
 
-    assert!(size_of::<NavopRdpLastError>() == 36);
-    assert!(align_of::<NavopRdpLastError>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpLastError, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpLastError, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpLastError, result) == 8);
-    assert!(std::mem::offset_of!(NavopRdpLastError, hresult) == 12);
-    assert!(std::mem::offset_of!(NavopRdpLastError, has_hresult) == 16);
-    assert!(std::mem::offset_of!(NavopRdpLastError, reserved) == 20);
-    assert!(std::mem::offset_of!(NavopRdpLastError, stage) == 24);
-    assert!(std::mem::offset_of!(NavopRdpLastError, win32_code) == 28);
-    assert!(std::mem::offset_of!(NavopRdpLastError, has_win32_code) == 32);
+    assert!(size_of::<OptinelRdpLastError>() == 36);
+    assert!(align_of::<OptinelRdpLastError>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, result) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, hresult) == 12);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, has_hresult) == 16);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, reserved) == 20);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, stage) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, win32_code) == 28);
+    assert!(std::mem::offset_of!(OptinelRdpLastError, has_win32_code) == 32);
 
-    assert!(size_of::<NavopRdpCreateOptions>() == 16);
-    assert!(align_of::<NavopRdpCreateOptions>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpCreateOptions, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpCreateOptions, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpCreateOptions, generation_low) == 8);
-    assert!(std::mem::offset_of!(NavopRdpCreateOptions, generation_high) == 12);
+    assert!(size_of::<OptinelRdpCreateOptions>() == 16);
+    assert!(align_of::<OptinelRdpCreateOptions>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpCreateOptions, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpCreateOptions, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpCreateOptions, generation_low) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpCreateOptions, generation_high) == 12);
 
-    assert!(std::mem::offset_of!(NavopRdpCreateWithParentOptions, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpCreateWithParentOptions, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpCreateWithParentOptions, generation_low) == 8);
-    assert!(std::mem::offset_of!(NavopRdpCreateWithParentOptions, generation_high) == 12);
-    assert!(std::mem::offset_of!(NavopRdpCreateWithParentOptions, parent_hwnd) == 16);
+    assert!(std::mem::offset_of!(OptinelRdpCreateWithParentOptions, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpCreateWithParentOptions, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpCreateWithParentOptions, generation_low) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpCreateWithParentOptions, generation_high) == 12);
+    assert!(std::mem::offset_of!(OptinelRdpCreateWithParentOptions, parent_hwnd) == 16);
 
-    assert!(size_of::<NavopRdpBounds>() == 16);
-    assert!(align_of::<NavopRdpBounds>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpBounds, x) == 0);
-    assert!(std::mem::offset_of!(NavopRdpBounds, y) == 4);
-    assert!(std::mem::offset_of!(NavopRdpBounds, width) == 8);
-    assert!(std::mem::offset_of!(NavopRdpBounds, height) == 12);
+    assert!(size_of::<OptinelRdpBounds>() == 16);
+    assert!(align_of::<OptinelRdpBounds>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpBounds, x) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpBounds, y) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpBounds, width) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpBounds, height) == 12);
 
-    assert!(size_of::<NavopRdpSessionDisplaySettings>() == 36);
-    assert!(align_of::<NavopRdpSessionDisplaySettings>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, desktop_width) == 8);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, desktop_height) == 12);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, physical_width) == 16);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, physical_height) == 20);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, orientation) == 24);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, desktop_scale_factor) == 28);
-    assert!(std::mem::offset_of!(NavopRdpSessionDisplaySettings, device_scale_factor) == 32);
+    assert!(size_of::<OptinelRdpSessionDisplaySettings>() == 36);
+    assert!(align_of::<OptinelRdpSessionDisplaySettings>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, desktop_width) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, desktop_height) == 12);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, physical_width) == 16);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, physical_height) == 20);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, orientation) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, desktop_scale_factor) == 28);
+    assert!(std::mem::offset_of!(OptinelRdpSessionDisplaySettings, device_scale_factor) == 32);
 
-    assert!(size_of::<NavopRdpEvent>() == 32);
-    assert!(align_of::<NavopRdpEvent>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpEvent, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpEvent, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpEvent, kind) == 8);
-    assert!(std::mem::offset_of!(NavopRdpEvent, reserved) == 12);
-    assert!(std::mem::offset_of!(NavopRdpEvent, generation_low) == 16);
-    assert!(std::mem::offset_of!(NavopRdpEvent, generation_high) == 20);
-    assert!(std::mem::offset_of!(NavopRdpEvent, code) == 24);
-    assert!(std::mem::offset_of!(NavopRdpEvent, payload_len) == 28);
+    assert!(size_of::<OptinelRdpEvent>() == 32);
+    assert!(align_of::<OptinelRdpEvent>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, kind) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, reserved) == 12);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, generation_low) == 16);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, generation_high) == 20);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, code) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpEvent, payload_len) == 28);
 
-    assert!(size_of::<NavopRdpEventCallbackOptions>() == 16);
-    assert!(align_of::<NavopRdpEventCallbackOptions>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpEventCallbackOptions, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpEventCallbackOptions, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpEventCallbackOptions, generation_low) == 8);
-    assert!(std::mem::offset_of!(NavopRdpEventCallbackOptions, generation_high) == 12);
+    assert!(size_of::<OptinelRdpEventCallbackOptions>() == 16);
+    assert!(align_of::<OptinelRdpEventCallbackOptions>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpEventCallbackOptions, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpEventCallbackOptions, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpEventCallbackOptions, generation_low) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpEventCallbackOptions, generation_high) == 12);
 
-    assert!(std::mem::offset_of!(NavopRdpBorrowedSecret, data) == 0);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, server_password) == 8);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, username) > 8);
+    assert!(std::mem::offset_of!(OptinelRdpBorrowedSecret, data) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, server_password) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, username) > 8);
     assert!(
-        std::mem::offset_of!(NavopRdpCredentialBundle, domain)
-            > std::mem::offset_of!(NavopRdpCredentialBundle, username)
+        std::mem::offset_of!(OptinelRdpCredentialBundle, domain)
+            > std::mem::offset_of!(OptinelRdpCredentialBundle, username)
     );
     assert!(
-        std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username)
-            > std::mem::offset_of!(NavopRdpCredentialBundle, domain)
+        std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username)
+            > std::mem::offset_of!(OptinelRdpCredentialBundle, domain)
     );
     assert!(
-        std::mem::offset_of!(NavopRdpCredentialBundle, gateway_domain)
-            > std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username)
+        std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_domain)
+            > std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username)
     );
-    assert!(std::mem::offset_of!(NavopRdpBorrowedUtf16, data) == 0);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, struct_size) == 0);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, abi_version) == 4);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, host) == 8);
+    assert!(std::mem::offset_of!(OptinelRdpBorrowedUtf16, data) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, struct_size) == 0);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, abi_version) == 4);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, host) == 8);
 };
 
 #[cfg(target_pointer_width = "64")]
 const _: () = {
-    assert!(size_of::<NavopRdpCreateWithParentOptions>() == 24);
-    assert!(align_of::<NavopRdpCreateWithParentOptions>() == 8);
-    assert!(size_of::<NavopRdpBorrowedSecret>() == 16);
-    assert!(align_of::<NavopRdpBorrowedSecret>() == 8);
-    assert!(std::mem::offset_of!(NavopRdpBorrowedSecret, len) == 8);
-    assert!(size_of::<NavopRdpCredentialBundle>() == 112);
-    assert!(align_of::<NavopRdpCredentialBundle>() == 8);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, gateway_password) == 24);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, flags) == 40);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, username) == 48);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, domain) == 64);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username) == 80);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, gateway_domain) == 96);
-    assert!(size_of::<NavopRdpBorrowedUtf16>() == 16);
-    assert!(align_of::<NavopRdpBorrowedUtf16>() == 8);
-    assert!(std::mem::offset_of!(NavopRdpBorrowedUtf16, len) == 8);
-    assert!(size_of::<NavopRdpConnectionOptions>() == 152);
-    assert!(align_of::<NavopRdpConnectionOptions>() == 8);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, port) == 24);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, desktop_width) == 28);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, desktop_height) == 32);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, color_depth) == 36);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, flags) == 40);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, legacy_reserved) == 44);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, display_mode) == 48);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, display_flags) == 52);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, desktop_scale_factor) == 56);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, device_scale_factor) == 60);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, resource_flags) == 64);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, audio_mode) == 68);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, audio_quality) == 72);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, audio_flags) == 76);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, keyboard_hook_mode) == 80);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, input_flags) == 84);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, performance_preset) == 88);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, performance_flags) == 92);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, network_connection_type) == 96);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, security_flags) == 100);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, authentication_level) == 104);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_mode) == 108);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_flags) == 112);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_credential_source) == 116);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_hostname) == 120);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, keep_alive_seconds) == 136);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, timeout_seconds) == 140);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, connection_flags) == 144);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, max_reconnect_attempts) == 148);
+    assert!(size_of::<OptinelRdpCreateWithParentOptions>() == 24);
+    assert!(align_of::<OptinelRdpCreateWithParentOptions>() == 8);
+    assert!(size_of::<OptinelRdpBorrowedSecret>() == 16);
+    assert!(align_of::<OptinelRdpBorrowedSecret>() == 8);
+    assert!(std::mem::offset_of!(OptinelRdpBorrowedSecret, len) == 8);
+    assert!(size_of::<OptinelRdpCredentialBundle>() == 112);
+    assert!(align_of::<OptinelRdpCredentialBundle>() == 8);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_password) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, flags) == 40);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, username) == 48);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, domain) == 64);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username) == 80);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_domain) == 96);
+    assert!(size_of::<OptinelRdpBorrowedUtf16>() == 16);
+    assert!(align_of::<OptinelRdpBorrowedUtf16>() == 8);
+    assert!(std::mem::offset_of!(OptinelRdpBorrowedUtf16, len) == 8);
+    assert!(size_of::<OptinelRdpConnectionOptions>() == 152);
+    assert!(align_of::<OptinelRdpConnectionOptions>() == 8);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, port) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_width) == 28);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_height) == 32);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, color_depth) == 36);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, flags) == 40);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, legacy_reserved) == 44);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, display_mode) == 48);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, display_flags) == 52);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_scale_factor) == 56);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, device_scale_factor) == 60);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, resource_flags) == 64);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, audio_mode) == 68);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, audio_quality) == 72);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, audio_flags) == 76);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, keyboard_hook_mode) == 80);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, input_flags) == 84);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, performance_preset) == 88);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, performance_flags) == 92);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, network_connection_type) == 96);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, security_flags) == 100);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, authentication_level) == 104);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_mode) == 108);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_flags) == 112);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_credential_source) == 116);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_hostname) == 120);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, keep_alive_seconds) == 136);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, timeout_seconds) == 140);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, connection_flags) == 144);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, max_reconnect_attempts) == 148);
 };
 
 #[cfg(target_pointer_width = "32")]
 const _: () = {
-    assert!(size_of::<NavopRdpCreateWithParentOptions>() == 20);
-    assert!(align_of::<NavopRdpCreateWithParentOptions>() == 4);
-    assert!(size_of::<NavopRdpBorrowedSecret>() == 8);
-    assert!(align_of::<NavopRdpBorrowedSecret>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpBorrowedSecret, len) == 4);
-    assert!(size_of::<NavopRdpCredentialBundle>() == 60);
-    assert!(align_of::<NavopRdpCredentialBundle>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, gateway_password) == 16);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, flags) == 24);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, username) == 28);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, domain) == 36);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username) == 44);
-    assert!(std::mem::offset_of!(NavopRdpCredentialBundle, gateway_domain) == 52);
-    assert!(size_of::<NavopRdpBorrowedUtf16>() == 8);
-    assert!(align_of::<NavopRdpBorrowedUtf16>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpBorrowedUtf16, len) == 4);
-    assert!(size_of::<NavopRdpConnectionOptions>() == 136);
-    assert!(align_of::<NavopRdpConnectionOptions>() == 4);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, port) == 16);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, desktop_width) == 20);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, desktop_height) == 24);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, color_depth) == 28);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, flags) == 32);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, legacy_reserved) == 36);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, display_mode) == 40);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, display_flags) == 44);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, desktop_scale_factor) == 48);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, device_scale_factor) == 52);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, resource_flags) == 56);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, audio_mode) == 60);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, audio_quality) == 64);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, audio_flags) == 68);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, keyboard_hook_mode) == 72);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, input_flags) == 76);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, performance_preset) == 80);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, performance_flags) == 84);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, network_connection_type) == 88);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, security_flags) == 92);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, authentication_level) == 96);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_mode) == 100);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_flags) == 104);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_credential_source) == 108);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, gateway_hostname) == 112);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, keep_alive_seconds) == 120);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, timeout_seconds) == 124);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, connection_flags) == 128);
-    assert!(std::mem::offset_of!(NavopRdpConnectionOptions, max_reconnect_attempts) == 132);
+    assert!(size_of::<OptinelRdpCreateWithParentOptions>() == 20);
+    assert!(align_of::<OptinelRdpCreateWithParentOptions>() == 4);
+    assert!(size_of::<OptinelRdpBorrowedSecret>() == 8);
+    assert!(align_of::<OptinelRdpBorrowedSecret>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpBorrowedSecret, len) == 4);
+    assert!(size_of::<OptinelRdpCredentialBundle>() == 60);
+    assert!(align_of::<OptinelRdpCredentialBundle>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_password) == 16);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, flags) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, username) == 28);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, domain) == 36);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username) == 44);
+    assert!(std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_domain) == 52);
+    assert!(size_of::<OptinelRdpBorrowedUtf16>() == 8);
+    assert!(align_of::<OptinelRdpBorrowedUtf16>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpBorrowedUtf16, len) == 4);
+    assert!(size_of::<OptinelRdpConnectionOptions>() == 136);
+    assert!(align_of::<OptinelRdpConnectionOptions>() == 4);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, port) == 16);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_width) == 20);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_height) == 24);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, color_depth) == 28);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, flags) == 32);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, legacy_reserved) == 36);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, display_mode) == 40);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, display_flags) == 44);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_scale_factor) == 48);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, device_scale_factor) == 52);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, resource_flags) == 56);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, audio_mode) == 60);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, audio_quality) == 64);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, audio_flags) == 68);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, keyboard_hook_mode) == 72);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, input_flags) == 76);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, performance_preset) == 80);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, performance_flags) == 84);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, network_connection_type) == 88);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, security_flags) == 92);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, authentication_level) == 96);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_mode) == 100);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_flags) == 104);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_credential_source) == 108);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_hostname) == 112);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, keep_alive_seconds) == 120);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, timeout_seconds) == 124);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, connection_flags) == 128);
+    assert!(std::mem::offset_of!(OptinelRdpConnectionOptions, max_reconnect_attempts) == 132);
 };
 
-impl NavopRdpEventCallbackOptions {
+impl OptinelRdpEventCallbackOptions {
     pub(crate) fn current(generation: u64) -> Self {
         Self {
             struct_size: size_of::<Self>() as u32,
@@ -972,47 +972,47 @@ impl NavopRdpEventCallbackOptions {
 }
 
 pub(crate) type NativeEventCallback =
-    unsafe extern "C" fn(context: *mut c_void, event: *const NavopRdpEvent, payload: *const u8);
+    unsafe extern "C" fn(context: *mut c_void, event: *const OptinelRdpEvent, payload: *const u8);
 
 pub(crate) type ProbeFn = unsafe fn(
-    options: *const NavopRdpProbeOptions,
-    out_result: *mut NavopRdpProbeResult,
+    options: *const OptinelRdpProbeOptions,
+    out_result: *mut OptinelRdpProbeResult,
 ) -> NativeResult;
 pub(crate) type CreateFn = unsafe fn(
-    options: *const NavopRdpCreateOptions,
+    options: *const OptinelRdpCreateOptions,
     out_host: *mut *mut NativeRdpHost,
 ) -> NativeResult;
 pub(crate) type CreateWithParentV2Fn = unsafe fn(
-    options: *const NavopRdpCreateWithParentOptions,
+    options: *const OptinelRdpCreateWithParentOptions,
     out_host: *mut *mut NativeRdpHost,
-    out_error: *mut NavopRdpLastError,
+    out_error: *mut OptinelRdpLastError,
 ) -> NativeResult;
 pub(crate) type GetLastErrorFn =
-    unsafe fn(host: *mut NativeRdpHost, out_error: *mut NavopRdpLastError) -> NativeResult;
+    unsafe fn(host: *mut NativeRdpHost, out_error: *mut OptinelRdpLastError) -> NativeResult;
 pub(crate) type SetBoundsFn =
-    unsafe fn(host: *mut NativeRdpHost, bounds: *const NavopRdpBounds) -> NativeResult;
+    unsafe fn(host: *mut NativeRdpHost, bounds: *const OptinelRdpBounds) -> NativeResult;
 pub(crate) type UpdateSessionDisplaySettingsFn = unsafe fn(
     host: *mut NativeRdpHost,
-    settings: *const NavopRdpSessionDisplaySettings,
+    settings: *const OptinelRdpSessionDisplaySettings,
 ) -> NativeResult;
 pub(crate) type GetPresentationStateFn =
-    unsafe fn(host: *mut NativeRdpHost, out_state: *mut NavopRdpPresentationState) -> NativeResult;
+    unsafe fn(host: *mut NativeRdpHost, out_state: *mut OptinelRdpPresentationState) -> NativeResult;
 pub(crate) type SetVisibleFn = unsafe fn(host: *mut NativeRdpHost, visible: u32) -> NativeResult;
 pub(crate) type FocusFn = unsafe fn(host: *mut NativeRdpHost) -> NativeResult;
 pub(crate) type DestroyFn = unsafe fn(host: *mut *mut NativeRdpHost) -> NativeResult;
 pub(crate) type RegisterEventCallbackFn = unsafe fn(
     host: *mut NativeRdpHost,
-    options: *const NavopRdpEventCallbackOptions,
+    options: *const OptinelRdpEventCallbackOptions,
     callback: Option<NativeEventCallback>,
     callback_context: *mut c_void,
 ) -> NativeResult;
 pub(crate) type UnregisterEventCallbackFn = unsafe fn(host: *mut NativeRdpHost) -> NativeResult;
 pub(crate) type ApplyCredentialsFn = unsafe fn(
     host: *mut NativeRdpHost,
-    credentials: *const NavopRdpCredentialBundle,
+    credentials: *const OptinelRdpCredentialBundle,
 ) -> NativeResult;
 pub(crate) type ConnectFn =
-    unsafe fn(host: *mut NativeRdpHost, options: *const NavopRdpConnectionOptions) -> NativeResult;
+    unsafe fn(host: *mut NativeRdpHost, options: *const OptinelRdpConnectionOptions) -> NativeResult;
 pub(crate) type GetConnectionStateFn =
     unsafe fn(host: *mut NativeRdpHost, out_state: *mut u32) -> NativeResult;
 pub(crate) type RequestCloseFn =
@@ -1062,187 +1062,187 @@ pub(crate) const NATIVE_BINDINGS: NativeBindings = NativeBindings {
 
 #[cfg(windows_rdp_host_native)]
 unsafe extern "C" {
-    fn navop_rdp_probe(
-        options: *const NavopRdpProbeOptions,
-        out_result: *mut NavopRdpProbeResult,
+    fn optinel_rdp_probe(
+        options: *const OptinelRdpProbeOptions,
+        out_result: *mut OptinelRdpProbeResult,
     ) -> NativeResult;
-    fn navop_rdp_create(
-        options: *const NavopRdpCreateOptions,
+    fn optinel_rdp_create(
+        options: *const OptinelRdpCreateOptions,
         out_host: *mut *mut NativeRdpHost,
     ) -> NativeResult;
-    fn navop_rdp_create_with_parent_v2(
-        options: *const NavopRdpCreateWithParentOptions,
+    fn optinel_rdp_create_with_parent_v2(
+        options: *const OptinelRdpCreateWithParentOptions,
         out_host: *mut *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult;
-    fn navop_rdp_get_last_error(
+    fn optinel_rdp_get_last_error(
         host: *mut NativeRdpHost,
-        out_error: *mut NavopRdpLastError,
+        out_error: *mut OptinelRdpLastError,
     ) -> NativeResult;
-    fn navop_rdp_set_bounds(
+    fn optinel_rdp_set_bounds(
         host: *mut NativeRdpHost,
-        bounds: *const NavopRdpBounds,
+        bounds: *const OptinelRdpBounds,
     ) -> NativeResult;
-    fn navop_rdp_update_session_display_settings(
+    fn optinel_rdp_update_session_display_settings(
         host: *mut NativeRdpHost,
-        settings: *const NavopRdpSessionDisplaySettings,
+        settings: *const OptinelRdpSessionDisplaySettings,
     ) -> NativeResult;
-    fn navop_rdp_get_presentation_state(
+    fn optinel_rdp_get_presentation_state(
         host: *mut NativeRdpHost,
-        out_state: *mut NavopRdpPresentationState,
+        out_state: *mut OptinelRdpPresentationState,
     ) -> NativeResult;
-    fn navop_rdp_set_visible(host: *mut NativeRdpHost, visible: u32) -> NativeResult;
-    fn navop_rdp_focus(host: *mut NativeRdpHost) -> NativeResult;
-    fn navop_rdp_register_event_callback(
+    fn optinel_rdp_set_visible(host: *mut NativeRdpHost, visible: u32) -> NativeResult;
+    fn optinel_rdp_focus(host: *mut NativeRdpHost) -> NativeResult;
+    fn optinel_rdp_register_event_callback(
         host: *mut NativeRdpHost,
-        options: *const NavopRdpEventCallbackOptions,
+        options: *const OptinelRdpEventCallbackOptions,
         callback: Option<NativeEventCallback>,
         callback_context: *mut c_void,
     ) -> NativeResult;
-    fn navop_rdp_unregister_event_callback(host: *mut NativeRdpHost) -> NativeResult;
-    fn navop_rdp_apply_credentials(
+    fn optinel_rdp_unregister_event_callback(host: *mut NativeRdpHost) -> NativeResult;
+    fn optinel_rdp_apply_credentials(
         host: *mut NativeRdpHost,
-        credentials: *const NavopRdpCredentialBundle,
+        credentials: *const OptinelRdpCredentialBundle,
     ) -> NativeResult;
-    fn navop_rdp_connect(
+    fn optinel_rdp_connect(
         host: *mut NativeRdpHost,
-        options: *const NavopRdpConnectionOptions,
+        options: *const OptinelRdpConnectionOptions,
     ) -> NativeResult;
-    fn navop_rdp_get_connection_state(
+    fn optinel_rdp_get_connection_state(
         host: *mut NativeRdpHost,
         out_state: *mut u32,
     ) -> NativeResult;
-    fn navop_rdp_request_close(host: *mut NativeRdpHost, out_status: *mut u32) -> NativeResult;
-    fn navop_rdp_disconnect(host: *mut NativeRdpHost) -> NativeResult;
-    fn navop_rdp_destroy(host: *mut *mut NativeRdpHost) -> NativeResult;
+    fn optinel_rdp_request_close(host: *mut NativeRdpHost, out_status: *mut u32) -> NativeResult;
+    fn optinel_rdp_disconnect(host: *mut NativeRdpHost) -> NativeResult;
+    fn optinel_rdp_destroy(host: *mut *mut NativeRdpHost) -> NativeResult;
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn probe(
-    options: *const NavopRdpProbeOptions,
-    out_result: *mut NavopRdpProbeResult,
+    options: *const OptinelRdpProbeOptions,
+    out_result: *mut OptinelRdpProbeResult,
 ) -> NativeResult {
-    unsafe { navop_rdp_probe(options, out_result) }
+    unsafe { optinel_rdp_probe(options, out_result) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn create(
-    options: *const NavopRdpCreateOptions,
+    options: *const OptinelRdpCreateOptions,
     out_host: *mut *mut NativeRdpHost,
 ) -> NativeResult {
-    unsafe { navop_rdp_create(options, out_host) }
+    unsafe { optinel_rdp_create(options, out_host) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn create_with_parent_v2(
-    options: *const NavopRdpCreateWithParentOptions,
+    options: *const OptinelRdpCreateWithParentOptions,
     out_host: *mut *mut NativeRdpHost,
-    out_error: *mut NavopRdpLastError,
+    out_error: *mut OptinelRdpLastError,
 ) -> NativeResult {
-    unsafe { navop_rdp_create_with_parent_v2(options, out_host, out_error) }
+    unsafe { optinel_rdp_create_with_parent_v2(options, out_host, out_error) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn get_last_error(
     host: *mut NativeRdpHost,
-    out_error: *mut NavopRdpLastError,
+    out_error: *mut OptinelRdpLastError,
 ) -> NativeResult {
-    unsafe { navop_rdp_get_last_error(host, out_error) }
+    unsafe { optinel_rdp_get_last_error(host, out_error) }
 }
 
 #[cfg(windows_rdp_host_native)]
-unsafe fn set_bounds(host: *mut NativeRdpHost, bounds: *const NavopRdpBounds) -> NativeResult {
-    unsafe { navop_rdp_set_bounds(host, bounds) }
+unsafe fn set_bounds(host: *mut NativeRdpHost, bounds: *const OptinelRdpBounds) -> NativeResult {
+    unsafe { optinel_rdp_set_bounds(host, bounds) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn update_session_display_settings(
     host: *mut NativeRdpHost,
-    settings: *const NavopRdpSessionDisplaySettings,
+    settings: *const OptinelRdpSessionDisplaySettings,
 ) -> NativeResult {
-    unsafe { navop_rdp_update_session_display_settings(host, settings) }
+    unsafe { optinel_rdp_update_session_display_settings(host, settings) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn get_presentation_state(
     host: *mut NativeRdpHost,
-    out_state: *mut NavopRdpPresentationState,
+    out_state: *mut OptinelRdpPresentationState,
 ) -> NativeResult {
-    unsafe { navop_rdp_get_presentation_state(host, out_state) }
+    unsafe { optinel_rdp_get_presentation_state(host, out_state) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn set_visible(host: *mut NativeRdpHost, visible: u32) -> NativeResult {
-    unsafe { navop_rdp_set_visible(host, visible) }
+    unsafe { optinel_rdp_set_visible(host, visible) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn focus(host: *mut NativeRdpHost) -> NativeResult {
-    unsafe { navop_rdp_focus(host) }
+    unsafe { optinel_rdp_focus(host) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn register_event_callback(
     host: *mut NativeRdpHost,
-    options: *const NavopRdpEventCallbackOptions,
+    options: *const OptinelRdpEventCallbackOptions,
     callback: Option<NativeEventCallback>,
     callback_context: *mut c_void,
 ) -> NativeResult {
-    unsafe { navop_rdp_register_event_callback(host, options, callback, callback_context) }
+    unsafe { optinel_rdp_register_event_callback(host, options, callback, callback_context) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn unregister_event_callback(host: *mut NativeRdpHost) -> NativeResult {
-    unsafe { navop_rdp_unregister_event_callback(host) }
+    unsafe { optinel_rdp_unregister_event_callback(host) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn apply_credentials(
     host: *mut NativeRdpHost,
-    credentials: *const NavopRdpCredentialBundle,
+    credentials: *const OptinelRdpCredentialBundle,
 ) -> NativeResult {
-    unsafe { navop_rdp_apply_credentials(host, credentials) }
+    unsafe { optinel_rdp_apply_credentials(host, credentials) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn connect(
     host: *mut NativeRdpHost,
-    options: *const NavopRdpConnectionOptions,
+    options: *const OptinelRdpConnectionOptions,
 ) -> NativeResult {
-    unsafe { navop_rdp_connect(host, options) }
+    unsafe { optinel_rdp_connect(host, options) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn get_connection_state(host: *mut NativeRdpHost, out_state: *mut u32) -> NativeResult {
-    unsafe { navop_rdp_get_connection_state(host, out_state) }
+    unsafe { optinel_rdp_get_connection_state(host, out_state) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn request_close(host: *mut NativeRdpHost, out_status: *mut u32) -> NativeResult {
-    unsafe { navop_rdp_request_close(host, out_status) }
+    unsafe { optinel_rdp_request_close(host, out_status) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn disconnect(host: *mut NativeRdpHost) -> NativeResult {
-    unsafe { navop_rdp_disconnect(host) }
+    unsafe { optinel_rdp_disconnect(host) }
 }
 
 #[cfg(windows_rdp_host_native)]
 unsafe fn destroy(host: *mut *mut NativeRdpHost) -> NativeResult {
-    unsafe { navop_rdp_destroy(host) }
+    unsafe { optinel_rdp_destroy(host) }
 }
 
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn probe(
-    options: *const NavopRdpProbeOptions,
-    out_result: *mut NavopRdpProbeResult,
+    options: *const OptinelRdpProbeOptions,
+    out_result: *mut OptinelRdpProbeResult,
 ) -> NativeResult {
     if options.is_null() || out_result.is_null() {
         return RESULT_INVALID_ARGUMENT;
     }
 
     let options_struct_size = unsafe { std::ptr::addr_of!((*options).struct_size).read() };
-    if options_struct_size < size_of::<NavopRdpProbeOptions>() as u32 {
+    if options_struct_size < size_of::<OptinelRdpProbeOptions>() as u32 {
         return RESULT_INVALID_ARGUMENT;
     }
     let options_abi_version = unsafe { std::ptr::addr_of!((*options).abi_version).read() };
@@ -1251,7 +1251,7 @@ unsafe fn probe(
     }
 
     let caller_result_size = unsafe { std::ptr::addr_of!((*out_result).struct_size).read() };
-    if caller_result_size < size_of::<NavopRdpProbeResult>() as u32 {
+    if caller_result_size < size_of::<OptinelRdpProbeResult>() as u32 {
         return RESULT_INVALID_ARGUMENT;
     }
     let result_abi_version = unsafe { std::ptr::addr_of!((*out_result).abi_version).read() };
@@ -1260,7 +1260,7 @@ unsafe fn probe(
     }
 
     unsafe {
-        *out_result = NavopRdpProbeResult {
+        *out_result = OptinelRdpProbeResult {
             struct_size: caller_result_size,
             abi_version: ABI_VERSION,
             available: 0,
@@ -1272,7 +1272,7 @@ unsafe fn probe(
 
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn create(
-    options: *const NavopRdpCreateOptions,
+    options: *const OptinelRdpCreateOptions,
     out_host: *mut *mut NativeRdpHost,
 ) -> NativeResult {
     if out_host.is_null() {
@@ -1286,7 +1286,7 @@ unsafe fn create(
     }
 
     let options_struct_size = unsafe { std::ptr::addr_of!((*options).struct_size).read() };
-    if options_struct_size < size_of::<NavopRdpCreateOptions>() as u32 {
+    if options_struct_size < size_of::<OptinelRdpCreateOptions>() as u32 {
         return RESULT_INVALID_ARGUMENT;
     }
     let options_abi_version = unsafe { std::ptr::addr_of!((*options).abi_version).read() };
@@ -1299,9 +1299,9 @@ unsafe fn create(
 
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn create_with_parent_v2(
-    options: *const NavopRdpCreateWithParentOptions,
+    options: *const OptinelRdpCreateWithParentOptions,
     out_host: *mut *mut NativeRdpHost,
-    out_error: *mut NavopRdpLastError,
+    out_error: *mut OptinelRdpLastError,
 ) -> NativeResult {
     if out_error.is_null() {
         return RESULT_INVALID_ARGUMENT;
@@ -1322,17 +1322,17 @@ unsafe fn create_with_parent_v2(
         (*out_error).has_hresult = 0;
         (*out_error).reserved = 0;
         if error_size
-            >= std::mem::offset_of!(NavopRdpLastError, stage) as u32 + size_of::<u32>() as u32
+            >= std::mem::offset_of!(OptinelRdpLastError, stage) as u32 + size_of::<u32>() as u32
         {
             (*out_error).stage = CREATE_STAGE_NONE;
         }
         if error_size
-            >= std::mem::offset_of!(NavopRdpLastError, win32_code) as u32 + size_of::<u32>() as u32
+            >= std::mem::offset_of!(OptinelRdpLastError, win32_code) as u32 + size_of::<u32>() as u32
         {
             (*out_error).win32_code = 0;
         }
         if error_size
-            >= std::mem::offset_of!(NavopRdpLastError, has_win32_code) as u32
+            >= std::mem::offset_of!(OptinelRdpLastError, has_win32_code) as u32
                 + size_of::<u32>() as u32
         {
             (*out_error).has_win32_code = 0;
@@ -1351,7 +1351,7 @@ unsafe fn create_with_parent_v2(
     }
 
     let options_struct_size = unsafe { std::ptr::addr_of!((*options).struct_size).read() };
-    if options_struct_size < size_of::<NavopRdpCreateWithParentOptions>() as u32 {
+    if options_struct_size < size_of::<OptinelRdpCreateWithParentOptions>() as u32 {
         unsafe { (*out_error).result = RESULT_INVALID_ARGUMENT };
         return RESULT_INVALID_ARGUMENT;
     }
@@ -1372,7 +1372,7 @@ unsafe fn create_with_parent_v2(
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn get_last_error(
     host: *mut NativeRdpHost,
-    out_error: *mut NavopRdpLastError,
+    out_error: *mut OptinelRdpLastError,
 ) -> NativeResult {
     if host.is_null() || out_error.is_null() {
         return RESULT_INVALID_ARGUMENT;
@@ -1381,7 +1381,7 @@ unsafe fn get_last_error(
 }
 
 #[cfg(not(windows_rdp_host_native))]
-unsafe fn set_bounds(host: *mut NativeRdpHost, bounds: *const NavopRdpBounds) -> NativeResult {
+unsafe fn set_bounds(host: *mut NativeRdpHost, bounds: *const OptinelRdpBounds) -> NativeResult {
     if host.is_null() || bounds.is_null() {
         return RESULT_INVALID_ARGUMENT;
     }
@@ -1398,13 +1398,13 @@ unsafe fn set_bounds(host: *mut NativeRdpHost, bounds: *const NavopRdpBounds) ->
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn update_session_display_settings(
     host: *mut NativeRdpHost,
-    settings: *const NavopRdpSessionDisplaySettings,
+    settings: *const OptinelRdpSessionDisplaySettings,
 ) -> NativeResult {
     if host.is_null() || settings.is_null() {
         return RESULT_INVALID_ARGUMENT;
     }
     let struct_size = unsafe { std::ptr::addr_of!((*settings).struct_size).read() };
-    if struct_size < size_of::<NavopRdpSessionDisplaySettings>() as u32 {
+    if struct_size < size_of::<OptinelRdpSessionDisplaySettings>() as u32 {
         return RESULT_INVALID_ARGUMENT;
     }
     let abi_version = unsafe { std::ptr::addr_of!((*settings).abi_version).read() };
@@ -1441,13 +1441,13 @@ unsafe fn set_visible(host: *mut NativeRdpHost, visible: u32) -> NativeResult {
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn get_presentation_state(
     host: *mut NativeRdpHost,
-    out_state: *mut NavopRdpPresentationState,
+    out_state: *mut OptinelRdpPresentationState,
 ) -> NativeResult {
     if host.is_null() || out_state.is_null() {
         return RESULT_INVALID_ARGUMENT;
     }
     let struct_size = unsafe { std::ptr::addr_of!((*out_state).struct_size).read() };
-    if struct_size < size_of::<NavopRdpPresentationState>() as u32 {
+    if struct_size < size_of::<OptinelRdpPresentationState>() as u32 {
         return RESULT_INVALID_ARGUMENT;
     }
     let abi_version = unsafe { std::ptr::addr_of!((*out_state).abi_version).read() };
@@ -1468,7 +1468,7 @@ unsafe fn focus(host: *mut NativeRdpHost) -> NativeResult {
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn register_event_callback(
     host: *mut NativeRdpHost,
-    options: *const NavopRdpEventCallbackOptions,
+    options: *const OptinelRdpEventCallbackOptions,
     callback: Option<NativeEventCallback>,
     _callback_context: *mut c_void,
 ) -> NativeResult {
@@ -1477,7 +1477,7 @@ unsafe fn register_event_callback(
     }
 
     let options_struct_size = unsafe { std::ptr::addr_of!((*options).struct_size).read() };
-    if options_struct_size < size_of::<NavopRdpEventCallbackOptions>() as u32 {
+    if options_struct_size < size_of::<OptinelRdpEventCallbackOptions>() as u32 {
         return RESULT_INVALID_ARGUMENT;
     }
     let options_abi_version = unsafe { std::ptr::addr_of!((*options).abi_version).read() };
@@ -1499,7 +1499,7 @@ unsafe fn unregister_event_callback(host: *mut NativeRdpHost) -> NativeResult {
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn apply_credentials(
     host: *mut NativeRdpHost,
-    credentials: *const NavopRdpCredentialBundle,
+    credentials: *const OptinelRdpCredentialBundle,
 ) -> NativeResult {
     if host.is_null() || credentials.is_null() {
         return RESULT_INVALID_ARGUMENT;
@@ -1518,14 +1518,14 @@ unsafe fn apply_credentials(
         read_abi_field::<u32>(base, struct_size, offset).ok_or(RESULT_INVALID_ARGUMENT)
     };
     let abi_version =
-        match read_required_u32(std::mem::offset_of!(NavopRdpCredentialBundle, abi_version)) {
+        match read_required_u32(std::mem::offset_of!(OptinelRdpCredentialBundle, abi_version)) {
             Ok(value) => value,
             Err(result) => return result,
         };
     if abi_version != ABI_VERSION {
         return RESULT_ABI_MISMATCH;
     }
-    let flags = match read_required_u32(std::mem::offset_of!(NavopRdpCredentialBundle, flags)) {
+    let flags = match read_required_u32(std::mem::offset_of!(OptinelRdpCredentialBundle, flags)) {
         Ok(value) => value,
         Err(result) => return result,
     };
@@ -1534,10 +1534,10 @@ unsafe fn apply_credentials(
     }
 
     let server_password = match unsafe {
-        read_abi_field::<NavopRdpBorrowedSecret>(
+        read_abi_field::<OptinelRdpBorrowedSecret>(
             base,
             struct_size,
-            std::mem::offset_of!(NavopRdpCredentialBundle, server_password),
+            std::mem::offset_of!(OptinelRdpCredentialBundle, server_password),
         )
         .ok_or(RESULT_INVALID_ARGUMENT)
     } {
@@ -1548,10 +1548,10 @@ unsafe fn apply_credentials(
         return RESULT_INVALID_ARGUMENT;
     }
     let gateway_password = match unsafe {
-        read_abi_field::<NavopRdpBorrowedSecret>(
+        read_abi_field::<OptinelRdpBorrowedSecret>(
             base,
             struct_size,
-            std::mem::offset_of!(NavopRdpCredentialBundle, gateway_password),
+            std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_password),
         )
         .ok_or(RESULT_INVALID_ARGUMENT)
     } {
@@ -1565,10 +1565,10 @@ unsafe fn apply_credentials(
     macro_rules! validate_optional_identity {
         ($field:ident) => {
             if let Some(value) = unsafe {
-                read_abi_field::<NavopRdpBorrowedUtf16>(
+                read_abi_field::<OptinelRdpBorrowedUtf16>(
                     base,
                     struct_size,
-                    std::mem::offset_of!(NavopRdpCredentialBundle, $field),
+                    std::mem::offset_of!(OptinelRdpCredentialBundle, $field),
                 )
             } {
                 if !valid_borrowed_utf16(value) {
@@ -1589,7 +1589,7 @@ unsafe fn apply_credentials(
 #[cfg(not(windows_rdp_host_native))]
 unsafe fn connect(
     host: *mut NativeRdpHost,
-    options: *const NavopRdpConnectionOptions,
+    options: *const OptinelRdpConnectionOptions,
 ) -> NativeResult {
     if host.is_null() || options.is_null() {
         return RESULT_INVALID_ARGUMENT;
@@ -1677,157 +1677,157 @@ mod tests {
 
     #[test]
     fn fixed_width_abi_struct_layout_is_architecture_independent() {
-        assert_eq!(size_of::<NavopRdpProbeOptions>(), 8);
-        assert_eq!(align_of::<NavopRdpProbeOptions>(), 4);
-        assert_eq!(size_of::<NavopRdpProbeResult>(), 16);
-        assert_eq!(align_of::<NavopRdpProbeResult>(), 4);
-        assert_eq!(size_of::<NavopRdpLastError>(), 36);
-        assert_eq!(align_of::<NavopRdpLastError>(), 4);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, struct_size), 0);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, abi_version), 4);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, result), 8);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, hresult), 12);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, has_hresult), 16);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, reserved), 20);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, stage), 24);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, win32_code), 28);
-        assert_eq!(std::mem::offset_of!(NavopRdpLastError, has_win32_code), 32);
-        assert_eq!(size_of::<NavopRdpCreateOptions>(), 16);
-        assert_eq!(align_of::<NavopRdpCreateOptions>(), 4);
-        assert_eq!(size_of::<NavopRdpBounds>(), 16);
-        assert_eq!(align_of::<NavopRdpBounds>(), 4);
-        assert_eq!(std::mem::offset_of!(NavopRdpBounds, x), 0);
-        assert_eq!(std::mem::offset_of!(NavopRdpBounds, y), 4);
-        assert_eq!(std::mem::offset_of!(NavopRdpBounds, width), 8);
-        assert_eq!(std::mem::offset_of!(NavopRdpBounds, height), 12);
-        assert_eq!(size_of::<NavopRdpSessionDisplaySettings>(), 36);
-        assert_eq!(align_of::<NavopRdpSessionDisplaySettings>(), 4);
+        assert_eq!(size_of::<OptinelRdpProbeOptions>(), 8);
+        assert_eq!(align_of::<OptinelRdpProbeOptions>(), 4);
+        assert_eq!(size_of::<OptinelRdpProbeResult>(), 16);
+        assert_eq!(align_of::<OptinelRdpProbeResult>(), 4);
+        assert_eq!(size_of::<OptinelRdpLastError>(), 36);
+        assert_eq!(align_of::<OptinelRdpLastError>(), 4);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, struct_size), 0);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, abi_version), 4);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, result), 8);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, hresult), 12);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, has_hresult), 16);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, reserved), 20);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, stage), 24);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, win32_code), 28);
+        assert_eq!(std::mem::offset_of!(OptinelRdpLastError, has_win32_code), 32);
+        assert_eq!(size_of::<OptinelRdpCreateOptions>(), 16);
+        assert_eq!(align_of::<OptinelRdpCreateOptions>(), 4);
+        assert_eq!(size_of::<OptinelRdpBounds>(), 16);
+        assert_eq!(align_of::<OptinelRdpBounds>(), 4);
+        assert_eq!(std::mem::offset_of!(OptinelRdpBounds, x), 0);
+        assert_eq!(std::mem::offset_of!(OptinelRdpBounds, y), 4);
+        assert_eq!(std::mem::offset_of!(OptinelRdpBounds, width), 8);
+        assert_eq!(std::mem::offset_of!(OptinelRdpBounds, height), 12);
+        assert_eq!(size_of::<OptinelRdpSessionDisplaySettings>(), 36);
+        assert_eq!(align_of::<OptinelRdpSessionDisplaySettings>(), 4);
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, struct_size),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, struct_size),
             0
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, abi_version),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, abi_version),
             4
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, desktop_width),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, desktop_width),
             8
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, desktop_height),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, desktop_height),
             12
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, physical_width),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, physical_width),
             16
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, physical_height),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, physical_height),
             20
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, orientation),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, orientation),
             24
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, desktop_scale_factor),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, desktop_scale_factor),
             28
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpSessionDisplaySettings, device_scale_factor),
+            std::mem::offset_of!(OptinelRdpSessionDisplaySettings, device_scale_factor),
             32
         );
-        assert_eq!(size_of::<NavopRdpEvent>(), 32);
-        assert_eq!(align_of::<NavopRdpEvent>(), 4);
-        assert_eq!(size_of::<NavopRdpEventCallbackOptions>(), 16);
-        assert_eq!(align_of::<NavopRdpEventCallbackOptions>(), 4);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, struct_size), 0);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, abi_version), 4);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, kind), 8);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, reserved), 12);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, generation_low), 16);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, generation_high), 20);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, code), 24);
-        assert_eq!(std::mem::offset_of!(NavopRdpEvent, payload_len), 28);
+        assert_eq!(size_of::<OptinelRdpEvent>(), 32);
+        assert_eq!(align_of::<OptinelRdpEvent>(), 4);
+        assert_eq!(size_of::<OptinelRdpEventCallbackOptions>(), 16);
+        assert_eq!(align_of::<OptinelRdpEventCallbackOptions>(), 4);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, struct_size), 0);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, abi_version), 4);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, kind), 8);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, reserved), 12);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, generation_low), 16);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, generation_high), 20);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, code), 24);
+        assert_eq!(std::mem::offset_of!(OptinelRdpEvent, payload_len), 28);
         assert_eq!(
-            std::mem::offset_of!(NavopRdpEventCallbackOptions, struct_size),
+            std::mem::offset_of!(OptinelRdpEventCallbackOptions, struct_size),
             0
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpEventCallbackOptions, abi_version),
+            std::mem::offset_of!(OptinelRdpEventCallbackOptions, abi_version),
             4
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpEventCallbackOptions, generation_low),
+            std::mem::offset_of!(OptinelRdpEventCallbackOptions, generation_low),
             8
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpEventCallbackOptions, generation_high),
+            std::mem::offset_of!(OptinelRdpEventCallbackOptions, generation_high),
             12
         );
     }
 
     #[test]
     fn credential_layout_matches_the_current_pointer_width() {
-        assert_eq!(std::mem::offset_of!(NavopRdpBorrowedSecret, data), 0);
+        assert_eq!(std::mem::offset_of!(OptinelRdpBorrowedSecret, data), 0);
         assert_eq!(
-            std::mem::offset_of!(NavopRdpCredentialBundle, struct_size),
+            std::mem::offset_of!(OptinelRdpCredentialBundle, struct_size),
             0
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpCredentialBundle, abi_version),
+            std::mem::offset_of!(OptinelRdpCredentialBundle, abi_version),
             4
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpCredentialBundle, server_password),
+            std::mem::offset_of!(OptinelRdpCredentialBundle, server_password),
             8
         );
 
         #[cfg(target_pointer_width = "64")]
         {
-            assert_eq!(size_of::<NavopRdpBorrowedSecret>(), 16);
-            assert_eq!(align_of::<NavopRdpBorrowedSecret>(), 8);
-            assert_eq!(std::mem::offset_of!(NavopRdpBorrowedSecret, len), 8);
-            assert_eq!(size_of::<NavopRdpCredentialBundle>(), 112);
-            assert_eq!(align_of::<NavopRdpCredentialBundle>(), 8);
+            assert_eq!(size_of::<OptinelRdpBorrowedSecret>(), 16);
+            assert_eq!(align_of::<OptinelRdpBorrowedSecret>(), 8);
+            assert_eq!(std::mem::offset_of!(OptinelRdpBorrowedSecret, len), 8);
+            assert_eq!(size_of::<OptinelRdpCredentialBundle>(), 112);
+            assert_eq!(align_of::<OptinelRdpCredentialBundle>(), 8);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpCredentialBundle, gateway_password),
+                std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_password),
                 24
             );
-            assert_eq!(std::mem::offset_of!(NavopRdpCredentialBundle, flags), 40);
-            assert_eq!(std::mem::offset_of!(NavopRdpCredentialBundle, username), 48);
-            assert_eq!(std::mem::offset_of!(NavopRdpCredentialBundle, domain), 64);
+            assert_eq!(std::mem::offset_of!(OptinelRdpCredentialBundle, flags), 40);
+            assert_eq!(std::mem::offset_of!(OptinelRdpCredentialBundle, username), 48);
+            assert_eq!(std::mem::offset_of!(OptinelRdpCredentialBundle, domain), 64);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username),
+                std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username),
                 80
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpCredentialBundle, gateway_domain),
+                std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_domain),
                 96
             );
         }
 
         #[cfg(target_pointer_width = "32")]
         {
-            assert_eq!(size_of::<NavopRdpBorrowedSecret>(), 8);
-            assert_eq!(align_of::<NavopRdpBorrowedSecret>(), 4);
-            assert_eq!(std::mem::offset_of!(NavopRdpBorrowedSecret, len), 4);
-            assert_eq!(size_of::<NavopRdpCredentialBundle>(), 60);
-            assert_eq!(align_of::<NavopRdpCredentialBundle>(), 4);
+            assert_eq!(size_of::<OptinelRdpBorrowedSecret>(), 8);
+            assert_eq!(align_of::<OptinelRdpBorrowedSecret>(), 4);
+            assert_eq!(std::mem::offset_of!(OptinelRdpBorrowedSecret, len), 4);
+            assert_eq!(size_of::<OptinelRdpCredentialBundle>(), 60);
+            assert_eq!(align_of::<OptinelRdpCredentialBundle>(), 4);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpCredentialBundle, gateway_password),
+                std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_password),
                 16
             );
-            assert_eq!(std::mem::offset_of!(NavopRdpCredentialBundle, flags), 24);
-            assert_eq!(std::mem::offset_of!(NavopRdpCredentialBundle, username), 28);
-            assert_eq!(std::mem::offset_of!(NavopRdpCredentialBundle, domain), 36);
+            assert_eq!(std::mem::offset_of!(OptinelRdpCredentialBundle, flags), 24);
+            assert_eq!(std::mem::offset_of!(OptinelRdpCredentialBundle, username), 28);
+            assert_eq!(std::mem::offset_of!(OptinelRdpCredentialBundle, domain), 36);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username),
+                std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username),
                 44
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpCredentialBundle, gateway_domain),
+                std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_domain),
                 52
             );
         }
@@ -1835,83 +1835,83 @@ mod tests {
 
     #[test]
     fn connection_layout_matches_the_current_pointer_width() {
-        assert_eq!(std::mem::offset_of!(NavopRdpBorrowedUtf16, data), 0);
+        assert_eq!(std::mem::offset_of!(OptinelRdpBorrowedUtf16, data), 0);
         assert_eq!(
-            std::mem::offset_of!(NavopRdpConnectionOptions, struct_size),
+            std::mem::offset_of!(OptinelRdpConnectionOptions, struct_size),
             0
         );
         assert_eq!(
-            std::mem::offset_of!(NavopRdpConnectionOptions, abi_version),
+            std::mem::offset_of!(OptinelRdpConnectionOptions, abi_version),
             4
         );
-        assert_eq!(std::mem::offset_of!(NavopRdpConnectionOptions, host), 8);
+        assert_eq!(std::mem::offset_of!(OptinelRdpConnectionOptions, host), 8);
 
         #[cfg(target_pointer_width = "64")]
         {
-            assert_eq!(size_of::<NavopRdpBorrowedUtf16>(), 16);
-            assert_eq!(align_of::<NavopRdpBorrowedUtf16>(), 8);
-            assert_eq!(std::mem::offset_of!(NavopRdpBorrowedUtf16, len), 8);
-            assert_eq!(size_of::<NavopRdpConnectionOptions>(), 152);
-            assert_eq!(align_of::<NavopRdpConnectionOptions>(), 8);
-            assert_eq!(std::mem::offset_of!(NavopRdpConnectionOptions, port), 24);
+            assert_eq!(size_of::<OptinelRdpBorrowedUtf16>(), 16);
+            assert_eq!(align_of::<OptinelRdpBorrowedUtf16>(), 8);
+            assert_eq!(std::mem::offset_of!(OptinelRdpBorrowedUtf16, len), 8);
+            assert_eq!(size_of::<OptinelRdpConnectionOptions>(), 152);
+            assert_eq!(align_of::<OptinelRdpConnectionOptions>(), 8);
+            assert_eq!(std::mem::offset_of!(OptinelRdpConnectionOptions, port), 24);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, desktop_width),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_width),
                 28
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, desktop_height),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_height),
                 32
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, color_depth),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, color_depth),
                 36
             );
-            assert_eq!(std::mem::offset_of!(NavopRdpConnectionOptions, flags), 40);
+            assert_eq!(std::mem::offset_of!(OptinelRdpConnectionOptions, flags), 40);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, display_mode),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, display_mode),
                 48
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, gateway_hostname),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_hostname),
                 120
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, max_reconnect_attempts),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, max_reconnect_attempts),
                 148
             );
         }
 
         #[cfg(target_pointer_width = "32")]
         {
-            assert_eq!(size_of::<NavopRdpBorrowedUtf16>(), 8);
-            assert_eq!(align_of::<NavopRdpBorrowedUtf16>(), 4);
-            assert_eq!(std::mem::offset_of!(NavopRdpBorrowedUtf16, len), 4);
-            assert_eq!(size_of::<NavopRdpConnectionOptions>(), 136);
-            assert_eq!(align_of::<NavopRdpConnectionOptions>(), 4);
-            assert_eq!(std::mem::offset_of!(NavopRdpConnectionOptions, port), 16);
+            assert_eq!(size_of::<OptinelRdpBorrowedUtf16>(), 8);
+            assert_eq!(align_of::<OptinelRdpBorrowedUtf16>(), 4);
+            assert_eq!(std::mem::offset_of!(OptinelRdpBorrowedUtf16, len), 4);
+            assert_eq!(size_of::<OptinelRdpConnectionOptions>(), 136);
+            assert_eq!(align_of::<OptinelRdpConnectionOptions>(), 4);
+            assert_eq!(std::mem::offset_of!(OptinelRdpConnectionOptions, port), 16);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, desktop_width),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_width),
                 20
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, desktop_height),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, desktop_height),
                 24
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, color_depth),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, color_depth),
                 28
             );
-            assert_eq!(std::mem::offset_of!(NavopRdpConnectionOptions, flags), 32);
+            assert_eq!(std::mem::offset_of!(OptinelRdpConnectionOptions, flags), 32);
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, display_mode),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, display_mode),
                 40
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, gateway_hostname),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_hostname),
                 112
             );
             assert_eq!(
-                std::mem::offset_of!(NavopRdpConnectionOptions, max_reconnect_attempts),
+                std::mem::offset_of!(OptinelRdpConnectionOptions, max_reconnect_attempts),
                 132
             );
         }
@@ -1919,7 +1919,7 @@ mod tests {
 
     #[test]
     fn create_options_split_the_generation_without_abi_alignment_risk() {
-        let options = NavopRdpCreateOptions::current(0x1122_3344_aabb_ccdd);
+        let options = OptinelRdpCreateOptions::current(0x1122_3344_aabb_ccdd);
 
         assert_eq!(options.generation_low, 0xaabb_ccdd);
         assert_eq!(options.generation_high, 0x1122_3344);
@@ -1927,7 +1927,7 @@ mod tests {
 
     #[test]
     fn callback_options_split_the_generation_without_abi_alignment_risk() {
-        let options = NavopRdpEventCallbackOptions::current(0x1122_3344_aabb_ccdd);
+        let options = OptinelRdpEventCallbackOptions::current(0x1122_3344_aabb_ccdd);
 
         assert_eq!(options.generation_low, 0xaabb_ccdd);
         assert_eq!(options.generation_high, 0x1122_3344);
@@ -1936,8 +1936,8 @@ mod tests {
     #[cfg(not(windows_rdp_host_native))]
     #[test]
     fn non_windows_probe_preserves_an_extended_caller_result_size() {
-        let options = NavopRdpProbeOptions::current();
-        let mut result = NavopRdpProbeResult::current();
+        let options = OptinelRdpProbeOptions::current();
+        let mut result = OptinelRdpProbeResult::current();
         result.struct_size += 16;
 
         let native_result = unsafe { probe(&options, &mut result) };
@@ -1945,7 +1945,7 @@ mod tests {
         assert_eq!(native_result, RESULT_OK);
         assert_eq!(
             result.struct_size,
-            size_of::<NavopRdpProbeResult>() as u32 + 16
+            size_of::<OptinelRdpProbeResult>() as u32 + 16
         );
         assert_eq!(result.abi_version, ABI_VERSION);
         assert_eq!(result.reserved, 0);
@@ -1955,31 +1955,31 @@ mod tests {
     #[test]
     fn non_windows_credentials_validate_size_before_version_and_borrowed_pointers() {
         let host = std::ptr::NonNull::<NativeRdpHost>::dangling().as_ptr();
-        let mut credentials = NavopRdpCredentialBundle {
-            struct_size: size_of::<NavopRdpCredentialBundle>() as u32,
+        let mut credentials = OptinelRdpCredentialBundle {
+            struct_size: size_of::<OptinelRdpCredentialBundle>() as u32,
             abi_version: ABI_VERSION,
-            server_password: NavopRdpBorrowedSecret {
+            server_password: OptinelRdpBorrowedSecret {
                 data: std::ptr::null(),
                 len: 0,
             },
-            gateway_password: NavopRdpBorrowedSecret {
+            gateway_password: OptinelRdpBorrowedSecret {
                 data: std::ptr::null(),
                 len: 0,
             },
             flags: 0,
-            username: NavopRdpBorrowedUtf16 {
+            username: OptinelRdpBorrowedUtf16 {
                 data: std::ptr::null(),
                 len: 0,
             },
-            domain: NavopRdpBorrowedUtf16 {
+            domain: OptinelRdpBorrowedUtf16 {
                 data: std::ptr::null(),
                 len: 0,
             },
-            gateway_username: NavopRdpBorrowedUtf16 {
+            gateway_username: OptinelRdpBorrowedUtf16 {
                 data: std::ptr::null(),
                 len: 0,
             },
-            gateway_domain: NavopRdpBorrowedUtf16 {
+            gateway_domain: OptinelRdpBorrowedUtf16 {
                 data: std::ptr::null(),
                 len: 0,
             },
@@ -1992,7 +1992,7 @@ mod tests {
             RESULT_INVALID_ARGUMENT
         );
 
-        credentials.struct_size = size_of::<NavopRdpCredentialBundle>() as u32;
+        credentials.struct_size = size_of::<OptinelRdpCredentialBundle>() as u32;
         assert_eq!(
             unsafe { apply_credentials(host, &credentials) },
             RESULT_ABI_MISMATCH
@@ -2040,21 +2040,21 @@ mod tests {
     fn non_windows_credentials_accept_append_only_callers_and_validate_gateway_identity() {
         #[repr(C)]
         struct ExtendedCredentials {
-            base: NavopRdpCredentialBundle,
+            base: OptinelRdpCredentialBundle,
             trailing: [u8; 16],
         }
 
         let host = std::ptr::NonNull::<NativeRdpHost>::dangling().as_ptr();
-        let empty_secret = NavopRdpBorrowedSecret {
+        let empty_secret = OptinelRdpBorrowedSecret {
             data: std::ptr::null(),
             len: 0,
         };
-        let empty_text = NavopRdpBorrowedUtf16 {
+        let empty_text = OptinelRdpBorrowedUtf16 {
             data: std::ptr::null(),
             len: 0,
         };
-        let mut credentials = NavopRdpCredentialBundle {
-            struct_size: size_of::<NavopRdpCredentialBundle>() as u32,
+        let mut credentials = OptinelRdpCredentialBundle {
+            struct_size: size_of::<OptinelRdpCredentialBundle>() as u32,
             abi_version: ABI_VERSION,
             server_password: empty_secret,
             gateway_password: empty_secret,
@@ -2084,8 +2084,8 @@ mod tests {
         credentials.gateway_domain.len = 0;
 
         credentials.gateway_username.len = 1;
-        credentials.struct_size = (std::mem::offset_of!(NavopRdpCredentialBundle, gateway_username)
-            + size_of::<NavopRdpBorrowedUtf16>()
+        credentials.struct_size = (std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_username)
+            + size_of::<OptinelRdpBorrowedUtf16>()
             - 1) as u32;
         assert_eq!(
             unsafe { apply_credentials(host, &credentials) },
@@ -2094,8 +2094,8 @@ mod tests {
         credentials.gateway_username.len = 0;
 
         credentials.gateway_domain.len = 1;
-        credentials.struct_size = (std::mem::offset_of!(NavopRdpCredentialBundle, gateway_domain)
-            + size_of::<NavopRdpBorrowedUtf16>()
+        credentials.struct_size = (std::mem::offset_of!(OptinelRdpCredentialBundle, gateway_domain)
+            + size_of::<OptinelRdpBorrowedUtf16>()
             - 1) as u32;
         assert_eq!(
             unsafe { apply_credentials(host, &credentials) },
@@ -2104,7 +2104,7 @@ mod tests {
 
         let trailing = [0xA5; 16];
         let extended = ExtendedCredentials {
-            base: NavopRdpCredentialBundle {
+            base: OptinelRdpCredentialBundle {
                 struct_size: size_of::<ExtendedCredentials>() as u32,
                 abi_version: ABI_VERSION,
                 server_password: empty_secret,
@@ -2129,8 +2129,8 @@ mod tests {
     fn non_windows_connection_validates_layout_values_and_outputs_before_unavailable() {
         let host = std::ptr::NonNull::<NativeRdpHost>::dangling().as_ptr();
         let host_name: Vec<u16> = "rdp.example".encode_utf16().collect();
-        let mut options = NavopRdpConnectionOptions::current(
-            NavopRdpBorrowedUtf16 {
+        let mut options = OptinelRdpConnectionOptions::current(
+            OptinelRdpBorrowedUtf16 {
                 data: host_name.as_ptr(),
                 len: host_name.len() as u32,
             },
@@ -2144,7 +2144,7 @@ mod tests {
         options.abi_version += 1;
         assert_eq!(unsafe { connect(host, &options) }, RESULT_INVALID_ARGUMENT);
 
-        options.struct_size = size_of::<NavopRdpConnectionOptions>() as u32;
+        options.struct_size = size_of::<OptinelRdpConnectionOptions>() as u32;
         assert_eq!(unsafe { connect(host, &options) }, RESULT_ABI_MISMATCH);
 
         options.abi_version = ABI_VERSION;
@@ -2185,14 +2185,14 @@ mod tests {
     fn non_windows_connection_accepts_legacy_current_and_larger_callers() {
         #[repr(C)]
         struct ExtendedConnectionOptions {
-            base: NavopRdpConnectionOptions,
+            base: OptinelRdpConnectionOptions,
             trailing: [u8; 16],
         }
 
         let host = std::ptr::NonNull::<NativeRdpHost>::dangling().as_ptr();
         let host_name: Vec<u16> = "rdp.example".encode_utf16().collect();
-        let mut options = NavopRdpConnectionOptions::current(
-            NavopRdpBorrowedUtf16 {
+        let mut options = OptinelRdpConnectionOptions::current(
+            OptinelRdpBorrowedUtf16 {
                 data: host_name.as_ptr(),
                 len: host_name.len() as u32,
             },
@@ -2214,8 +2214,8 @@ mod tests {
         options.struct_size -= 1;
         assert_eq!(unsafe { connect(host, &options) }, RESULT_INVALID_ARGUMENT);
 
-        options = NavopRdpConnectionOptions::current(
-            NavopRdpBorrowedUtf16 {
+        options = OptinelRdpConnectionOptions::current(
+            OptinelRdpBorrowedUtf16 {
                 data: host_name.as_ptr(),
                 len: host_name.len() as u32,
             },
@@ -2229,7 +2229,7 @@ mod tests {
 
         let trailing = [0x5A; 16];
         let extended = ExtendedConnectionOptions {
-            base: NavopRdpConnectionOptions {
+            base: OptinelRdpConnectionOptions {
                 struct_size: size_of::<ExtendedConnectionOptions>() as u32,
                 ..options
             },
@@ -2244,8 +2244,8 @@ mod tests {
     fn non_windows_connection_ignores_partial_append_fields_and_preserves_legacy_audio() {
         let host = std::ptr::NonNull::<NativeRdpHost>::dangling().as_ptr();
         let host_name: Vec<u16> = "rdp.example".encode_utf16().collect();
-        let mut options = NavopRdpConnectionOptions::current(
-            NavopRdpBorrowedUtf16 {
+        let mut options = OptinelRdpConnectionOptions::current(
+            OptinelRdpBorrowedUtf16 {
                 data: host_name.as_ptr(),
                 len: host_name.len() as u32,
             },
@@ -2256,13 +2256,13 @@ mod tests {
         );
 
         options.display_mode = u32::MAX;
-        options.struct_size = (std::mem::offset_of!(NavopRdpConnectionOptions, display_mode)
+        options.struct_size = (std::mem::offset_of!(OptinelRdpConnectionOptions, display_mode)
             + size_of::<u32>()
             - 1) as u32;
         assert_eq!(unsafe { connect(host, &options) }, RESULT_UNAVAILABLE);
 
-        options = NavopRdpConnectionOptions::current(
-            NavopRdpBorrowedUtf16 {
+        options = OptinelRdpConnectionOptions::current(
+            OptinelRdpBorrowedUtf16 {
                 data: host_name.as_ptr(),
                 len: host_name.len() as u32,
             },
@@ -2271,12 +2271,12 @@ mod tests {
             1080,
             32,
         );
-        options.gateway_hostname = NavopRdpBorrowedUtf16 {
+        options.gateway_hostname = OptinelRdpBorrowedUtf16 {
             data: std::ptr::null(),
             len: 1,
         };
-        options.struct_size = (std::mem::offset_of!(NavopRdpConnectionOptions, gateway_hostname)
-            + size_of::<NavopRdpBorrowedUtf16>()
+        options.struct_size = (std::mem::offset_of!(OptinelRdpConnectionOptions, gateway_hostname)
+            + size_of::<OptinelRdpBorrowedUtf16>()
             - 1) as u32;
         assert_eq!(unsafe { connect(host, &options) }, RESULT_UNAVAILABLE);
 
@@ -2296,8 +2296,8 @@ mod tests {
         let host = std::ptr::NonNull::<NativeRdpHost>::dangling().as_ptr();
         let host_name: Vec<u16> = "rdp.example".encode_utf16().collect();
         let gateway_name: Vec<u16> = "gateway.example".encode_utf16().collect();
-        let mut options = NavopRdpConnectionOptions::current(
-            NavopRdpBorrowedUtf16 {
+        let mut options = OptinelRdpConnectionOptions::current(
+            OptinelRdpBorrowedUtf16 {
                 data: host_name.as_ptr(),
                 len: host_name.len() as u32,
             },
@@ -2347,14 +2347,14 @@ mod tests {
         options.gateway_mode = 1;
         assert_eq!(unsafe { connect(host, &options) }, RESULT_INVALID_ARGUMENT);
 
-        options.gateway_hostname = NavopRdpBorrowedUtf16 {
+        options.gateway_hostname = OptinelRdpBorrowedUtf16 {
             data: std::ptr::null(),
             len: 1,
         };
         assert_eq!(unsafe { connect(host, &options) }, RESULT_INVALID_ARGUMENT);
 
         let gateway_with_nul: Vec<u16> = "gateway\0example".encode_utf16().collect();
-        options.gateway_hostname = NavopRdpBorrowedUtf16 {
+        options.gateway_hostname = OptinelRdpBorrowedUtf16 {
             data: gateway_with_nul.as_ptr(),
             len: gateway_with_nul.len() as u32,
         };
@@ -2362,13 +2362,13 @@ mod tests {
 
         let oversized_gateway =
             vec![b'g' as u16; crate::policy::WINDOWS_RDP_MAX_GATEWAY_HOST_UTF16_CODE_UNITS + 1];
-        options.gateway_hostname = NavopRdpBorrowedUtf16 {
+        options.gateway_hostname = OptinelRdpBorrowedUtf16 {
             data: oversized_gateway.as_ptr(),
             len: oversized_gateway.len() as u32,
         };
         assert_eq!(unsafe { connect(host, &options) }, RESULT_INVALID_ARGUMENT);
 
-        options.gateway_hostname = NavopRdpBorrowedUtf16 {
+        options.gateway_hostname = OptinelRdpBorrowedUtf16 {
             data: gateway_name.as_ptr(),
             len: gateway_name.len() as u32,
         };

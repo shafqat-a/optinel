@@ -246,7 +246,7 @@ mod tests {
 
         let script_path = sourceable_script_for_test("prompt-trailer");
         // 先把「提示符框架」的 hook 注册进 PROMPT_COMMAND，再 source 集成脚本，
-        // 复刻真实顺序：登录 rc 里的框架先注册，navop 之后才注入。
+        // 复刻真实顺序：登录 rc 里的框架先注册，optinel 之后才注入。
         let output = Command::new("/bin/bash")
             .arg("--noprofile")
             .arg("--norc")

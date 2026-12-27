@@ -226,7 +226,7 @@ fn connection_to_resource_ref(
     }
     let kind = connection_type_to_resource_kind(&connection.connection_type, &connection.params);
     let label = if connection.name.is_empty() {
-        format!("连接 {:?}", connection.id)
+        format!("Connection {:?}", connection.id)
     } else {
         connection.name.clone()
     };

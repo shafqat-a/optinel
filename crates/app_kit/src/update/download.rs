@@ -74,7 +74,7 @@ where
 
     if let Err(err) = fs::rename(&partial_path, download_path).await {
         let _ = fs::remove_file(&partial_path).await;
-        return Err(format!("提交更新文件失败: {err}"));
+        return Err(format!("Could not finalize update file: {err}"));
     }
 
     Ok(())
@@ -100,15 +100,15 @@ where
         .uri(download_url)
         .header("Accept", "application/octet-stream")
         .body(AsyncBody::empty())
-        .map_err(|err| format!("构建下载请求失败: {}", err))?;
+        .map_err(|err| format!("Could not build download request: {}", err))?;
 
     let response = http_client
         .send(request)
         .await
-        .map_err(|err| format!("发送下载请求失败: {}", err))?;
+        .map_err(|err| format!("Could not send download request: {}", err))?;
 
     if !response.status().is_success() {
-        return Err(format!("更新包下载失败: {}", response.status()));
+        return Err(format!("Could not download update: {}", response.status()));
     }
 
     let total_bytes = response
@@ -120,7 +120,7 @@ where
     let mut body = response.into_body();
     let mut file = fs::File::create(destination)
         .await
-        .map_err(|err| format!("创建更新文件失败: {}", err))?;
+        .map_err(|err| format!("Could not create update file: {}", err))?;
 
     let mut downloaded = 0;
     let mut buffer = vec![0u8; 8192];
@@ -130,7 +130,7 @@ where
         let read = body
             .read(&mut buffer)
             .await
-            .map_err(|err| format!("读取更新数据失败: {}", err))?;
+            .map_err(|err| format!("Could not read update data: {}", err))?;
         if read == 0 {
             break;
         }
@@ -138,7 +138,7 @@ where
         ensure_download_not_cancelled(cancel_requested)?;
         file.write_all(&buffer[..read])
             .await
-            .map_err(|err| format!("写入更新文件失败: {}", err))?;
+            .map_err(|err| format!("Could not write update file: {}", err))?;
 
         downloaded += read as u64;
         on_progress(downloaded, total_bytes);
@@ -147,10 +147,10 @@ where
     ensure_download_not_cancelled(cancel_requested)?;
     file.flush()
         .await
-        .map_err(|err| format!("刷新更新文件失败: {}", err))?;
+        .map_err(|err| format!("Could not flush update file: {}", err))?;
     file.sync_all()
         .await
-        .map_err(|err| format!("同步更新文件失败: {}", err))?;
+        .map_err(|err| format!("Could not sync update file: {}", err))?;
 
     Ok(())
 }
@@ -168,14 +168,14 @@ where
 
     let total_bytes = fs::metadata(source)
         .await
-        .map_err(|err| format!("读取本地更新包信息失败 {}: {}", source.display(), err))?
+        .map_err(|err| format!("Could not read local update metadata for {}: {}", source.display(), err))?
         .len();
     let mut source_file = fs::File::open(source)
         .await
-        .map_err(|err| format!("打开本地更新包失败 {}: {}", source.display(), err))?;
+        .map_err(|err| format!("Could not open local update package {}: {}", source.display(), err))?;
     let mut destination_file = fs::File::create(destination)
         .await
-        .map_err(|err| format!("创建更新文件失败: {}", err))?;
+        .map_err(|err| format!("Could not create update file: {}", err))?;
 
     let mut copied = 0;
     let mut buffer = vec![0u8; 8192];
@@ -184,7 +184,7 @@ where
         let read = source_file
             .read(&mut buffer)
             .await
-            .map_err(|err| format!("读取本地更新包失败 {}: {}", source.display(), err))?;
+            .map_err(|err| format!("Could not read local update package {}: {}", source.display(), err))?;
         if read == 0 {
             break;
         }
@@ -193,7 +193,7 @@ where
         destination_file
             .write_all(&buffer[..read])
             .await
-            .map_err(|err| format!("写入更新文件失败: {}", err))?;
+            .map_err(|err| format!("Could not write update file: {}", err))?;
 
         copied += read as u64;
         on_progress(copied, Some(total_bytes));
@@ -203,11 +203,11 @@ where
     destination_file
         .flush()
         .await
-        .map_err(|err| format!("刷新更新文件失败: {}", err))?;
+        .map_err(|err| format!("Could not flush update file: {}", err))?;
     destination_file
         .sync_all()
         .await
-        .map_err(|err| format!("同步更新文件失败: {}", err))?;
+        .map_err(|err| format!("Could not sync update file: {}", err))?;
 
     Ok(())
 }
@@ -261,7 +261,7 @@ where
         }
     }
 
-    Err(last_error.unwrap_or_else(|| "缺少可用的更新下载源".to_string()))
+    Err(last_error.unwrap_or_else(|| "No update download source available".to_string()))
 }
 
 fn ensure_download_not_cancelled(cancel_requested: Option<&AtomicBool>) -> Result<(), String> {
@@ -275,7 +275,7 @@ fn ensure_download_not_cancelled(cancel_requested: Option<&AtomicBool>) -> Resul
 /// 校验下载文件的 SHA256 哈希值。
 /// 使用同步文件读取——下载文件为本地文件且体积有限，无需异步。
 pub(crate) fn verify_sha256(path: &Path, expected: &str) -> Result<(), String> {
-    let data = std::fs::read(path).map_err(|err| format!("读取下载文件失败: {}", err))?;
+    let data = std::fs::read(path).map_err(|err| format!("Could not read downloaded file: {}", err))?;
 
     let hash = Sha256::digest(&data);
     let actual = format!("{:x}", hash);
@@ -283,7 +283,7 @@ pub(crate) fn verify_sha256(path: &Path, expected: &str) -> Result<(), String> {
 
     if actual != expected_lower {
         return Err(format!(
-            "SHA256 校验失败: 期望 {}，实际 {}",
+            "SHA256 mismatch. Expected {}, got {}",
             expected_lower, actual
         ));
     }
@@ -313,10 +313,10 @@ async fn cleanup_old_downloads(dir: &Path) {
 async fn prepare_download_directory(download_path: &Path) -> Result<(), String> {
     let parent = download_path
         .parent()
-        .ok_or_else(|| format!("更新文件缺少父目录: {}", download_path.display()))?;
+        .ok_or_else(|| format!("Update file has no parent folder: {}", download_path.display()))?;
     fs::create_dir_all(parent)
         .await
-        .map_err(|err| format!("创建下载目录失败: {err}"))?;
+        .map_err(|err| format!("Could not create download folder: {err}"))?;
     set_private_directory_permissions(parent)?;
 
     if let Some(root) = update_root_for_download(download_path) {
@@ -332,7 +332,7 @@ fn set_private_directory_permissions(path: &Path) -> Result<(), String> {
 
     let permissions = std::fs::Permissions::from_mode(0o700);
     std::fs::set_permissions(path, permissions)
-        .map_err(|err| format!("设置下载目录权限失败: {err}"))
+        .map_err(|err| format!("Could not set download folder permissions: {err}"))
 }
 
 #[cfg(not(unix))]

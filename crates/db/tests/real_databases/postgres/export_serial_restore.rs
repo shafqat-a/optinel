@@ -34,8 +34,8 @@ async fn postgres_real_schema_dump_restores_sequences_and_identity() {
         &std::env::var("ONETCLI_TEST_POSTGRES_DATABASE").unwrap_or_else(|_| "postgres".to_string()),
     );
     let suffix = std::process::id();
-    let users = format!("navop_real_{suffix}_users");
-    let events = format!("navop_real_{suffix}_events");
+    let users = format!("optinel_real_{suffix}_users");
+    let events = format!("optinel_real_{suffix}_events");
     let plugin = PostgresPlugin::new();
     let mut connection = plugin
         .create_connection(config)
@@ -96,7 +96,7 @@ INSERT INTO "public"."{events}" (note) VALUES ('created'), ('updated');"#
     );
 
     // 端到端场景里的「新库」在这里用「清空表 + 重新回放」等价模拟。
-    if let Ok(path) = std::env::var("NAVOP_TEST_DUMP_OUT") {
+    if let Ok(path) = std::env::var("OPTINEL_TEST_DUMP_OUT") {
         std::fs::write(&path, &dump.output).expect("dump file should be written");
     }
     execute(

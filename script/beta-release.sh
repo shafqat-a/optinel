@@ -2,12 +2,12 @@
 set -Eeuo pipefail
 
 # 用法：
-#   script/beta-release.sh --base 0.23.0 --notes-file /private/tmp/navop-v0.23.0-beta.1-notes.md
-#   script/beta-release.sh --next --notes-file /private/tmp/navop-v0.23.0-beta.2-notes.md
+#   script/beta-release.sh --base 0.23.0 --notes-file /private/tmp/optinel-v0.23.0-beta.1-notes.md
+#   script/beta-release.sh --next --notes-file /private/tmp/optinel-v0.23.0-beta.2-notes.md
 #   script/beta-release.sh --next --notes-file ... --dry-run
 #
-# 作用：在 dev 分支上一条命令发测试版。脚本会把 crates/navop_app/Cargo.toml 与三个
-# app crate（apps/navop、apps/navop-shell、apps/navop-data）的
+# 作用：在 dev 分支上一条命令发测试版。脚本会把 crates/optinel_app/Cargo.toml 与三个
+# app crate（apps/optinel、apps/optinel-shell、apps/optinel-data）的
 # [package].version 统一改成 X.Y.Z-beta.N（--base 从 beta.1 起步，--next
 # 递增当前 beta 序号），同步 Cargo.lock 与 CHANGELOG.md，提交后创建并推送
 # v* tag。统一版本：一个 tag 同发三个产品，版本必须一起 bump。
@@ -36,11 +36,11 @@ NOTES_FILE=""
 DRY_RUN="false"
 REMOTE="${REMOTE:-origin}"
 MIRROR_REMOTE="${MIRROR_REMOTE:-cnb}"
-MAIN_MANIFEST="${MAIN_MANIFEST:-${REPO_ROOT}/crates/navop_app/Cargo.toml}"
+MAIN_MANIFEST="${MAIN_MANIFEST:-${REPO_ROOT}/crates/optinel_app/Cargo.toml}"
 APP_MANIFESTS=(
-  "${REPO_ROOT}/apps/navop/Cargo.toml"
-  "${REPO_ROOT}/apps/navop-shell/Cargo.toml"
-  "${REPO_ROOT}/apps/navop-data/Cargo.toml"
+  "${REPO_ROOT}/apps/optinel/Cargo.toml"
+  "${REPO_ROOT}/apps/optinel-shell/Cargo.toml"
+  "${REPO_ROOT}/apps/optinel-data/Cargo.toml"
 )
 LOCKFILE="${LOCKFILE:-${REPO_ROOT}/Cargo.lock}"
 CHANGELOG="${CHANGELOG:-CHANGELOG.md}"
@@ -64,13 +64,13 @@ usage() {
 环境变量：
   REMOTE             推送远端，默认 origin（tag 必须推到 GitHub 才会触发 release-trigger.yml）
   MIRROR_REMOTE      镜像远端，默认 cnb（成功后同步推 dev 与 tag，失败只警告）
-  MAIN_MANIFEST      Cargo.toml 路径，默认 crates/navop_app/Cargo.toml
+  MAIN_MANIFEST      Cargo.toml 路径，默认 crates/optinel_app/Cargo.toml
   LOCKFILE           Cargo.lock 路径，默认 Cargo.lock
   CHANGELOG          CHANGELOG.md 路径，默认 CHANGELOG.md
 
 示例：
   script/beta-release.sh --base 0.23.0 \
-    --notes-file /private/tmp/navop-v0.23.0-beta.1-notes.md
+    --notes-file /private/tmp/optinel-v0.23.0-beta.1-notes.md
 EOF
 }
 
@@ -150,7 +150,7 @@ if [[ -n "${BASE}" && ! "${BASE}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
 fi
 if [[ -z "${NOTES_FILE}" ]]; then
   echo "错误：缺少 --notes-file。beta 发布必须提供双语发布说明，release.yml 会硬校验 CHANGELOG.md 条目。" >&2
-  echo "示例：script/beta-release.sh --base 0.23.0 --notes-file /private/tmp/navop-v0.23.0-beta.1-notes.md" >&2
+  echo "示例：script/beta-release.sh --base 0.23.0 --notes-file /private/tmp/optinel-v0.23.0-beta.1-notes.md" >&2
   exit 1
 fi
 if [[ ! -f "${NOTES_FILE}" || ! -s "${NOTES_FILE}" ]]; then
@@ -167,7 +167,7 @@ read_manifest_version() {
 }
 
 read_lock_version() {
-  local package_name="${1:-navop_app}"
+  local package_name="${1:-optinel_app}"
   awk -v want="${package_name}" '
     /^\[\[package\]\]$/ { in_package = 1; name = ""; next }
     in_package && /^name = "/ { split($0, parts, "\""); name = parts[2] }
@@ -188,10 +188,10 @@ for app_manifest in "${APP_MANIFESTS[@]}"; do
     die "无法从 ${app_manifest} 读取 [package].version。"
   fi
   if [[ "${app_version}" != "${current_version}" ]]; then
-    die "统一版本校验失败：${app_manifest} 为 ${app_version}，navop_app 为 ${current_version}。请先手动对齐再发 beta。"
+    die "统一版本校验失败：${app_manifest} 为 ${app_version}，optinel_app 为 ${current_version}。请先手动对齐再发 beta。"
   fi
 done
-echo "统一版本校验通过：navop_app 与三个 app crate 均为 ${current_version}"
+echo "统一版本校验通过：optinel_app 与三个 app crate 均为 ${current_version}"
 
 # 2. 计算目标版本。
 if [[ "${NEXT}" == "true" ]]; then
@@ -248,7 +248,7 @@ if [[ "${DRY_RUN}" == "true" ]]; then
   for app_manifest in "${APP_MANIFESTS[@]}"; do
     echo "     - ${app_manifest}"
   done
-  echo "  2. ${LOCKFILE}: 同步 navop_app 与三个 app 包版本到 ${VERSION}"
+  echo "  2. ${LOCKFILE}: 同步 optinel_app 与三个 app 包版本到 ${VERSION}"
   echo "  3. CHANGELOG.md: python3 script/changelog.py upsert --tag ${TAG} --date $(date +%F) --notes-file ${NOTES_FILE} --changelog ${CHANGELOG}"
   echo "  4. git add 四个 manifest ${LOCKFILE} ${CHANGELOG}"
   echo "  5. git commit -m \"chore(release): 发布 ${TAG} 测试版\""
@@ -262,7 +262,7 @@ if [[ "${DRY_RUN}" == "true" ]]; then
   exit 0
 fi
 
-# 5. 改写 navop_app 与三个 app crate 的 [package].version（统一版本）。
+# 5. 改写 optinel_app 与三个 app crate 的 [package].version（统一版本）。
 for bump_manifest in "${MAIN_MANIFEST}" "${APP_MANIFESTS[@]}"; do
 python3 - "${bump_manifest}" "${VERSION}" <<'PY'
 import re
@@ -305,7 +305,7 @@ from pathlib import Path
 
 lock_path = Path(sys.argv[1])
 version = sys.argv[2]
-names = {"navop_app", "navop", "navop-shell", "navop-data"}
+names = {"optinel_app", "optinel", "optinel-shell", "optinel-data"}
 lines = lock_path.read_text(encoding="utf-8").splitlines(keepends=True)
 
 in_package = False
@@ -335,13 +335,13 @@ if missing:
 lock_path.write_text("".join(lines), encoding="utf-8")
 PY
 
-for lock_package in navop_app navop navop-shell navop-data; do
+for lock_package in optinel_app optinel optinel-shell optinel-data; do
   lock_version="$(read_lock_version "${lock_package}")"
   if [[ "${lock_version}" != "${VERSION}" ]]; then
     die "${LOCKFILE} 中 ${lock_package} 包版本为 ${lock_version:-<missing>}，未能同步到 ${VERSION}。"
   fi
 done
-echo "Cargo.lock 已同步：navop_app / navop / navop-shell / navop-data -> ${VERSION}"
+echo "Cargo.lock 已同步：optinel_app / optinel / optinel-shell / optinel-data -> ${VERSION}"
 
 # 7. 写入 CHANGELOG.md 条目并回读校验（release.yml 硬校验的就是这条）。
 python3 script/changelog.py upsert \

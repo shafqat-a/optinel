@@ -1,6 +1,8 @@
 # External GPUI Component
 
-Navop no longer embeds `gpui-component`, its macros, or its assets in this
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
+
+Optinel no longer embeds `gpui-component`, its macros, or its assets in this
 workspace. CI, release, and normal development use the fork pinned in the
 workspace manifest:
 
@@ -10,7 +12,7 @@ rev 23c8e5b787baa06b08a84e1d3f80c241eb07fc0b
 ```
 
 The checkout belongs to `https://github.com/feigeCode/gpui-kit` and the
-Navop compatibility branch is `navop-gpui-ce`. It is based on the upstream
+Optinel compatibility branch is `navop-gpui-ce`. It is based on the upstream
 `gpui-component` adaptation and pins GPUI to:
 
 ```text
@@ -22,7 +24,7 @@ tag fork-0.3.108
 
 - `gpui-component`: generic controls, assets, theme compatibility, icons, dialog
   lifecycle, and small backward-compatible builder aliases.
-- `crates/one_ui`: Navop composite UI including `EditTable`, `LargeTextEditor`,
+- `crates/one_ui`: Optinel composite UI including `EditTable`, `LargeTextEditor`,
   `ContentState`, `PanelHeader`, `StatusBar`, `IconButton`, resize handles, and
   date/time editors.
 - `crates/extension-runtime`: language extension manifests, installed extension
@@ -30,11 +32,11 @@ tag fork-0.3.108
 - feature crates: page-specific presentation and business interactions.
 
 `one_ui` must not depend on `one-core`. Settings persistence and shortcut
-resolution are injected by `navop_app`.
+resolution are injected by `optinel_app`.
 
 ## Updating
 
-Use the synchronization script from the Navop repository:
+Use the synchronization script from the Optinel repository:
 
 ```bash
 # Verify the merge in a temporary worktree without changing either branch.
@@ -43,20 +45,20 @@ script/sync-gpui-component.sh \
   --no-fetch \
   --dry-run
 
-# Merge, verify, push the compatibility branch, and update Navop revisions,
+# Merge, verify, push the compatibility branch, and update Optinel revisions,
 # package versions, shell compatibility constants, examples, docs, and lockfile.
 script/sync-gpui-component.sh \
   --component-dir /path/to/gpui-component \
   --fetch-source git@github.com:feigeCode/gpui-kit.git \
   --push \
-  --update-navop
+  --update-optinel
 ```
 
 The script merges in a temporary worktree first and enables Git rerere for known
 conflicts. Unknown conflicts or failed verification stop without changing the
-compatibility branch or Navop files. It never guesses a semantic conflict.
+compatibility branch or Optinel files. It never guesses a semantic conflict.
 
-To update only Navop after an already-pushed component commit:
+To update only Optinel after an already-pushed component commit:
 
 ```bash
 python3 script/update_gpui_component_revision.py \
@@ -73,8 +75,8 @@ For network fetches on this machine, Clash is available at
 ## Verification
 
 ```bash
-cargo check -p navop_app
-cargo test -p navop_app --no-run
+cargo check -p optinel_app
+cargo test -p optinel_app --no-run
 cargo test -p one-ui
 cargo test -p extension-runtime
 cargo test -p extension-wasm
@@ -83,7 +85,7 @@ cargo check -p terminal_view --all-targets
 ```
 
 The retired declarative UI crate is intentionally absent. Plugin UI uses
-`gpui-component-shell`; Navop keeps only the generic shell embedding lifecycle
+`gpui-component-shell`; Optinel keeps only the generic shell embedding lifecycle
 and provider HostModules.
 
 ## SQL Editor Extensions
@@ -102,4 +104,4 @@ SQL-neutral Editor contracts for:
 INSERT hints, diagnostics, completion, hover, signature providers, and SQL menu
 actions. Keep this split when syncing upstream: add generic Editor hooks to the
 component layer, reusable presentation to `one_ui`, and SQL behavior to
-`db_view`. Do not reintroduce a separate Navop Input engine.
+`db_view`. Do not reintroduce a separate Optinel Input engine.

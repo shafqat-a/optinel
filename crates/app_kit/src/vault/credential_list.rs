@@ -74,7 +74,7 @@ impl CredentialVaultView {
             .child(
                 Button::new("credential-vault-close")
                     .small()
-                    .label("关闭")
+                    .label("Close")
                     .on_click(cx.listener(|_, _, window, cx| {
                         let _ = one_core::window_close::close_window_for_reuse(window, cx);
                     })),
@@ -118,9 +118,9 @@ fn render_hint(unlocked: bool, cx: &gpui::App) -> impl IntoElement {
             .text_xs()
             .text_color(cx.theme().muted_foreground)
             .child(if unlocked {
-                "敏感字段使用主密钥加密保存，仅在打开单条凭据进行编辑时解密。"
+                "Sensitive fields are encrypted with your master key and decrypted only when you open a credential for editing."
             } else {
-                "摘要仍可查看；编辑包含密码或私钥的凭据前，需要先解锁主密钥。"
+                "You can still view summaries. Unlock your master key to edit credentials with passwords or private keys."
             }),
     )
 }
@@ -135,12 +135,12 @@ fn render_load_failed(error: String, cx: &mut Context<CredentialVaultView>) -> g
             div()
                 .text_sm()
                 .text_color(cx.theme().danger)
-                .child(format!("无法加载钥匙串：{error}")),
+                .child(format!("Could not load the keychain: {error}")),
         )
         .child(
             Button::new("credential-vault-retry")
                 .small()
-                .label("重试")
+                .label("Retry")
                 .on_click(cx.listener(|view, _, _, cx| view.reload(cx))),
         )
         .into_any_element()
@@ -149,13 +149,13 @@ fn render_load_failed(error: String, cx: &mut Context<CredentialVaultView>) -> g
 fn render_empty(total: usize, cx: &gpui::App) -> gpui::AnyElement {
     let (title, hint) = if total == 0 {
         (
-            "还没有凭据",
-            "保存可供连接复用的用户名、密码、私钥和终端自动登录规则。",
+            "No credentials yet",
+            "Save usernames, passwords, private keys and terminal auto-login rules to reuse across connections.",
         )
     } else {
         (
-            "没有匹配的凭据",
-            "请尝试使用其他名称、类型或用户名进行搜索。",
+            "No matching credentials",
+            "Try a different name, type or username.",
         )
     };
     v_flex()
@@ -221,14 +221,14 @@ fn render_row_actions(
             Button::new(format!("credential-edit-{id}"))
                 .small()
                 .ghost()
-                .label("编辑")
+                .label("Edit")
                 .on_click(cx.listener(move |view, _, window, cx| view.open_edit(id, window, cx))),
         )
         .child(
             Button::new(format!("credential-delete-{id}"))
                 .small()
                 .ghost()
-                .label("删除")
+                .label("Delete")
                 .on_click(cx.listener(move |view, _, window, cx| {
                     view.confirm_delete(id, name.clone(), window, cx)
                 })),
@@ -244,26 +244,26 @@ fn header_left(unlocked: bool, cx: &mut Context<CredentialVaultView>) -> impl In
             div()
                 .text_base()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .child("钥匙串"),
+                .child("Keychain"),
         )
         .child(
             div()
                 .text_xs()
                 .text_color(lock_color(unlocked, cx))
-                .child(if unlocked { "已解锁" } else { "已锁定" }),
+                .child(if unlocked { "Unlocked" } else { "Locked" }),
         )
         .child(
             Button::new("credential-vault-add")
                 .small()
                 .primary()
-                .label("新建凭据")
+                .label("New credential")
                 .on_click(cx.listener(|view, _, window, cx| view.open_create(window, cx))),
         )
         .child(
             Button::new("credential-vault-refresh")
                 .small()
                 .ghost()
-                .label("刷新")
+                .label("Refresh")
                 .on_click(cx.listener(|view, _, _, cx| view.reload(cx))),
         )
 }
@@ -272,25 +272,25 @@ fn header_left(unlocked: bool, cx: &mut Context<CredentialVaultView>) -> impl In
 fn row_meta(summary: &CredentialSummary) -> (String, String) {
     let mut capabilities = Vec::new();
     if summary.has_password {
-        capabilities.push("密码");
+        capabilities.push("Password");
     }
     if summary.has_private_key_path || summary.has_private_key_content {
-        capabilities.push("私钥");
+        capabilities.push("Private key");
     }
     if summary.has_passphrase {
-        capabilities.push("私钥密码");
+        capabilities.push("Key passphrase");
     }
     let meta = format!(
         "{}  ·  {}",
-        summary.username.as_deref().unwrap_or("未设置用户名"),
+        summary.username.as_deref().unwrap_or("No username"),
         if summary.sync_enabled {
-            "允许同步"
+            "Allow sync"
         } else {
-            "仅本地"
+            "Local only"
         }
     );
     let fields = if capabilities.is_empty() {
-        "无敏感字段".to_string()
+        "No sensitive fields".to_string()
     } else {
         capabilities.join(" · ")
     };

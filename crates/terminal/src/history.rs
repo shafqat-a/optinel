@@ -144,7 +144,7 @@ fn strip_leading_user_token<'a>(text: &'a str, user: &str) -> Option<&'a str> {
 ///
 /// ```text
 /// #1795775464
-/// cd /data/navop/navop
+/// cd /data/optinel/optinel
 /// ```
 ///
 /// 它们不是命令，导入历史前必须跳过；返回解析出的 epoch 秒数，方便需要
@@ -496,11 +496,11 @@ mod tests {
         // bash 在 `HISTTIMEFORMAT` 生效时会把 `#<epoch>` 时间戳单独写成一行
         // （`<epoch>` 一行 + 命令一行），这些行不是命令，不能进历史库。
         let commands = parse_shell_history(
-            "#1795775464\ncd /data/navop/navop\n#1795775467\ncodex\n",
+            "#1795775464\ncd /data/optinel/optinel\n#1795775467\ncodex\n",
             ShellHistoryFormat::Bash,
         );
 
-        assert_eq!(commands, vec!["cd /data/navop/navop", "codex"]);
+        assert_eq!(commands, vec!["cd /data/optinel/optinel", "codex"]);
     }
 
     #[test]

@@ -88,7 +88,7 @@ fn open_recording_file_with_mode(
                         open_prepared_session_log(prepared, window, cx)
                     }
                     RecordingOpenMode::InferFromArtifact
-                        if prepared.playback.recording().header.navop.artifact_kind
+                        if prepared.playback.recording().header.optinel.artifact_kind
                             == RecordingArtifactKind::SessionLog =>
                     {
                         open_prepared_session_log(prepared, window, cx)
@@ -110,20 +110,20 @@ fn open_recording_file_with_mode(
 fn load_recording_playback(path: PathBuf) -> Result<PreparedRecordingPlayback> {
     let absolute = absolute_recording_path(path)?;
     let metadata = std::fs::metadata(&absolute)
-        .with_context(|| format!("读取终端录制文件信息失败: {}", absolute.display()))?;
+        .with_context(|| format!("Could not read terminal recording metadata: {}", absolute.display()))?;
     if !metadata.is_file() {
-        bail!("终端录制路径不是文件: {}", absolute.display());
+        bail!("The terminal recording path is not a file: {}", absolute.display());
     }
     let path = absolute
         .canonicalize()
-        .with_context(|| format!("规范化终端录制文件路径失败: {}", absolute.display()))?;
+        .with_context(|| format!("Could not resolve the terminal recording path: {}", absolute.display()))?;
     let display_name = recording_display_name(&path);
     let playback = RecordingPlayback::open(
         &path,
         RecordingFileLimits::default(),
         RecordingPlaybackLimits::default(),
     )
-    .with_context(|| format!("解析终端录制失败: {display_name}"))?;
+    .with_context(|| format!("Could not parse the terminal recording: {display_name}"))?;
 
     Ok(PreparedRecordingPlayback {
         path,

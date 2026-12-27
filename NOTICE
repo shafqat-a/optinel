@@ -1,0 +1,13 @@
+Optinel was forked from NavOps.
+
+Optinel on GitHub  https://github.com/shafqat-a/optinel
+NavOps on GitHub   https://github.com/feigeCode/navop
+
+Optinel is based on upstream version 0.28.2, commit
+2455989c5a2da23669ec95898bd70c68dbba3dec. The original project uses
+the name Navop in its repository, license and copyright notices.
+
+The fork changes the desktop interface, fonts, product names and packaging,
+and adds per-session VPN selection for SSH and RDP. Original notices remain
+in LICENSE-APACHE and NAVOP_LICENSE. The bundled Open Sans fonts retain
+their SIL Open Font License.

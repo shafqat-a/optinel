@@ -150,7 +150,7 @@ impl ConflictResolver {
             ConflictResolution::UseCloud => ResolvedAction::UpdateLocal(conflict.cloud.clone()),
             ConflictResolution::UseLocal => ResolvedAction::UpdateCloud(conflict.local.clone()),
             ConflictResolution::KeepBoth => {
-                let copy = self.create_conflict_copy(&conflict.local, "本地");
+                let copy = self.create_conflict_copy(&conflict.local, "Local");
                 ResolvedAction::KeepBoth {
                     keep_cloud: conflict.cloud.clone(),
                     create_local_copy: copy,
@@ -262,9 +262,9 @@ impl ConflictDetail {
     /// 从冲突创建详情
     pub fn from_conflict(conflict: &SyncConflict) -> Self {
         let type_description = match conflict.conflict_type {
-            ConflictType::BothModified => "本地和云端都有修改".to_string(),
-            ConflictType::LocalDeletedCloudModified => "本地已删除，但云端有更新".to_string(),
-            ConflictType::LocalModifiedCloudDeleted => "本地有更新，但云端已删除".to_string(),
+            ConflictType::BothModified => "Both versions have changed".to_string(),
+            ConflictType::LocalDeletedCloudModified => "Deleted locally and updated in the cloud".to_string(),
+            ConflictType::LocalModifiedCloudDeleted => "Updated locally and deleted in the cloud".to_string(),
         };
 
         let local_info = ConnectionInfo {
@@ -273,7 +273,7 @@ impl ConflictDetail {
                 .local
                 .updated_at
                 .map(|t| ConflictResolver::format_timestamp_static(t))
-                .unwrap_or_else(|| "未知".to_string()),
+                .unwrap_or_else(|| "Unknown".to_string()),
             connection_type: conflict.local.connection_type.to_string(),
         };
 

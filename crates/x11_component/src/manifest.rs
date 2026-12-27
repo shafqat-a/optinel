@@ -41,7 +41,7 @@ where
         type Value = BTreeMap<String, Artifact>;
 
         fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-            formatter.write_str("不重复的 X11 target 映射")
+            formatter.write_str("a mapping of unique X11 targets")
         }
 
         fn visit_map<A>(self, mut map: A) -> Result<Self::Value, A::Error>
@@ -51,7 +51,7 @@ where
             let mut artifacts = BTreeMap::new();
             while let Some((target, artifact)) = map.next_entry::<String, Artifact>()? {
                 if artifacts.insert(target.clone(), artifact).is_some() {
-                    return Err(serde::de::Error::custom(format!("重复 target：{target}")));
+                    return Err(serde::de::Error::custom(format!("Duplicate target: {target}")));
                 }
             }
             Ok(artifacts)
@@ -86,10 +86,10 @@ impl Artifact {
 }
 
 impl ComponentManifest {
-    pub fn parse(text: &str, navop: &Version) -> Result<Self, X11ComponentError> {
+    pub fn parse(text: &str, optinel: &Version) -> Result<Self, X11ComponentError> {
         let manifest: Self = serde_json::from_str(text)
             .map_err(|error| X11ComponentError::InvalidManifest(error.to_string()))?;
-        manifest.validate(navop)?;
+        manifest.validate(optinel)?;
         Ok(manifest)
     }
 
@@ -106,24 +106,24 @@ impl ComponentManifest {
         self.components.x11_server.rollout_percent.unwrap_or(0)
     }
 
-    fn validate(&self, navop: &Version) -> Result<(), X11ComponentError> {
+    fn validate(&self, optinel: &Version) -> Result<(), X11ComponentError> {
         if self.schema != 1 {
-            return invalid("schema 必须为 1");
+            return invalid("schema must be 1");
         }
         let component = &self.components.x11_server;
         if component.channel != "stable" {
-            return invalid("channel 必须为 stable");
+            return invalid("channel must be stable");
         }
         if component
             .rollout_percent
             .is_some_and(|percent| percent > 100)
         {
-            return invalid("rollout_percent 不能超过 100");
+            return invalid("rollout_percent cannot exceed 100");
         }
         let requirement = VersionReq::parse(&component.pinned_for_navop)
             .map_err(|error| X11ComponentError::InvalidManifest(error.to_string()))?;
-        if !requirement.matches(navop) {
-            return invalid(format!("Navop {navop} 不满足 pinned_for_navop"));
+        if !requirement.matches(optinel) {
+            return invalid(format!("Optinel {optinel} does not satisfy pinned_for_navop"));
         }
         for artifact in component.artifacts.values() {
             validate_artifact(artifact)?;
@@ -144,7 +144,7 @@ fn validate_artifact(artifact: &Artifact) -> Result<(), X11ComponentError> {
             .bytes()
             .all(|byte| byte.is_ascii_hexdigit() && !byte.is_ascii_uppercase());
     if !valid_sha {
-        return invalid("sha256 必须为 64 位小写十六进制");
+        return invalid("sha256 must contain 64 lowercase hexadecimal digits");
     }
     Ok(())
 }
@@ -156,7 +156,7 @@ fn validate_executable_path(path: &str) -> Result<(), X11ComponentError> {
             .components()
             .all(|part| matches!(part, Component::Normal(_)));
     if !valid {
-        return invalid("executable_path 必须是安全的相对路径");
+        return invalid("executable_path must be a safe relative path");
     }
     Ok(())
 }

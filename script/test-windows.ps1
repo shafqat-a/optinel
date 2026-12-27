@@ -42,7 +42,7 @@ $commands = @(
     "exit /b %errorlevel%"
 )
 $tempScript = Join-Path ([IO.Path]::GetTempPath()) `
-    ("navop-windows-tests-{0}.cmd" -f [guid]::NewGuid())
+    ("optinel-windows-tests-{0}.cmd" -f [guid]::NewGuid())
 
 try {
     $encoding = New-Object System.Text.UTF8Encoding($false)

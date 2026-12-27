@@ -49,9 +49,9 @@ pub fn show_change_master_key_dialog(
         return;
     }
 
-    let old_input = masked_input(window, cx, "输入旧主密钥");
-    let new_input = masked_input(window, cx, "输入新主密钥");
-    let confirm_input = masked_input(window, cx, "确认您的主密钥");
+    let old_input = masked_input(window, cx, "Enter the old master key");
+    let new_input = masked_input(window, cx, "Enter a new master key");
+    let confirm_input = masked_input(window, cx, "Confirm your master key");
     let error_message = cx.new(|_| Option::<String>::None);
     let on_success = shared_callback(on_success);
     let notifier = reencrypt_notifier(window);
@@ -67,7 +67,7 @@ pub fn show_change_master_key_dialog(
             on_success: on_success.clone(),
         };
         dialog
-            .title("修改主密钥")
+            .title("Change master key")
             .width(px(560.))
             .confirm()
             .on_cancel(|_, _, _| true)
@@ -109,12 +109,12 @@ fn change_dialog_body(
         .p_4()
         .child(
             div().text_sm().text_color(cx.theme().warning).child(
-                "修改主密钥会重新加密本地连接、钥匙串条目与团队密钥缓存，并用新密钥重写已同步的云端数据。请保持 Navop 打开直至完成。",
+                "Changing your master key re-encrypts local connections, keychain entries and cached team keys, and rewrites synced cloud data with the new key. Keep Optinel open until this finishes.",
             ),
         )
-        .child(key_field("旧主密钥：", old))
-        .child(key_field("新主密钥：", new))
-        .child(key_field("确认主密钥：", confirm))
+        .child(key_field("Old key", old))
+        .child(key_field("New key", new))
+        .child(key_field("Confirm key", confirm))
         .when_some(error.read(cx).clone(), |this, message| {
             this.child(div().text_sm().text_color(cx.theme().danger).child(message))
         })
@@ -126,11 +126,11 @@ fn submit_change(state: &ChangeOk, window: &mut Window, cx: &mut App) -> bool {
     let new_key = state.new.read(cx).value().to_string();
     let confirm_key = state.confirm.read(cx).value().to_string();
     if old_key.is_empty() || new_key.is_empty() {
-        set_error(&state.error, "主密钥不能为空", cx);
+        set_error(&state.error, "Enter a master key", cx);
         return false;
     }
     if new_key != confirm_key {
-        set_error(&state.error, "两次输入的密钥不一致", cx);
+        set_error(&state.error, "The keys do not match", cx);
         return false;
     }
 
@@ -138,7 +138,7 @@ fn submit_change(state: &ChangeOk, window: &mut Window, cx: &mut App) -> bool {
     match master_key_flow::apply_change_master_key(&old_key, &new_key, notifier, cx) {
         Ok(outcome) => {
             tracing::info!(
-                "主密钥修改完成：连接 {}，钥匙串 {}，团队密钥缓存 {}，版本 {}，云端重加密已启动 {}",
+                "Master key changed. Connections: {}, keychain entries: {}, cached team keys: {}, version: {}, cloud re-encryption started: {}",
                 outcome.connections,
                 outcome.credentials,
                 outcome.team_key_caches,
@@ -146,14 +146,14 @@ fn submit_change(state: &ChangeOk, window: &mut Window, cx: &mut App) -> bool {
                 outcome.cloud_reencrypt_started
             );
             let mut message = format!(
-                "主密钥已更新。已重新加密 {} 个连接、{} 个钥匙串条目、{} 个团队密钥缓存（版本 {}）。",
+                "Master key updated. Re-encrypted {} connections, {} keychain entries and {} cached team keys (version {}).",
                 outcome.connections,
                 outcome.credentials,
                 outcome.team_key_caches,
                 outcome.key_version
             );
             if outcome.cloud_reencrypt_started {
-                message.push_str("\n正在用新密钥同步云端数据…");
+                message.push_str("\nSyncing cloud data with the new key…");
             }
             window.push_notification(message, cx);
             if let Some(callback) = state.on_success.borrow_mut().take() {
@@ -191,7 +191,7 @@ pub fn show_reset_master_key_dialog(
             on_success: on_success.clone(),
         };
         dialog
-            .title("重置主密钥")
+            .title("Reset master key")
             .width(px(560.))
             .confirm()
             .on_cancel(|_, _, _| true)
@@ -216,13 +216,13 @@ fn reset_dialog_body(
             div()
                 .text_sm()
                 .text_color(cx.theme().danger)
-                .child("重置将清除本地加密数据以及与该密钥关联的云端数据，且无法撤销。"),
+                .child("Resetting permanently deletes local encrypted data and cloud data linked to this key. This cannot be undone."),
         )
         .child(
             div()
                 .text_sm()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .child("以下数据将被永久删除："),
+                .child("The following data will be permanently deleted:"),
         );
     for (index, (id, title, description)) in RESET_SCOPE_ROWS.iter().enumerate() {
         let mut scope = scope;
@@ -240,7 +240,7 @@ fn reset_dialog_body(
             div()
                 .text_sm()
                 .font_weight(gpui::FontWeight::SEMIBOLD)
-                .child("输入 RESET 以继续："),
+                .child("Type RESET to continue"),
         )
         .child(h_flex().gap_2().child(Input::new(confirm).w_full()))
         .when_some(error.read(cx).clone(), |this, message| {
@@ -251,7 +251,7 @@ fn reset_dialog_body(
 /// 校验 RESET 确认词 → 执行重置 → 弹结果通知
 fn submit_reset(state: &ResetOk, window: &mut Window, cx: &mut App) -> bool {
     if state.confirm.read(cx).value().trim() != RESET_CONFIRM_WORD {
-        set_error(&state.error, "确认文本不匹配，请输入 RESET 以继续。", cx);
+        set_error(&state.error, "The confirmation does not match. Type RESET to continue.", cx);
         return false;
     }
     // 勾选项是弹窗里现场改的，执行前重新读一次全局范围
@@ -259,9 +259,9 @@ fn submit_reset(state: &ResetOk, window: &mut Window, cx: &mut App) -> bool {
         Ok(outcome) => {
             tracing::info!("主密钥重置完成：已删除 {} 项", outcome.deleted.len());
             let message = if outcome.failed.is_empty() {
-                "重置完成，Navop 已回到初始设置状态。".to_string()
+                "Reset complete. Optinel is ready for initial setup.".to_string()
             } else {
-                format!("以下内容未能删除：{}", outcome.failed.join("; "))
+                format!("Could not delete the following items: {}", outcome.failed.join("; "))
             };
             window.push_notification(message, cx);
             if let Some(callback) = state.on_success.borrow_mut().take() {

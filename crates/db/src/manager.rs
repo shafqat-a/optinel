@@ -1217,7 +1217,7 @@ impl ConnectionManager {
         while closes.join_next().await.is_some() {}
     }
 
-    /// Close every session Navop holds on one database for a connection config.
+    /// Close every session Optinel holds on one database for a connection config.
     ///
     /// Closing a database node in the tree is UI-only, so this is what drops the
     /// physical connections; otherwise the server keeps counting them as sessions
@@ -3276,7 +3276,7 @@ impl GlobalDbState {
         .await
     }
 
-    /// Disconnect every session Navop holds on one database.
+    /// Disconnect every session Optinel holds on one database.
     ///
     /// The "close database" tree action is UI-only; this is what actually releases
     /// the physical connections behind it. Returns how many sessions were closed.

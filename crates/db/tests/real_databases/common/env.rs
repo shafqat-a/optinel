@@ -3,7 +3,7 @@ use one_core::storage::{DatabaseType, DbConnectionConfig};
 pub fn mysql_config() -> Option<DbConnectionConfig> {
     let password = std::env::var("ONETCLI_TEST_MYSQL_PASSWORD").ok()?;
     Some(base_config(
-        "navop-real-mysql",
+        "optinel-real-mysql",
         DatabaseType::MySQL,
         env_or("ONETCLI_TEST_MYSQL_HOST", "127.0.0.1"),
         env_port("ONETCLI_TEST_MYSQL_PORT", 3306),
@@ -15,7 +15,7 @@ pub fn mysql_config() -> Option<DbConnectionConfig> {
 pub fn postgres_config() -> Option<DbConnectionConfig> {
     let password = std::env::var("ONETCLI_TEST_POSTGRES_PASSWORD").ok()?;
     Some(base_config(
-        "navop-real-postgres",
+        "optinel-real-postgres",
         DatabaseType::PostgreSQL,
         env_or("ONETCLI_TEST_POSTGRES_HOST", "127.0.0.1"),
         env_port("ONETCLI_TEST_POSTGRES_PORT", 5432),
@@ -27,7 +27,7 @@ pub fn postgres_config() -> Option<DbConnectionConfig> {
 pub fn mssql_config() -> Option<DbConnectionConfig> {
     let password = std::env::var("ONETCLI_TEST_MSSQL_PASSWORD").ok()?;
     let mut config = base_config(
-        "navop-real-mssql",
+        "optinel-real-mssql",
         DatabaseType::MSSQL,
         env_or("ONETCLI_TEST_MSSQL_HOST", "127.0.0.1"),
         env_port("ONETCLI_TEST_MSSQL_PORT", 1433),

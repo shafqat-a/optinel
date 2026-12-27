@@ -7,6 +7,38 @@ use crate::crypto;
 const PASSPHRASE: &str = "correct horse battery staple";
 
 #[test]
+fn saved_v2_team_keys_survive_the_desktop_rename() {
+    use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+
+    // Fixed synthetic fixtures for the original v2 writer and the first Optinel preview.
+    for wrapped in [
+        "TNRv/QPT4wsOIuGruHi1dzyKNBUI6jp+uj7RADTYUneO3bP8Sqo7DDshnxIsXJJxXvCzS0u4CVfoX7LKgnnFHNkj",
+        "TcVt+x3J+xEbKv+tomqveFHcRlQK6Dx4uDzfDjbaVHGM363iSKg9CjkjkRwuXpR3XPKzpeKHqZPv9LEhQBPN35HNcSU=",
+    ] {
+        let json = serde_json::json!({
+            "version": 2,
+            "kdf": "argon2id",
+            "memory_kib": 32,
+            "iterations": 1,
+            "parallelism": 1,
+            "salt": "AAECAwQFBgcICQoLDA0ODw==",
+            "nonce": "EBESExQVFhcYGRob",
+            "wrapped_data_key": wrapped,
+        });
+        let verification = format!("TEAMKEY2:{}", BASE64.encode(json.to_string()));
+        let unlocked = unlock_team_key(&verification, PASSPHRASE).expect("saved v2 key");
+        assert_eq!(
+            BASE64.decode(unlocked.data_key).unwrap(),
+            (64_u8..96).collect::<Vec<_>>()
+        );
+        assert_eq!(
+            unlock_team_key(&verification, "incorrect passphrase"),
+            Err(TeamKeyEnvelopeError::InvalidKeyOrEnvelope),
+        );
+    }
+}
+
+#[test]
 fn v2_envelopes_use_random_salt_and_data_keys() {
     let params = TeamKeyKdfParams::for_tests();
 

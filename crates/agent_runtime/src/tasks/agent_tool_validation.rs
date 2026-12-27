@@ -30,7 +30,7 @@ pub(super) fn tool_is_available(specs: &[ToolSpec], name: &ToolName) -> bool {
 
 pub(super) fn available_tool_names(specs: &[ToolSpec]) -> String {
     if specs.is_empty() {
-        return "无".into();
+        return "None".into();
     }
     specs
         .iter()
@@ -62,7 +62,7 @@ pub(super) fn malformed_tool_call_reason(
     let args = llm_call.function.arguments.trim();
     let preview: String = args.chars().take(120).collect();
     format!(
-        "模型返回了无效工具调用 `{}`: {err}。arguments 必须是 JSON object,当前开头为 `{preview}`。",
+        "The model returned an invalid tool call `{}`: {err}. The arguments must be a JSON object and currently start with `{preview}`.",
         raw_tool_name_for_display(&llm_call.function.name)
     )
 }

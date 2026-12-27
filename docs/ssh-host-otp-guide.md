@@ -1,10 +1,12 @@
 # SSH 主机的一次性验证码（OTP/TOTP）与提权密码
 
-适用于服务器在 SSH 登录时要求「验证码 / 动态口令」的场景（`Verification code:`、`[sudo] password for xxx:` 这类提示）。配好之后登录由 navop 自动带码，不再弹输入框。
+[Optinel](https://github.com/shafqat-a/optinel) 是从 [NavOps](https://github.com/feigeCode/navop) 派生的项目。
+
+适用于服务器在 SSH 登录时要求「验证码 / 动态口令」的场景（`Verification code:`、`[sudo] password for xxx:` 这类提示）。配好之后登录由 Optinel 自动带码，不再弹输入框。
 
 ## 1. 先拿到密钥
 
-一次性验证码密钥（TOTP secret）只能由服务器侧生成，navop 不参与生成。常见的三种来源：
+一次性验证码密钥（TOTP secret）只能由服务器侧生成，Optinel 不参与生成。常见的三种来源：
 
 | 来源 | 形态 | 说明 |
 | --- | --- | --- |
@@ -14,10 +16,10 @@
 
 服务器侧通常是 `pam_google_authenticator`（也有用 `pam_oath`、硬件令牌的），由管理员在 `/etc/pam.d/sshd` 与 `sshd_config` 里启用；本仓库的 `script/docker-ssh-test/` 提供了一个可以直接拿来试的完整环境。
 
-## 2. 在 navop 里配置
+## 2. 在 Optinel 里配置
 
 1. 打开「编辑主机 → **高级选项**」；
-2. 勾上「双因素认证」（`Keyboard-Interactive`）——验证码是通过这条通道提交的，关掉它 navop 就不会自动带码；
+2. 勾上「双因素认证」（`Keyboard-Interactive`）——验证码是通过这条通道提交的，关掉它 Optinel 就不会自动带码；
 3. 在「一次性验证码密钥」里填密钥，三种方式任选：
    - 直接粘贴 `otpauth://` 链接或 base32 密钥；
    - 点「扫描二维码图片」，选一张二维码图片文件；
@@ -64,7 +66,7 @@ cd script/docker-ssh-test && docker compose up -d   # 监听 127.0.0.1:2222
 | root 密码（`su root`） | `tester-pass` |
 | OTP 密钥 | `JBSWY3DPEHPK3PXP` |
 
-在 navop 里建一条 `127.0.0.1:2222` 的主机，按上面第 2 步填密钥、第 3 步勾选「自动填入 su/sudo 密码」并按需填提权密码，即可全自动登录并 `sudo`/`su`。无人值守的回归用例：`NAVOP_SSH_E2E=1 cargo test -p terminal --lib docker_ssh -- --ignored`。
+在 Optinel 里建一条 `127.0.0.1:2222` 的主机，按上面第 2 步填密钥、第 3 步勾选「自动填入 su/sudo 密码」并按需填提权密码，即可全自动登录并 `sudo`/`su`。无人值守的回归用例：`NAVOP_SSH_E2E=1 cargo test -p terminal --lib docker_ssh -- --ignored`。
 
 ## 6. 边界与安全
 

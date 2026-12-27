@@ -81,11 +81,11 @@ pub fn load() -> MasterKeyMeta {
 
 /// 写入主密钥元信息
 pub fn save(meta: &MasterKeyMeta) -> Result<(), String> {
-    let path = key_meta_path().ok_or_else(|| "无法获取密钥元信息路径".to_string())?;
+    let path = key_meta_path().ok_or_else(|| "Could not locate the key metadata file".to_string())?;
     let contents =
-        serde_json::to_string(meta).map_err(|error| format!("序列化密钥元信息失败: {error}"))?;
+        serde_json::to_string(meta).map_err(|error| format!("Could not serialize key metadata: {error}"))?;
     crate::key_storage::atomic_write_file(&path, contents.as_bytes())
-        .map_err(|error| format!("写入密钥元信息失败: {error}"))
+        .map_err(|error| format!("Could not write key metadata: {error}"))
 }
 
 /// 当前主密钥版本号

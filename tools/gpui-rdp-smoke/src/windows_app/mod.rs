@@ -21,7 +21,7 @@ pub(super) fn run(config: Config) {
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
-                    title: Some("Navop GPUI Native RDP Smoke".into()),
+                    title: Some("Optinel GPUI Native RDP Smoke".into()),
                     ..Default::default()
                 }),
                 ..Default::default()

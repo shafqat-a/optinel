@@ -1,11 +1,11 @@
 // Windows 资源段（图标 + 内嵌清单）的共享构建代码。
 //
 // **必须由二进制 crate 自己的 build.rs 调用**：`cargo:rustc-link-arg` 只作用于
-// 本包的 targets，`crates/navop_app` 是库，它的 build.rs 嵌出来的资源到不了
-// `apps/navop*/` 里的 exe（产物会缺 `.rsrc`，加载器在 `main` 之前就以
+// 本包的 targets，`crates/optinel_app` 是库，它的 build.rs 嵌出来的资源到不了
+// `apps/optinel*/` 里的 exe（产物会缺 `.rsrc`，加载器在 `main` 之前就以
 // STATUS_ENTRYPOINT_NOT_FOUND / 0xC0000139 退出）。
 //
-// 由 `apps/navop/build.rs`、`apps/navop-shell/build.rs`、`apps/navop-data/build.rs`
+// 由 `apps/optinel/build.rs`、`apps/optinel-shell/build.rs`、`apps/optinel-data/build.rs`
 // 各 include 一次，传入自己的产物名。
 
 /// 嵌入 Common-Controls v6 清单、图标与版本信息。
@@ -26,13 +26,18 @@ pub fn embed_windows_resources(icon: &str, product_name: &str, file_description:
         // winresource 只在 `VersionInfo::FILETYPE` 存在时才会写清单块
         // （见其 `write_resource_file`），因此下面这行不是可选项：漏了会静默不嵌清单。
         res.set_version_info(winresource::VersionInfo::FILETYPE, VFT_APP);
-        res.set_manifest(include_str!("navop.manifest.xml"));
+        res.set_manifest(include_str!("optinel.manifest.xml"));
         println!("cargo:rerun-if-changed={icon}");
-        println!("cargo:rerun-if-changed=../../resources/windows/navop.manifest.xml");
+        println!("cargo:rerun-if-changed=../../resources/windows/optinel.manifest.xml");
 
         res.set("ProductName", product_name);
         res.set("FileDescription", file_description);
         res.set("LegalCopyright", "Copyright (c) 2025 Navop");
+        res.set("CompanyName", "Optinel contributors");
+        res.set(
+            "Comments",
+            "Optinel was forked from NavOps. https://github.com/shafqat-a/optinel · https://github.com/feigeCode/navop",
+        );
         res.compile().expect("Failed to compile Windows resources");
     }
 

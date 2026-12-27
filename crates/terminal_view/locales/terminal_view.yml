@@ -298,9 +298,9 @@ SSH:
     zh-CN: 启用
     zh-HK: 啟用
   keyboard_interactive_desc:
-    en: Allow Keyboard-Interactive prompts such as OTP, hardware tokens, and challenge-response. Enable it when the server demands keyboard-interactive (MFA/OTP authentication); some switches deliver the normal password prompt this way, but most devices accept plain password authentication. If the server drops the connection during the keyboard-interactive exchange, navop retries once with password authentication.
-    zh-CN: 允许服务器通过 Keyboard-Interactive 请求 OTP、硬件令牌或质询响应。服务器要求 keyboard-interactive（二次认证/OTP）时请开启；部分交换机用它下发普通密码提示，但多数设备也支持普通密码认证。若服务器在 keyboard-interactive 往返中直接断开连接，navop 会自动改用密码认证重试一次。
-    zh-HK: 允許伺服器透過 Keyboard-Interactive 要求 OTP、硬體權杖或質詢回應。伺服器要求 keyboard-interactive（二次認證/OTP）時請開啟；部分交換器用它下發一般密碼提示，但多數設備也支援一般密碼認證。若伺服器在 keyboard-interactive 往返中直接中斷連線，navop 會自動改用密碼認證重試一次。
+    en: Allow Keyboard-Interactive prompts such as OTP, hardware tokens, and challenge-response. Enable it when the server demands keyboard-interactive (MFA/OTP authentication); some switches deliver the normal password prompt this way, but most devices accept plain password authentication. If the server drops the connection during the keyboard-interactive exchange, Optinel retries once with password authentication.
+    zh-CN: 允许服务器通过 Keyboard-Interactive 请求 OTP、硬件令牌或质询响应。服务器要求 keyboard-interactive（二次认证/OTP）时请开启；部分交换机用它下发普通密码提示，但多数设备也支持普通密码认证。若服务器在 keyboard-interactive 往返中直接断开连接，Optinel 会自动改用密码认证重试一次。
+    zh-HK: 允許伺服器透過 Keyboard-Interactive 要求 OTP、硬體權杖或質詢回應。伺服器要求 keyboard-interactive（二次認證/OTP）時請開啟；部分交換器用它下發一般密碼提示，但多數設備也支援一般密碼認證。若伺服器在 keyboard-interactive 往返中直接中斷連線，Optinel 會自動改用密碼認證重試一次。
   terminal_encoding:
     en: Terminal Encoding
     zh-CN: 终端字符集
@@ -346,9 +346,9 @@ SSH:
     zh-CN: 请填写所有必填字段
     zh-HK: 請填寫所有必填字段
   local_network_route_hint:
-    en: Check System Settings > Privacy & Security > Local Network and allow Navop. Also verify the VPN or local route and any proxy or jump host settings.
-    zh-CN: 请在“系统设置 > 隐私与安全性 > 本地网络”中允许 Navop，并检查 VPN、局域网路由以及代理或跳板机设置。
-    zh-HK: 請在「系統設定 > 私隱與保安 > 本機網絡」中允許 Navop，並檢查 VPN、本機網絡路由以及代理或跳板機設定。
+    en: Check System Settings > Privacy & Security > Local Network and allow Optinel. Also verify the VPN or local route and any proxy or jump host settings.
+    zh-CN: 请在“系统设置 > 隐私与安全性 > 本地网络”中允许 Optinel，并检查 VPN、局域网路由以及代理或跳板机设置。
+    zh-HK: 請在「系統設定 > 私隱與保安 > 本機網絡」中允許 Optinel，並檢查 VPN、本機網絡路由以及代理或跳板機設定。
   test_success:
     en: Connection test successful
     zh-CN: 连接测试成功
@@ -656,9 +656,9 @@ SSH:
     zh-CN: 清理中...
     zh-HK: 清理中...
   uninstall_shell_integration_desc:
-    en: Shell integration is injected at runtime for every session and never writes files to the remote host. Older Navop versions may have left persistent integration files (rc blocks and ~/.config/onetcli) behind; click once to clean them up if you no longer use that version.
-    zh-CN: Shell 集成在每次连接时运行时注入，不会在远端写入任何文件。旧版本 Navop 可能遗留过持久化集成文件（rc 配置块和 ~/.config/onetcli），如已不再使用旧版，可点击清理一次。
-    zh-HK: Shell 整合在每次連線時執行時注入，不會在遠端寫入任何檔案。舊版本 Navop 可能遺留過持久化整合檔案（rc 設定區塊和 ~/.config/onetcli），如已不再使用舊版，可點擊清理一次。
+    en: Shell integration is injected at runtime for every session and never writes files to the remote host. Older Optinel versions may have left persistent integration files (rc blocks and ~/.config/onetcli) behind; click once to clean them up if you no longer use that version.
+    zh-CN: Shell 集成在每次连接时运行时注入，不会在远端写入任何文件。旧版本 Optinel 可能遗留过持久化集成文件（rc 配置块和 ~/.config/onetcli），如已不再使用旧版，可点击清理一次。
+    zh-HK: Shell 整合在每次連線時執行時注入，不會在遠端寫入任何檔案。舊版本 Optinel 可能遺留過持久化整合檔案（rc 設定區塊和 ~/.config/onetcli），如已不再使用舊版，可點擊清理一次。
   uninstall_shell_integration_success:
     en: Shell integration uninstalled successfully.
     zh-CN: Shell 集成已成功卸载。
@@ -2020,9 +2020,9 @@ Telnet:
     zh-CN: 登录脚本
     zh-HK: 登入腳本
   login_script_hint:
-    en: "Expect is a regular expression matched against server output. An explicit Send value takes priority; when Send is empty, Navop recognizes username/password prompts from Expect and uses the referenced keychain value. A carriage return is appended automatically when Send does not end with \\r or \\n."
-    zh-CN: "Expect 是匹配服务端输出的正则表达式。显式填写的发送内容优先；发送内容为空时，Navop 会根据 Expect 识别用户名或密码提示，并使用引用钥匙串中的对应值。发送内容不以 \\r 或 \\n 结尾时会自动补回车。"
-    zh-HK: "Expect 是比對伺服器輸出的正規表示式。明確填寫的傳送內容優先；傳送內容為空時，Navop 會依據 Expect 識別使用者名稱或密碼提示，並使用引用鑰匙圈中的對應值。傳送內容不以 \\r 或 \\n 結尾時會自動補回車。"
+    en: "Expect is a regular expression matched against server output. An explicit Send value takes priority; when Send is empty, Optinel recognizes username/password prompts from Expect and uses the referenced keychain value. A carriage return is appended automatically when Send does not end with \\r or \\n."
+    zh-CN: "Expect 是匹配服务端输出的正则表达式。显式填写的发送内容优先；发送内容为空时，Optinel 会根据 Expect 识别用户名或密码提示，并使用引用钥匙串中的对应值。发送内容不以 \\r 或 \\n 结尾时会自动补回车。"
+    zh-HK: "Expect 是比對伺服器輸出的正規表示式。明確填寫的傳送內容優先；傳送內容為空時，Optinel 會依據 Expect 識別使用者名稱或密碼提示，並使用引用鑰匙圈中的對應值。傳送內容不以 \\r 或 \\n 結尾時會自動補回車。"
   login_script_credential_hint:
     en: "Keychain values are injected only into the in-memory connection and are not written to the connection configuration. Automated login sends are excluded from input recording, but Telnet still transmits credentials in plaintext on the network."
     zh-CN: "钥匙串中的值只会注入本次内存连接，不会写入连接配置；自动登录发送内容不会写入输入录制，但 Telnet 仍会在网络上明文传输凭据。"

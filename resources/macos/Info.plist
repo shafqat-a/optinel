@@ -2,20 +2,26 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSHumanReadableCopyright</key>
+    <string>Optinel was forked from NavOps. © Navop contributors.</string>
+    <key>OptinelGitHub</key>
+    <string>https://github.com/shafqat-a/optinel</string>
+    <key>OptinelUpstream</key>
+    <string>https://github.com/feigeCode/navop</string>
     <key>CFBundleName</key>
-    <string>Navop</string>
+    <string>Optinel</string>
     <key>CFBundleDisplayName</key>
-    <string>Navop</string>
+    <string>Optinel</string>
     <key>CFBundleIdentifier</key>
-    <string>com.onetcli.app</string>
+    <string>com.optinel.app</string>
     <key>CFBundleVersion</key>
     <string>${ONETCLI_VERSION}</string>
     <key>CFBundleShortVersionString</key>
     <string>${ONETCLI_VERSION}</string>
     <key>CFBundleExecutable</key>
-    <string>navop</string>
+    <string>optinel</string>
     <key>CFBundleIconFile</key>
-    <string>Navop</string>
+    <string>Optinel</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleSignature</key>
@@ -25,10 +31,10 @@
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Navop needs access to devices on your local network for SSH, SFTP, databases, remote desktop, and port forwarding.</string>
+    <string>Optinel needs access to devices on your local network for SSH, SFTP, databases, remote desktop, and port forwarding.</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
-    <!-- NAVOP_DOCUMENT_TYPES_START -->
+    <!-- OPTINEL_DOCUMENT_TYPES_START -->
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>
@@ -155,7 +161,7 @@
     <array>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.onetcli.app.jms</string>
+            <string>com.optinel.app.jms</string>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>CFBundleURLSchemes</key>
@@ -163,7 +169,7 @@
         </dict>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.onetcli.app.ssh</string>
+            <string>com.optinel.app.ssh</string>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>CFBundleURLSchemes</key>
@@ -171,14 +177,14 @@
         </dict>
         <dict>
             <key>CFBundleURLName</key>
-            <string>com.onetcli.app.sftp</string>
+            <string>com.optinel.app.sftp</string>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>CFBundleURLSchemes</key>
             <array><string>sftp</string></array>
         </dict>
     </array>
-    <!-- NAVOP_DOCUMENT_TYPES_END -->
+    <!-- OPTINEL_DOCUMENT_TYPES_END -->
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.developer-tools</string>
 </dict>

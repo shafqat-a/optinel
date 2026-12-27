@@ -356,7 +356,7 @@ mod tests {
     }
 
     #[test]
-    fn workspace_split_proxies_tmux_before_creating_a_navop_pane() {
+    fn workspace_split_proxies_tmux_before_creating_a_optinel_pane() {
         let source = include_str!("actions.rs");
         let tmux_split = source
             .find("pane.split_tmux_window(placement, window, cx)")
@@ -366,7 +366,7 @@ mod tests {
             .expect("duplicate fallback");
         assert!(
             tmux_split < duplicate_source,
-            "tmux split must be attempted before duplicating a Navop pane"
+            "tmux split must be attempted before duplicating a Optinel pane"
         );
     }
 }

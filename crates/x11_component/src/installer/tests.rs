@@ -25,7 +25,7 @@ fn active_version_cannot_be_replaced_by_force_reinstall() {
     let root = test_root("local-active");
     let error = super::ensure_replacement_allowed(&root, "1.9.0").unwrap_err();
     assert!(matches!(error, X11ComponentError::Install(_)));
-    assert!(error.to_string().contains("重启应用"));
+    assert!(error.to_string().contains("Restart Optinel"));
     set_active_version(None);
     assert!(super::ensure_replacement_allowed(&root, "1.9.0").is_ok());
     std::fs::remove_dir_all(root).unwrap();
@@ -183,7 +183,7 @@ async fn missing_embedded_archive_fails_closed_without_network() {
     let error = super::prepare(config, X11ServerMode::Embedded)
         .await
         .unwrap_err();
-    assert!(matches!(error, X11ComponentError::Config(reason) if reason.contains("未内嵌")));
+    assert!(matches!(error, X11ComponentError::Config(reason) if reason.contains("does not include")));
     assert!(!root.join("components/x11").exists());
     std::fs::remove_dir_all(root).unwrap();
 }
@@ -328,7 +328,7 @@ async fn embedded_bad_signature_disables_until_restart_and_does_not_commit() {
     assert!(matches!(error, X11ComponentError::SignatureInvalid(_)));
     assert!(!root.join("components/x11/current").exists());
     let reason = crate::state::embedded_disable_reason().expect("验签失败应永久禁用内置");
-    assert!(reason.contains("验签"));
+    assert!(reason.contains("signature verification"));
     let previous_status = crate::current_status();
     let resolution = crate::resolve_server(X11ServerMode::Embedded).await;
     assert!(resolution.proxy.is_none());
@@ -338,7 +338,7 @@ async fn embedded_bad_signature_disables_until_restart_and_does_not_commit() {
     else {
         panic!("验签失败后 resolver 必须返回禁用状态");
     };
-    assert!(status_reason.contains("验签"));
+    assert!(status_reason.contains("signature verification"));
     assert_eq!(crate::current_status(), resolution.status);
 
     install_test_archive(

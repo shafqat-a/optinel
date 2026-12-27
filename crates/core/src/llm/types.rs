@@ -320,7 +320,7 @@ mod tests {
 
     /// 内置 Navop AI（`onet_cli`）已下线：历史配置值不再被识别，也不再出现在候选列表里。
     #[test]
-    fn builtin_navop_ai_provider_is_no_longer_recognised() {
+    fn builtin_optinel_ai_provider_is_no_longer_recognised() {
         assert_eq!(None, ProviderType::from_str("onet_cli"));
         assert!(
             !ProviderType::all()

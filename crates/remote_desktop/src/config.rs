@@ -85,7 +85,9 @@ impl RemoteDesktopConnectionOptions {
             audio_capture,
             shared_folders,
             rdp,
-            proxy: params.proxy.map(storage_proxy_config),
+            proxy: ProxyTunnelConfig::routed(
+                params.network_route, params.proxy.map(storage_proxy_config),
+            ),
         }
     }
 }
@@ -147,6 +149,9 @@ fn proxy_debug_label(proxy: Option<&ProxyTunnelConfig>) -> Option<&'static str> 
     proxy.map(|proxy| match proxy.proxy_type {
         connection_tunnel::ProxyTunnelType::Socks5 => "socks5",
         connection_tunnel::ProxyTunnelType::Http => "http",
+        connection_tunnel::ProxyTunnelType::Vpn(_) => "vpn",
+        connection_tunnel::ProxyTunnelType::VpnHttp(_) => "vpn + http",
+        connection_tunnel::ProxyTunnelType::VpnSocks5(_) => "vpn + socks5",
     })
 }
 
@@ -238,6 +243,7 @@ mod tests {
     fn storage_params_convert_to_connection_options_without_saving() {
         let options =
             RemoteDesktopConnectionOptions::from_storage_params(StoredRemoteDesktopParams {
+                network_route: Default::default(),
                 protocol: StoredRemoteDesktopProtocol::Rdp,
                 host: "xrdp.example".to_string(),
                 port: 3390,
@@ -283,6 +289,7 @@ mod tests {
     fn vnc_storage_params_disable_audio_playback() {
         let options =
             RemoteDesktopConnectionOptions::from_storage_params(StoredRemoteDesktopParams {
+                network_route: Default::default(),
                 protocol: StoredRemoteDesktopProtocol::Vnc,
                 host: "vnc.example".to_string(),
                 port: 5900,
@@ -326,6 +333,7 @@ mod tests {
 
         let options =
             RemoteDesktopConnectionOptions::from_storage_params(StoredRemoteDesktopParams {
+                network_route: Default::default(),
                 protocol: StoredRemoteDesktopProtocol::Rdp,
                 host: "rdp.example".to_string(),
                 port: 3389,

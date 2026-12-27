@@ -163,13 +163,13 @@ fn scan_reads_nested_complete_and_partial_logs_in_reverse_start_order() {
 
     assert!(catalog.skipped.is_empty());
     assert_eq!(2, catalog.entries.len());
-    assert_eq!("newer", catalog.entries[0].header.navop.recording_id);
+    assert_eq!("newer", catalog.entries[0].header.optinel.recording_id);
     assert_eq!(Duration::from_millis(2_500), catalog.entries[0].duration);
     assert!(matches!(
         catalog.entries[0].completeness,
         RecordingCompleteness::Partial { .. }
     ));
-    assert_eq!("older", catalog.entries[1].header.navop.recording_id);
+    assert_eq!("older", catalog.entries[1].header.optinel.recording_id);
     assert_eq!(
         RecordingCompleteness::Complete,
         catalog.entries[1].completeness
@@ -207,7 +207,7 @@ fn scan_reads_header_only_partial_log_immediately() {
 
     assert!(catalog.skipped.is_empty());
     assert_eq!(1, catalog.entries.len());
-    assert_eq!("header-only", catalog.entries[0].header.navop.recording_id);
+    assert_eq!("header-only", catalog.entries[0].header.optinel.recording_id);
     assert_eq!(Duration::ZERO, catalog.entries[0].duration);
     assert_eq!(
         RecordingCompleteness::Partial { discarded_bytes: 0 },
@@ -249,7 +249,7 @@ fn active_session_log_events_are_visible_without_durable_flush() {
 
     assert!(catalog.skipped.is_empty());
     assert_eq!(1, catalog.entries.len());
-    assert_eq!("active", catalog.entries[0].header.navop.recording_id);
+    assert_eq!("active", catalog.entries[0].header.optinel.recording_id);
     assert_eq!(Duration::from_millis(750), catalog.entries[0].duration);
     assert!(matches!(
         catalog.entries[0].completeness,
@@ -275,7 +275,7 @@ fn scan_ignores_non_recordings_and_isolates_corrupt_files() {
     .unwrap();
 
     assert_eq!(1, catalog.entries.len());
-    assert_eq!("valid", catalog.entries[0].header.navop.recording_id);
+    assert_eq!("valid", catalog.entries[0].header.optinel.recording_id);
     assert_eq!(1, catalog.skipped.len());
     assert_eq!(root.join("broken.cast"), catalog.skipped[0].path);
 }
@@ -302,7 +302,7 @@ fn scan_isolates_unreadable_nested_directories() {
     let catalog = result.unwrap();
 
     assert_eq!(1, catalog.entries.len());
-    assert_eq!("valid", catalog.entries[0].header.navop.recording_id);
+    assert_eq!("valid", catalog.entries[0].header.optinel.recording_id);
     assert_eq!(1, catalog.skipped.len());
     assert_eq!(unreadable, catalog.skipped[0].path);
 }

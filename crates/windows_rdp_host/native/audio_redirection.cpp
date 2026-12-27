@@ -17,37 +17,37 @@ constexpr LONG kAudioRedirectionDisabled = 2;
 
 LONG audio_redirection_mode(uint32_t mode) noexcept {
     switch (mode) {
-        case NAVOP_RDP_AUDIO_MODE_LOCAL:
+        case OPTINEL_RDP_AUDIO_MODE_LOCAL:
             return kAudioRedirectionRedirectToLocal;
-        case NAVOP_RDP_AUDIO_MODE_REMOTE:
+        case OPTINEL_RDP_AUDIO_MODE_REMOTE:
             return kAudioRedirectionPlayOnRemote;
         default:
             return kAudioRedirectionDisabled;
     }
 }
 
-NavopRdpResult configure_audio_quality_and_capture(
+OptinelRdpResult configure_audio_quality_and_capture(
     NativeRdpHost* owner,
     IUnknown* advanced_settings9,
-    const NavopRdpConnectionOptions& options) noexcept {
-    if (options.audio_mode == NAVOP_RDP_AUDIO_MODE_LOCAL) {
+    const OptinelRdpConnectionOptions& options) noexcept {
+    if (options.audio_mode == OPTINEL_RDP_AUDIO_MODE_LOCAL) {
         const NativeRdpDispatchTarget quality{
             advanced_settings9,
             L"AudioQualityMode",
             "connect.set_audio_quality",
         };
-        const NavopRdpResult result = set_required_dispatch_long(
+        const OptinelRdpResult result = set_required_dispatch_long(
             owner,
             quality,
             static_cast<LONG>(options.audio_quality));
-        if (result != NAVOP_RDP_RESULT_OK) {
+        if (result != OPTINEL_RDP_RESULT_OK) {
             return result;
         }
     }
 
     const bool capture =
-        (options.audio_flags & NAVOP_RDP_AUDIO_FLAG_CAPTURE) != 0 ||
-        (options.resource_flags & NAVOP_RDP_RESOURCE_FLAG_MICROPHONES) != 0;
+        (options.audio_flags & OPTINEL_RDP_AUDIO_FLAG_CAPTURE) != 0 ||
+        (options.resource_flags & OPTINEL_RDP_RESOURCE_FLAG_MICROPHONES) != 0;
     const NativeRdpDispatchTarget capture_target{
         advanced_settings9,
         L"AudioCaptureRedirectionMode",
@@ -58,13 +58,13 @@ NavopRdpResult configure_audio_quality_and_capture(
 
 }  // namespace
 
-NavopRdpResult configure_audio_redirection(
+OptinelRdpResult configure_audio_redirection(
     NativeRdpHost* owner,
     IUnknown* client,
-    const NavopRdpConnectionOptions& options) noexcept {
+    const OptinelRdpConnectionOptions& options) noexcept {
     CComQIPtr<IMsRdpClient7> client7(client);
     if (client7 == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     // The SecuredSettings3 property returns IMsRdpClientSecuredSettings2.
@@ -78,10 +78,10 @@ NavopRdpResult configure_audio_redirection(
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
 
     trace_native_stage("connect.set_audio_redirection_mode.before");
@@ -93,13 +93,13 @@ NavopRdpResult configure_audio_redirection(
     if (FAILED(result)) {
         return record_last_hresult(
             owner,
-            NAVOP_RDP_RESULT_INTERNAL_ERROR,
+            OPTINEL_RDP_RESULT_INTERNAL_ERROR,
             static_cast<int32_t>(result));
     }
 
     CComQIPtr<IMsRdpClient9> client9(client);
     if (client9 == nullptr) {
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
     CComPtr<IMsRdpClientAdvancedSettings8> advanced_settings9;
     trace_native_stage("connect.get_audio_advanced_settings9.before");
@@ -111,10 +111,10 @@ NavopRdpResult configure_audio_redirection(
         if (FAILED(result)) {
             return record_last_hresult(
                 owner,
-                NAVOP_RDP_RESULT_INTERNAL_ERROR,
+                OPTINEL_RDP_RESULT_INTERNAL_ERROR,
                 static_cast<int32_t>(result));
         }
-        return record_last_error(owner, NAVOP_RDP_RESULT_INTERNAL_ERROR);
+        return record_last_error(owner, OPTINEL_RDP_RESULT_INTERNAL_ERROR);
     }
     return configure_audio_quality_and_capture(
         owner,

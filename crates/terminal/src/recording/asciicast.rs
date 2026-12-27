@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 pub const ASCIICAST_VERSION: u32 = 2;
-pub const NAVOP_RECORDING_FORMAT_VERSION: u32 = 1;
-pub const NAVOP_EVENT_STREAM: &str = "terminal_parser_input_v1";
+pub const OPTINEL_RECORDING_FORMAT_VERSION: u32 = 1;
+pub const OPTINEL_EVENT_STREAM: &str = "terminal_parser_input_v1";
 
 pub const DEFAULT_MAX_RECORDING_HEADER_BYTES: usize = 64 * 1024;
 pub const DEFAULT_MAX_SERIALIZED_RECORDING_EVENT_BYTES: usize = 8 * 1024 * 1024;
@@ -108,7 +108,8 @@ pub struct RecordingHeader {
     pub width: u16,
     pub height: u16,
     pub timestamp: u64,
-    pub navop: RecordingHeaderMetadata,
+    #[serde(rename = "navop")]
+    pub optinel: RecordingHeaderMetadata,
 }
 
 impl RecordingHeader {
@@ -118,8 +119,8 @@ impl RecordingHeader {
             width: initial_size.cols,
             height: initial_size.rows,
             timestamp: metadata.started_at_unix_ms / 1_000,
-            navop: RecordingHeaderMetadata {
-                format_version: NAVOP_RECORDING_FORMAT_VERSION,
+            optinel: RecordingHeaderMetadata {
+                format_version: OPTINEL_RECORDING_FORMAT_VERSION,
                 recording_id: metadata.recording_id,
                 session_id: metadata.session_id,
                 backend: metadata.backend,
@@ -127,7 +128,7 @@ impl RecordingHeader {
                 application_version: metadata.application_version,
                 started_at_unix_ms: metadata.started_at_unix_ms,
                 capture_input: metadata.capture_input,
-                event_stream: NAVOP_EVENT_STREAM.to_string(),
+                event_stream: OPTINEL_EVENT_STREAM.to_string(),
                 session: metadata.session,
             },
         }
@@ -137,9 +138,9 @@ impl RecordingHeader {
         if self.version != ASCIICAST_VERSION {
             return Err(RecordingFileError::UnknownAsciicastVersion(self.version));
         }
-        if self.navop.format_version != NAVOP_RECORDING_FORMAT_VERSION {
-            return Err(RecordingFileError::UnknownNavopVersion(
-                self.navop.format_version,
+        if self.optinel.format_version != OPTINEL_RECORDING_FORMAT_VERSION {
+            return Err(RecordingFileError::UnknownOptinelVersion(
+                self.optinel.format_version,
             ));
         }
         if self.width == 0 || self.height == 0 {
@@ -147,25 +148,25 @@ impl RecordingHeader {
                 "terminal dimensions must be non-zero".to_string(),
             ));
         }
-        if self.navop.recording_id.is_empty() || self.navop.session_id.is_empty() {
+        if self.optinel.recording_id.is_empty() || self.optinel.session_id.is_empty() {
             return Err(RecordingFileError::InvalidHeader(
                 "recording_id and session_id must be non-empty".to_string(),
             ));
         }
-        if self.navop.application_version.is_empty() {
+        if self.optinel.application_version.is_empty() {
             return Err(RecordingFileError::InvalidHeader(
                 "application_version must be non-empty".to_string(),
             ));
         }
-        if self.timestamp != self.navop.started_at_unix_ms / 1_000 {
+        if self.timestamp != self.optinel.started_at_unix_ms / 1_000 {
             return Err(RecordingFileError::InvalidHeader(
                 "timestamp does not match started_at_unix_ms".to_string(),
             ));
         }
-        if self.navop.event_stream != NAVOP_EVENT_STREAM {
+        if self.optinel.event_stream != OPTINEL_EVENT_STREAM {
             return Err(RecordingFileError::InvalidHeader(format!(
                 "unsupported event stream: {}",
-                self.navop.event_stream
+                self.optinel.event_stream
             )));
         }
         Ok(())
@@ -228,7 +229,7 @@ pub enum RecordingFileError {
         reason: String,
     },
     UnknownAsciicastVersion(u32),
-    UnknownNavopVersion(u32),
+    UnknownOptinelVersion(u32),
     LimitReached(RecordingFileLimit),
     InputCaptureDisabled,
     FinalPathExists(PathBuf),
@@ -271,8 +272,8 @@ impl fmt::Display for RecordingFileError {
             Self::UnknownAsciicastVersion(version) => {
                 write!(formatter, "unsupported asciicast version: {version}")
             }
-            Self::UnknownNavopVersion(version) => {
-                write!(formatter, "unsupported Navop recording version: {version}")
+            Self::UnknownOptinelVersion(version) => {
+                write!(formatter, "unsupported Optinel recording version: {version}")
             }
             Self::LimitReached(limit) => {
                 write!(formatter, "recording {limit} limit reached")

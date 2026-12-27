@@ -2797,8 +2797,8 @@ mod tests {
             }
             let mut columns = vec!["__rowid__".into(), "ID".into()];
             let mut rows = vec![vec![Some("AAABBB".into()), Some("1".into())]];
-            if query.contains("__navop_pagination_rownum__") {
-                columns.push("__navop_pagination_rownum__".into());
+            if query.contains("__optinel_pagination_rownum__") {
+                columns.push("__optinel_pagination_rownum__".into());
                 rows[0].push(Some("26".into()));
             }
             Ok(SqlResult::Query(QueryResult {
@@ -3571,7 +3571,7 @@ mod tests {
             "SELECT ROWID AS \"__rowid__\", t.* FROM \"APP\".\"EVENTS\" t ORDER BY ROWID"
         ));
         assert!(queries[0].contains("WHERE ROWNUM <= 50"));
-        assert!(queries[0].contains("\"__navop_pagination_rownum__\" > 25"));
+        assert!(queries[0].contains("\"__optinel_pagination_rownum__\" > 25"));
     }
 
     #[tokio::test]

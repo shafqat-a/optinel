@@ -1,6 +1,6 @@
 # FTP and FTPS remote files
 
-Navop manages remote files over FTP and FTPS. FTP is a separate protocol from SSH: you can create a standalone FTP connection, or switch the remote-file protocol of an existing SSH connection record to FTP or FTPS. That reuses the connection name, workspace, and credential reference, but the underlying connection is always separate.
+Optinel manages remote files over FTP and FTPS. FTP is a separate protocol from SSH: you can create a standalone FTP connection, or switch the remote-file protocol of an existing SSH connection record to FTP or FTPS. That reuses the connection name, workspace, and credential reference, but the underlying connection is always separate.
 
 ## Two ways to use it
 
@@ -11,7 +11,7 @@ The protocol also affects how a double-click opens the connection: you can confi
 
 ## FTPS and encryption
 
-FTPS uses explicit AUTH TLS (`use_tls`). With it enabled, Navop negotiates TLS on the control connection before transferring data. Compared with SFTP, plain FTP sends the control and data connections unencrypted, so usernames, passwords, and file contents can be read by a man in the middle. Therefore:
+FTPS uses explicit AUTH TLS (`use_tls`). With it enabled, Optinel negotiates TLS on the control connection before transferring data. Compared with SFTP, plain FTP sends the control and data connections unencrypted, so usernames, passwords, and file contents can be read by a man in the middle. Therefore:
 
 - Prefer SFTP whenever it is available.
 - If FTP is required, enable FTPS and verify the server certificate.

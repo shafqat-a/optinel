@@ -256,7 +256,7 @@ pub(super) fn recording_output_path(
     recording_id: Uuid,
 ) -> PathBuf {
     directory.join(format!(
-        "navop-terminal-{}-{recording_id}.cast",
+        "optinel-terminal-{}-{recording_id}.cast",
         timestamp.format("%Y%m%d-%H%M%S")
     ))
 }

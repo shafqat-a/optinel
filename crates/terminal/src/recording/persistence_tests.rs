@@ -1,5 +1,5 @@
 use super::{
-    ASCIICAST_VERSION, NAVOP_RECORDING_FORMAT_VERSION, RecordingArtifactKind, RecordingBackend,
+    ASCIICAST_VERSION, OPTINEL_RECORDING_FORMAT_VERSION, RecordingArtifactKind, RecordingBackend,
     RecordingCompleteness, RecordingEvent, RecordingEventKind, RecordingFileConfig,
     RecordingFileError, RecordingFileLimit, RecordingFileLimits, RecordingFileState,
     RecordingFileTransition, RecordingFileWriter, RecordingMetadata, RecordingSessionMetadata,
@@ -91,15 +91,15 @@ fn durable_writer_publishes_a_versioned_recording_only_after_stop() {
     let recording = read_recording(&final_path, RecordingFileLimits::default()).unwrap();
     assert_eq!(ASCIICAST_VERSION, recording.header.version);
     assert_eq!(
-        NAVOP_RECORDING_FORMAT_VERSION,
-        recording.header.navop.format_version
+        OPTINEL_RECORDING_FORMAT_VERSION,
+        recording.header.optinel.format_version
     );
-    assert_eq!("recording-1", recording.header.navop.recording_id);
-    assert_eq!("session-1", recording.header.navop.session_id);
-    assert_eq!(RecordingBackend::Local, recording.header.navop.backend);
+    assert_eq!("recording-1", recording.header.optinel.recording_id);
+    assert_eq!("session-1", recording.header.optinel.session_id);
+    assert_eq!(RecordingBackend::Local, recording.header.optinel.backend);
     assert_eq!(
         RecordingArtifactKind::Recording,
-        recording.header.navop.artifact_kind
+        recording.header.optinel.artifact_kind
     );
     assert_eq!(RecordingCompleteness::Complete, recording.completeness);
     assert_eq!(
@@ -154,7 +154,7 @@ fn session_metadata_roundtrips_without_exposing_authentication_material() {
     assert!(!raw.contains("credential_reference"));
 
     let recording = read_recording(&final_path, RecordingFileLimits::default()).unwrap();
-    let session = recording.header.navop.session.unwrap();
+    let session = recording.header.optinel.session.unwrap();
     assert_eq!(Some(42), session.connection_id);
     assert_eq!(Some("deploy"), session.remote_user.as_deref());
     assert_eq!(Some("server.example"), session.remote_host.as_deref());
@@ -162,7 +162,7 @@ fn session_metadata_roundtrips_without_exposing_authentication_material() {
 }
 
 #[test]
-fn legacy_navop_header_without_session_metadata_remains_readable() {
+fn legacy_optinel_header_without_session_metadata_remains_readable() {
     let temp = tempdir().unwrap();
     let path = temp.path().join("legacy.cast");
     fs::write(
@@ -180,9 +180,9 @@ fn legacy_navop_header_without_session_metadata_remains_readable() {
     let recording = read_recording(&path, RecordingFileLimits::default()).unwrap();
     assert_eq!(
         RecordingArtifactKind::Recording,
-        recording.header.navop.artifact_kind
+        recording.header.optinel.artifact_kind
     );
-    assert_eq!(None, recording.header.navop.session);
+    assert_eq!(None, recording.header.optinel.session);
 }
 
 #[test]
@@ -423,9 +423,9 @@ fn recovery_rejects_unknown_versions_and_invalid_timestamps() {
         RecordingFileError::UnknownAsciicastVersion(99)
     ));
 
-    let unknown_navop_path = temp.path().join("unknown-navop.cast.partial");
+    let unknown_optinel_path = temp.path().join("unknown-optinel.cast.partial");
     fs::write(
-        &unknown_navop_path,
+        &unknown_optinel_path,
         concat!(
             "{\"version\":2,\"width\":80,\"height\":24,\"timestamp\":1700000000,",
             "\"navop\":{\"format_version\":99,\"recording_id\":\"r\",",
@@ -436,8 +436,8 @@ fn recovery_rejects_unknown_versions_and_invalid_timestamps() {
     )
     .unwrap();
     let error =
-        recover_partial_recording(&unknown_navop_path, RecordingFileLimits::default()).unwrap_err();
-    assert!(matches!(error, RecordingFileError::UnknownNavopVersion(99)));
+        recover_partial_recording(&unknown_optinel_path, RecordingFileLimits::default()).unwrap_err();
+    assert!(matches!(error, RecordingFileError::UnknownOptinelVersion(99)));
 
     let invalid_time_path = temp.path().join("invalid-time.cast");
     let mut writer = RecordingFileWriter::create(

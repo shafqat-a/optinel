@@ -1,16 +1,19 @@
 # CLAUDE.md
 
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project Overview
 
-**Navop** is a cross-platform desktop application built on [GPUI](https://gpui.rs) that provides a unified interface for database management, SSH/SFTP, terminal, and AI tools. The project was migrated from OnetCli, so some compatibility-sensitive protocols, internal identifiers (such as `OnetCliApp` and `onetcli_app.rs`), upgrade entries, and public environment variables still use the historical `onetcli` / `OnetCli` spelling.
+**Optinel** is a cross-platform desktop application built on [GPUI](https://gpui.rs) that provides a unified interface for database management, SSH/SFTP, terminal, and AI tools. Keep historical identifiers for existing profiles, credentials, third-party drivers and extension protocols.
 
 Key capabilities:
 
 - Multi-protocol database management (PostgreSQL, MySQL, SQLite, SQL Server, Oracle, ClickHouse)
 - Redis and MongoDB views
 - SSH terminal and SFTP file management
+- Per-session VPN selection and required VPN profiles for SSH and RDP
 - Local terminal with multi-tab workflows
 - Cloud sync and account system with encrypted key storage
 - Built-in AI chat (Navop built-in provider via `llm-connector`)
@@ -19,7 +22,7 @@ Key capabilities:
 
 ```bash
 # Run the application
-cargo run -p navop
+cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
 
 # Build
 cargo build
@@ -51,8 +54,8 @@ cargo run  # (default members include crates/story)
 cargo run --example table
 
 # Performance profiling (macOS)
-MTL_HUD_ENABLED=1 cargo run -p navop
-samply record cargo run -p navop
+MTL_HUD_ENABLED=1 cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
+samply record cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
 
 # Install system dependencies (Linux/macOS)
 script/bootstrap
@@ -66,19 +69,19 @@ script/release-tag.sh vx.y.z
 
 ## Workspace Structure
 
-The workspace uses an external `gpui-component` checkout plus the application shell crate `navop_app` (`crates/navop_app`, historically the root `main/` directory) and the Navop application crates. Edition is 2024.
+The workspace uses an external `gpui-component` checkout plus the application shell crate `optinel_app` (`crates/optinel_app`, historically the root `main/` directory) and the Optinel application crates. Edition is 2024.
 
 ### Application Layer
 
-- **`crates/navop_app`** — 应用外壳库（package `navop_app`，历史名 `main`）。负责主窗口 UI 与所有子系统编排：auth、设置、许可、更新、主页等。三个产品 bin 在 `apps/*` 里只做装配，入口：`apps/navop/src/main.rs` → `navop_app::run_with(...)`。作为普通 `crates/` 成员，它不再占用仓库根目录。
+- **`crates/optinel_app`** — 应用外壳库（package `optinel_app`，历史名 `main`）。负责主窗口 UI 与所有子系统编排：auth、设置、许可、更新、主页等。三个产品 bin 在 `apps/*` 里只做装配，入口：`apps/optinel/src/main.rs` → `optinel_app::run_with(...)`。作为普通 `crates/` 成员，它不再占用仓库根目录。
 
-The `navop` executable is GUI/update-only and does not embed database, SSH, SFTP, or tool business subcommands. A future standalone `navop-cli` should connect to the running application through Public MCP discovery and its authenticated tool interface instead of linking directly to `navop_app` or application state.
+The `optinel` executable is GUI/update-only and does not embed database, SSH, SFTP, or tool business subcommands. A future standalone `navop-cli` should connect to the running application through Public MCP discovery and its authenticated tool interface instead of linking directly to `optinel_app` or application state.
 
 ### Core Infrastructure
 
 - **`crates/core` (one-core)** — Core logic: connection management, cloud sync, AI integration, configuration, encryption (AES-GCM, Ed25519), tab container/persistence.
 - **External `gpui-component` checkout** — Reusable UI components, macros, and bundled assets.
-- **`crates/one_ui`** — Navop-owned composite components and product-specific UI.
+- **`crates/one_ui`** — Optinel composite components and product-specific UI.
 
 ### Feature Crates (Backend + View Pairs)
 
@@ -102,12 +105,12 @@ The `navop` executable is GUI/update-only and does not embed database, SSH, SFTP
 
 ## Application Initialization Flow
 
-The startup sequence in `crates/navop_app/src/lib.rs` and `crates/navop_app/src/navop_app.rs` is order-sensitive:
+The startup sequence in `crates/optinel_app/src/lib.rs` and `crates/optinel_app/src/optinel_app.rs` is order-sensitive:
 
 1. `update::handle_update_command()` — handle self-update CLI commands
 2. `load_env_files()` — 仅开发构建从 CWD / 工作区加载 `.env.local` / `.env`
 3. `Application::new().with_assets(Assets)` — create app with bundled assets
-4. `navop_app::init(cx)` — tracing, HTTP client, then subsystem init:
+4. `optinel_app::init(cx)` — tracing, HTTP client, then subsystem init:
   - `gpui_component::init(cx)` — **must be called before any UI component usage**
   - `one_core::init(cx)`, `one_ui::init(cx)` — core and UI subsystem init
   - `db_view::chatdb::agents::init(cx)` — chat DB agents
@@ -120,7 +123,7 @@ The startup sequence in `crates/navop_app/src/lib.rs` and `crates/navop_app/src/
 6. `GlobalDbState::new()` + cleanup task → `cx.set_global()`
 7. `db_view::init_ask_ai_notifier(cx)` — Ask AI notifier
 8. `DatabaseViewPluginRegistry` → `cx.set_global()`
-9. Open window with `Root::new(NavopApp, window, cx)` — **Root must be the outermost view**
+9. Open window with `Root::new(OptinelApp, window, cx)` — **Root must be the outermost view**
 
 ## Architecture Patterns
 
@@ -169,7 +172,7 @@ Text input based on Rope (`ropey` crate) with:
 
 - **Environment files**: 仅开发构建加载 `.env.local`（优先）→ `.env`（回退），搜索 CWD 与工作区根目录；Release 不读取环境文件
 - **Build-time config**: `SUPABASE_URL`, `SUPABASE_ANON_KEY` can be baked in at compile time, overridden at runtime
-- **Update URL**: the implementation currently accepts the legacy `NAVOP_UPDATE_URL` env var for compatibility
+- **Update URL**: set `OPTINEL_UPDATE_URL` to configure a fork-specific feed
 - **Log level**: `RUST_LOG` env var (default: `info`)
 
 ## Language Convention

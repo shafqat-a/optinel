@@ -16,7 +16,7 @@ pub(super) fn execute_command(command: TrayCommand, cx: &mut AsyncApp) -> anyhow
             tracing::error!("托盘退出时主窗口句柄已失效，直接退出进程");
             cx.update(|cx| cx.quit());
         }
-        anyhow::bail!("主窗口句柄不可用，无法执行托盘命令");
+        anyhow::bail!("The main window is unavailable for tray commands");
     };
 
     match command {
@@ -27,21 +27,21 @@ pub(super) fn execute_command(command: TrayCommand, cx: &mut AsyncApp) -> anyhow
             // 用刚恢复的 handle，而不是 `cx.active_window()`：窗口刚从隐藏状态激活时
             // 激活请求还挂在 GPUI 前台执行器上，此刻 active_window 可能是 None。
             cx.update_window(handle, |_, window, cx| activate_tab(&id, window, cx))
-                .context("托盘切换会话时无法操作主窗口")?;
+                .context("Could not access the main window to switch sessions from the tray")?;
         }
         TrayCommand::NewConnection => {
             restore_main_window(handle, cx)?;
             cx.update_window(handle, |_, window, cx| {
                 crate::open_new_connection(window, cx);
             })
-            .context("托盘新建连接时无法操作主窗口")?;
+            .context("Could not access the main window to create a connection from the tray")?;
         }
         TrayCommand::OpenSettings => {
             restore_main_window(handle, cx)?;
             cx.update_window(handle, |_, window, cx| {
                 crate::open_settings(window, cx);
             })
-            .context("托盘打开设置时无法操作主窗口")?;
+            .context("Could not access the main window to open settings from the tray")?;
         }
         TrayCommand::QuitApplication => {
             // 退出确认必须落在用户看得见的窗口上。恢复失败也继续往下走：用户已经
@@ -52,7 +52,7 @@ pub(super) fn execute_command(command: TrayCommand, cx: &mut AsyncApp) -> anyhow
             cx.update_window(handle, |_, window, cx| {
                 request_window_quit(handle, window, cx);
             })
-            .context("托盘退出时无法请求关闭主窗口")?;
+            .context("Could not request window closure when quitting from the tray")?;
         }
     }
 
@@ -74,7 +74,7 @@ fn restore_main_window(handle: AnyWindowHandle, cx: &mut AsyncApp) -> anyhow::Re
         return show(handle, cx);
     }
     cx.update_window(handle, |_, window, _| window.activate_window())
-        .context("激活主窗口失败")?;
+        .context("Could not activate the main window")?;
     tracing::debug!("主窗口已恢复显示");
     Ok(())
 }

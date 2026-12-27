@@ -1,5 +1,7 @@
 # Real database integration tests
 
+[Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
+
 These tests exercise the built-in database plugins against real database engines rather than mocks. They cover all-type fixtures, direct SQL scripts, errors and transactions, metadata, paginated table data, generated row CRUD, table designer CRUD, import/export, and compare/sync primitives.
 
 ## Files
@@ -32,7 +34,7 @@ export ONETCLI_TEST_MYSQL_USER=root
 export ONETCLI_TEST_MYSQL_PASSWORD='your-password'
 ```
 
-All variables except `ONETCLI_TEST_MYSQL_PASSWORD` have defaults. Tests create and drop isolated `navop_real_mysql_<pid>_<flow>` databases.
+All variables except `ONETCLI_TEST_MYSQL_PASSWORD` have defaults. Tests create and drop isolated `optinel_real_mysql_<pid>_<flow>` databases.
 
 ### PostgreSQL
 
@@ -44,7 +46,7 @@ export ONETCLI_TEST_POSTGRES_PASSWORD='' # empty is intentionally valid
 export ONETCLI_TEST_POSTGRES_DATABASE=postgres
 ```
 
-All variables except `ONETCLI_TEST_POSTGRES_PASSWORD` have defaults. Tests create and drop isolated `navop_real_pg_<pid>_<flow>` schemas.
+All variables except `ONETCLI_TEST_POSTGRES_PASSWORD` have defaults. Tests create and drop isolated `optinel_real_pg_<pid>_<flow>` schemas.
 
 ### SQL Server
 
@@ -56,7 +58,7 @@ export ONETCLI_TEST_MSSQL_PASSWORD='your-password'
 export ONETCLI_TEST_MSSQL_DATABASE=master
 ```
 
-All variables except `ONETCLI_TEST_MSSQL_PASSWORD` have defaults. `ONETCLI_TEST_MSSQL_DATABASE` must point at a database the account may create tables in; the test creates and drops an isolated `navop_meta_probe_<pid>` table inside it (default `master`).
+All variables except `ONETCLI_TEST_MSSQL_PASSWORD` have defaults. `ONETCLI_TEST_MSSQL_DATABASE` must point at a database the account may create tables in; the test creates and drops an isolated `optinel_meta_probe_<pid>` table inside it (default `master`).
 
 ## Direct commands
 

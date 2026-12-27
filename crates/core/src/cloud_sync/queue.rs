@@ -33,16 +33,16 @@ impl SyncOperation {
     /// 获取操作描述
     pub fn description(&self) -> String {
         match self {
-            SyncOperation::Upload { local_id } => format!("上传本地数据 {}", local_id),
+            SyncOperation::Upload { local_id } => format!("Upload local data {}", local_id),
             SyncOperation::UpdateCloud { local_id, cloud_id } => {
-                format!("更新云端数据 {} -> {}", local_id, cloud_id)
+                format!("Update cloud data {} -> {}", local_id, cloud_id)
             }
             SyncOperation::UpdateLocal { local_id, cloud_id } => {
-                format!("更新本地数据 {} <- {}", local_id, cloud_id)
+                format!("Update local data {} <- {}", local_id, cloud_id)
             }
-            SyncOperation::DeleteCloud(id) => format!("删除云端数据 {}", id),
-            SyncOperation::DeleteLocal(id) => format!("删除本地数据 {}", id),
-            SyncOperation::Download(id) => format!("下载云端数据 {}", id),
+            SyncOperation::DeleteCloud(id) => format!("Delete cloud data {}", id),
+            SyncOperation::DeleteLocal(id) => format!("Delete local data {}", id),
+            SyncOperation::Download(id) => format!("Download cloud data {}", id),
         }
     }
 
@@ -201,7 +201,7 @@ impl OperationQueue {
             self.failed.push(operation);
         } else {
             tracing::warn!(
-                "操作 {:?} 达到最大重试次数 {}，已放弃",
+                "Stopped operation {:?} after {} retries.",
                 operation.operation,
                 self.max_retries
             );

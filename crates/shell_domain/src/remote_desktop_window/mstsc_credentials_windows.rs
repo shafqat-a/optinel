@@ -105,7 +105,7 @@ pub(crate) fn store_temporary(
         return Ok(managed_lease(credentials));
     }
     let existing = read_credential(&credentials.target)?;
-    if existing.is_some() && !existing.as_ref().is_some_and(is_navop_temporary) {
+    if existing.is_some() && !existing.as_ref().is_some_and(is_optinel_temporary) {
         blob.zeroize();
         return Ok(unmanaged_lease(credentials));
     }
@@ -165,7 +165,7 @@ fn current_credential_matches(
     expected: &ActiveCredential,
 ) -> windows::core::Result<bool> {
     Ok(read_credential(target)?.is_some_and(|credential| {
-        is_navop_temporary(&credential)
+        is_optinel_temporary(&credential)
             && credential.username == expected.username
             && credential.blob == expected.blob
     }))
@@ -194,9 +194,9 @@ fn read_credential(target: &str) -> windows::core::Result<Option<CredentialSnaps
     Ok(Some(snapshot))
 }
 
-fn is_navop_temporary(credential: &CredentialSnapshot) -> bool {
+fn is_optinel_temporary(credential: &CredentialSnapshot) -> bool {
     credential.persist == CRED_PERSIST_SESSION
-        && credential.comment == super::NAVOP_CREDENTIAL_MARKER
+        && credential.comment == super::OPTINEL_CREDENTIAL_MARKER
 }
 
 fn password_blob(password: &str) -> Vec<u8> {
@@ -217,7 +217,7 @@ fn write_or_zeroize(
 fn write_temporary(credentials: &MstscCredentials, blob: &[u8]) -> windows::core::Result<()> {
     let mut target = wide_null(&credentials.target);
     let mut username = wide_null(&credentials.username);
-    let mut comment = wide_null(super::NAVOP_CREDENTIAL_MARKER);
+    let mut comment = wide_null(super::OPTINEL_CREDENTIAL_MARKER);
     let credential = CREDENTIALW {
         Type: CRED_TYPE_GENERIC,
         TargetName: PWSTR(target.as_mut_ptr()),

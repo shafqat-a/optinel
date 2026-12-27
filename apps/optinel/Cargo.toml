@@ -1,0 +1,34 @@
+[package]
+homepage.workspace = true
+repository.workspace = true
+description.workspace = true
+name = "optinel"
+version = "0.28.2"
+edition.workspace = true
+publish = false
+
+# 全量产品：领域特性（database / shell）常开，与全量应用一致。
+# 发布流水线会按 target 显式开关 wasm-components / windows-native-rdp，并从
+# 默认集里剔掉 nsh-host（32 位 Windows 的 quickjs-jit 没有可用 JIT），
+# 所以这几个特性必须由本包转发给 `optinel_app` 与 `shell_domain`，不能只依赖
+# 依赖项的默认特性。
+[features]
+default = ["wasm-components", "windows-native-rdp", "nsh-host"]
+wasm-components = ["optinel_app/wasm-components"]
+windows-native-rdp = ["optinel_app/windows-native-rdp"]
+nsh-host = ["optinel_app/nsh-host", "optinel_app/nsh-db", "optinel_app/nsh-terminal", "shell_domain/nsh-host"]
+builtin-mongodb = ["optinel_app/builtin-mongodb", "data_domain/builtin-mongodb"]
+
+[dependencies]
+optinel_app = { path = "../../crates/optinel_app", default-features = false, features = ["database", "shell"] }
+domain_api = { workspace = true }
+gpui = { workspace = true }
+anyhow = { workspace = true }
+shell_domain = { workspace = true }
+data_domain = { workspace = true }
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winresource = "0.1"

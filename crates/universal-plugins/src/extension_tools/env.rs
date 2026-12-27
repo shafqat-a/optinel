@@ -27,7 +27,7 @@ pub fn validate_arguments(schema: &Value, arguments: &Value) -> Result<Value, ag
     };
     let Some(args) = arguments.as_object() else {
         return Err(invalid_arguments(format!(
-            "参数必须是 JSON 对象，实际是 {}",
+            "Expected a JSON object for parameters, received {}",
             type_name(arguments)
         )));
     };
@@ -46,7 +46,7 @@ pub fn validate_arguments(schema: &Value, arguments: &Value) -> Result<Value, ag
         match args.get(name) {
             None | Some(Value::Null) => {
                 if required.contains(&name.as_str()) {
-                    return Err(invalid_arguments(format!("缺少必填参数 `{name}`")));
+                    return Err(invalid_arguments(format!("Missing required parameter `{name}`")));
                 }
                 // default 不注入：provider 自己处理缺省。
             }
@@ -65,11 +65,11 @@ pub fn validate_arguments(schema: &Value, arguments: &Value) -> Result<Value, ag
 
     let cleaned = Value::Object(cleaned);
     let size = serde_json::to_vec(&cleaned).map_err(|err| {
-        invalid_arguments(format!("参数序列化失败：{err}"))
+        invalid_arguments(format!("Failed to serialize parameters: {err}"))
     })?;
     if size.len() > MAX_ARGUMENT_BYTES {
         return Err(invalid_arguments(format!(
-            "参数序列化后 {} 字节，超过上限 {} 字节",
+            "Serialized parameters use {} bytes. The limit is {} bytes.",
             size.len(),
             MAX_ARGUMENT_BYTES
         )));
@@ -96,7 +96,7 @@ fn validate_property(
     };
     if !matches {
         return Err(invalid_arguments(format!(
-            "参数 `{name}` 需要 {expected}，实际是 {}",
+            "Parameter `{name}` requires {expected}, received {}",
             type_name(value)
         )));
     }
@@ -109,7 +109,7 @@ fn validate_property(
             let allowed_text: Vec<String> =
                 allowed.iter().map(|c| c.to_string()).collect();
             return Err(invalid_arguments(format!(
-                "参数 `{name}` 的取值 {value_text} 不在枚举 {} 里",
+                "Value {value_text} for parameter `{name}` is not among the allowed values: {}",
                 allowed_text.join("/")
             )));
         }
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn non_object_arguments_are_rejected() {
         let err = validate_arguments(&schema(), &json!("hello")).unwrap_err();
-        assert!(err.to_string().contains("JSON 对象"), "{}", err);
+        assert!(err.to_string().contains("JSON object"), "{}", err);
     }
 
     #[test]
@@ -219,7 +219,7 @@ mod tests {
             "properties": { "name": { "type": "string" } }
         });
         let err = validate_arguments(&schema, &json!({ "name": long_name })).unwrap_err();
-        assert!(err.to_string().contains("超过上限"), "{}", err);
+        assert!(err.to_string().contains("The limit is"), "{}", err);
     }
 
     #[test]
@@ -233,6 +233,6 @@ mod tests {
         });
         // 缺 name 时按 required 报错，而不是把 default 填进去。
         let err = validate_arguments(&schema, &json!({})).unwrap_err();
-        assert!(err.to_string().contains("必填"), "{}", err);
+        assert!(err.to_string().contains("Missing required"), "{}", err);
     }
 }

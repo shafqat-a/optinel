@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * Control plane for the navop AI automation workflow.
+ * Control plane for the optinel AI automation workflow.
  *
  * Everything in this file is pure / deterministic: it never calls a model and
  * never touches the network. The workflow freezes this file into $RUNNER_TEMP

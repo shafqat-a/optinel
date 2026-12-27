@@ -1,6 +1,6 @@
 //! 公共 MCP 宿主的领域工具集装配契约。
 //!
-//! 应用外壳（`navop_app`）不感知任何领域 crate：它把需要装配的工具集开关交给本契约，
+//! 应用外壳（`optinel_app`）不感知任何领域 crate：它把需要装配的工具集开关交给本契约，
 //! 由各领域包（`shell_domain` / `data_domain`）返回自己的 `ToolRegistry`。
 
 use gpui::App;

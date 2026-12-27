@@ -32,7 +32,7 @@ pub fn normalize_theme_source(path: &Path, source: &str) -> Result<String, Strin
     };
 
     if set.themes.is_empty() {
-        return Err("主题文件中没有可用主题".to_string());
+        return Err("No usable themes found in this file.".to_string());
     }
     serde_json::to_string_pretty(&set).map_err(|error| error.to_string())
 }
@@ -65,13 +65,13 @@ fn parse_structured(value: Value, path: &Path) -> Result<ThemeSet, String> {
         return Ok(single_theme_set(parse_vscode_theme(&value, path, 1)?));
     }
 
-    Err("无法识别主题格式；支持 GPUI、VS Code、Alacritty YAML/TOML 和 iTerm2".to_string())
+    Err("Unknown theme format. Use GPUI, VS Code, Alacritty YAML or TOML, or iTerm2.".to_string())
 }
 
 fn parse_vscode_theme(value: &Value, path: &Path, index: usize) -> Result<ThemeConfig, String> {
     let object = value
         .as_object()
-        .ok_or_else(|| "VS Code 主题条目必须是对象".to_string())?;
+        .ok_or_else(|| "Each VS Code theme entry must be an object.".to_string())?;
     let colors = object
         .get("colors")
         .and_then(Value::as_object)
@@ -197,7 +197,7 @@ fn parse_alacritty(value: Value) -> Result<ThemeSet, String> {
         .get("colors")
         .unwrap_or(&value)
         .as_object()
-        .ok_or_else(|| "Alacritty colors 必须是对象".to_string())?;
+        .ok_or_else(|| "Alacritty colors must be an object.".to_string())?;
     let primary = colors
         .get("primary")
         .and_then(Value::as_object)
@@ -242,7 +242,7 @@ fn parse_iterm(source: &str, path: &Path) -> Result<ThemeSet, String> {
         .map_err(|error| error.to_string())?;
     let dict = value
         .as_dictionary()
-        .ok_or_else(|| "iTerm2 主题必须是 plist 字典".to_string())?;
+        .ok_or_else(|| "An iTerm2 theme must be a plist dictionary.".to_string())?;
     let background = plist_color(dict, "Background Color");
     let foreground = plist_color(dict, "Foreground Color");
     let cursor = plist_color(dict, "Cursor Color").or_else(|| foreground.clone());

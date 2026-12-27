@@ -190,9 +190,9 @@ impl MongoOperation {
 
     fn description(self) -> &'static str {
         match self {
-            Self::ListConnections => "List active MongoDB connections in the running Navop app.",
+            Self::ListConnections => "List active MongoDB connections in the running Optinel app.",
             _ => {
-                "Execute this MongoDB operation through an active connection owned by the running Navop app. JSON document values use MongoDB Extended JSON and are converted to BSON in the Rust host."
+                "Execute this MongoDB operation through an active connection owned by the running Optinel app. JSON document values use MongoDB Extended JSON and are converted to BSON in the Rust host."
             }
         }
     }

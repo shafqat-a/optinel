@@ -331,7 +331,7 @@ impl DatabaseSidebar {
         if !has_view {
             tracing::warn!(
                 panel = %id,
-                "扩展面板没有可用视图（宿主未注册或面板已失效）"
+                "No view is available for this extension panel. The host is unregistered or the panel has expired."
             );
             return;
         }

@@ -630,11 +630,11 @@ mod group_tests {
     #[test]
     fn workspace_group_label_uses_directory_name() {
         let sessions = vec![
-            SessionSummary::new("a", "s", 1).with_workspace_root(Some("/home/u/navop".into())),
+            SessionSummary::new("a", "s", 1).with_workspace_root(Some("/home/u/optinel".into())),
         ];
         let groups = group_sessions_by_workspace(&filter_sessions(&sessions, ""));
 
-        assert_eq!("navop", groups[0].label().as_ref());
+        assert_eq!("optinel", groups[0].label().as_ref());
     }
 
     /// 时间桶按**本地日历天**切,而 `now` 自身要先对齐到本地零点再比。

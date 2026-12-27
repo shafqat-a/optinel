@@ -26,7 +26,7 @@ pub async fn resolve_server(mode: X11ServerMode) -> X11Resolution {
                 match embedded(mode).await {
                     Ok(resolution) => Ok(resolution),
                     Err(embedded_error) => Err(X11ComponentError::Config(format!(
-                        "外置 X server 不可用：{external_error}；内置 X server 不可用：{embedded_error}"
+                        "External X server unavailable: {external_error}. Built-in X server unavailable: {embedded_error}"
                     ))),
                 }
             }
@@ -51,7 +51,7 @@ pub async fn reinstall() -> Result<String, X11ComponentError> {
         all(target_os = "macos", target_arch = "aarch64")
     )) {
         return Err(X11ComponentError::UnsupportedPlatform(format!(
-            "{}；可改用外置 XQuartz",
+            "{}. You can switch to external XQuartz.",
             std::env::consts::OS
         )));
     }
@@ -71,7 +71,7 @@ async fn external_proxy(proxy: X11Proxy) -> Result<X11Resolution, X11ComponentEr
     proxy
         .probe_local(Duration::from_secs(2))
         .await
-        .map_err(|error| X11ComponentError::Config(format!("外置 X11 握手失败：{error}")))?;
+        .map_err(|error| X11ComponentError::Config(format!("External X11 handshake failed: {error}")))?;
     let server = endpoint_name(proxy.endpoint());
     Ok(X11Resolution {
         proxy: Some(proxy),
@@ -88,7 +88,7 @@ async fn embedded(mode: X11ServerMode) -> Result<X11Resolution, X11ComponentErro
         all(target_os = "macos", target_arch = "aarch64")
     )) {
         return Err(X11ComponentError::UnsupportedPlatform(format!(
-            "{}；可改用外置 XQuartz",
+            "{}. You can switch to external XQuartz.",
             std::env::consts::OS
         )));
     }
@@ -97,7 +97,7 @@ async fn embedded(mode: X11ServerMode) -> Result<X11Resolution, X11ComponentErro
     // 状态面板会显示成「安装失败」而不是「本构建未内嵌」。
     if manual.is_none() && !crate::bundle::bundled() {
         return Err(X11ComponentError::Config(
-            "当前构建未内嵌 X11 组件（未启用 x11-bundled 特性），请改用外置 X server".into(),
+            "This build does not include the X11 component (x11-bundled is off). Use an external X server.".into(),
         ));
     }
     let spec = match manual {
@@ -113,7 +113,7 @@ async fn embedded(mode: X11ServerMode) -> Result<X11Resolution, X11ComponentErro
 }
 
 fn manual_binary() -> Option<PathBuf> {
-    std::env::var_os("NAVOP_X11_YSERVER_PATH")
+    std::env::var_os("OPTINEL_X11_YSERVER_PATH")
         .filter(|path| !path.is_empty())
         .map(PathBuf::from)
 }
@@ -188,7 +188,7 @@ mod tests {
     async fn embedded_without_the_bundled_component_is_a_config_error() {
         let error = embedded(X11ServerMode::Embedded).await.unwrap_err();
         assert!(
-            matches!(error, X11ComponentError::Config(ref message) if message.contains("未内嵌 X11 组件")),
+            matches!(error, X11ComponentError::Config(ref message) if message.contains("does not include the X11 component")),
             "unexpected error: {error:?}"
         );
     }

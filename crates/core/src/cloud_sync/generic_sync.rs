@@ -126,7 +126,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
             operations.push(SyncOperation::Upload { local_id });
         } else {
             result.errors.push(format!(
-                "上传{}失败 {}: 缺少本地 ID",
+                "Could not upload {} {}: missing local ID",
                 type_name,
                 item.item_name()
             ));
@@ -141,7 +141,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
             });
         } else {
             result.errors.push(format!(
-                "更新云端{}失败 {}: 缺少本地 ID",
+                "Could not update {} {} in the cloud: missing local ID",
                 type_name,
                 item.item_name()
             ));
@@ -165,7 +165,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                 .unwrap_or_else(|| cloud_data.id.clone());
             result
                 .errors
-                .push(format!("更新本地{}失败 {}: 缺少本地 ID", type_name, name));
+                .push(format!("Could not update {} {} locally: missing local ID", type_name, name));
         }
     }
 
@@ -180,7 +180,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
             SyncOperation::Upload { local_id } => {
                 let Some(local_item) = local_item_map.get(&local_id) else {
                     result.errors.push(format!(
-                        "上传{}失败 {}: 本地数据不存在",
+                        "Could not upload {} {}: local data not found",
                         type_name, local_id
                     ));
                     continue;
@@ -194,14 +194,14 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                         }
                         Err(e) => {
                             let msg =
-                                format!("上传{}失败 {}: {}", type_name, local_item.item_name(), e);
+                                format!("Could not upload {} {}: {}", type_name, local_item.item_name(), e);
                             result.errors.push(msg.clone());
                             queue.mark_failed(queued_operation, msg);
                         }
                     },
                     Err(e) => {
                         let msg =
-                            format!("上传{}失败 {}: {}", type_name, local_item.item_name(), e);
+                            format!("Could not upload {} {}: {}", type_name, local_item.item_name(), e);
                         result.errors.push(msg.clone());
                         queue.mark_failed(queued_operation, msg);
                     }
@@ -210,14 +210,14 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
             SyncOperation::UpdateCloud { local_id, cloud_id } => {
                 let Some(local_item) = local_item_map.get(&local_id) else {
                     result.errors.push(format!(
-                        "更新云端{}失败 {}: 本地数据不存在",
+                        "Could not update {} {} in the cloud: local data not found",
                         type_name, local_id
                     ));
                     continue;
                 };
                 let Some(cloud_data) = cloud_data_map.get(&cloud_id) else {
                     result.errors.push(format!(
-                        "更新云端{}失败 {}: 云端数据不存在",
+                        "Could not update {} {} in the cloud: cloud data not found",
                         type_name, cloud_id
                     ));
                     continue;
@@ -230,7 +230,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                     }
                     Err(e) => {
                         let msg = format!(
-                            "更新云端{}失败 {}: {}",
+                            "Could not update {} {} in the cloud: {}",
                             type_name,
                             local_item.item_name(),
                             e
@@ -243,14 +243,14 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
             SyncOperation::UpdateLocal { local_id, cloud_id } => {
                 let Some(local_item) = local_item_map.get(&local_id) else {
                     result.errors.push(format!(
-                        "更新本地{}失败 {}: 本地数据不存在",
+                        "Could not update {} {} locally: local data not found",
                         type_name, local_id
                     ));
                     continue;
                 };
                 let Some(cloud_data) = cloud_data_map.get(&cloud_id) else {
                     result.errors.push(format!(
-                        "更新本地{}失败 {}: 云端数据不存在",
+                        "Could not update {} {} locally: cloud data not found",
                         type_name, cloud_id
                     ));
                     continue;
@@ -266,7 +266,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                         tracing::info!("[更新本地{}] 成功: {}", type_name, name);
                     }
                     Err(e) => {
-                        let msg = format!("更新本地{}失败 {}: {}", type_name, name, e);
+                        let msg = format!("Could not update {} {} locally: {}", type_name, name, e);
                         result.errors.push(msg.clone());
                         queue.mark_failed(queued_operation, msg);
                     }
@@ -275,7 +275,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
             SyncOperation::Download(cloud_id) => {
                 let Some(cloud_data) = cloud_data_map.get(&cloud_id) else {
                     result.errors.push(format!(
-                        "下载{}失败 {}: 云端数据不存在",
+                        "Could not download {} {}: cloud data not found",
                         type_name, cloud_id
                     ));
                     continue;
@@ -291,7 +291,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                         tracing::info!("[下载{}] 成功: {}", type_name, name);
                     }
                     Err(e) => {
-                        let msg = format!("下载{}失败 {}: {}", type_name, name, e);
+                        let msg = format!("Could not download {} {}: {}", type_name, name, e);
                         result.errors.push(msg.clone());
                         queue.mark_failed(queued_operation, msg);
                     }
@@ -309,7 +309,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                         tracing::info!("[删除云端{}] 成功: {}", type_name, cloud_id);
                     }
                     Err(e) => {
-                        let msg = format!("删除云端{}失败 {}: {}", type_name, cloud_id, e);
+                        let msg = format!("Could not delete {} {} from the cloud: {}", type_name, cloud_id, e);
                         result.errors.push(msg.clone());
                         queue.mark_failed(queued_operation, msg);
                     }
@@ -321,7 +321,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
                     tracing::info!("[删除本地{}] 成功: {}", type_name, local_id);
                 }
                 Err(e) => {
-                    let msg = format!("删除本地{}失败 {}: {}", type_name, local_id, e);
+                    let msg = format!("Could not delete {} {} locally: {}", type_name, local_id, e);
                     result.errors.push(msg.clone());
                     queue.mark_failed(queued_operation, msg);
                 }
@@ -337,7 +337,7 @@ pub(crate) async fn generic_sync<H: SyncTypeHandler>(
         tracing::warn!("[{}] 同步收尾失败: {}", type_name, error);
         result
             .errors
-            .push(format!("{}同步收尾失败: {}", type_name, error));
+            .push(format!("Could not finish syncing {}: {}", type_name, error));
     }
 
     Ok(result)
@@ -595,7 +595,7 @@ async fn upload_item<H: SyncTypeHandler>(
         let service = engine
             .crypto_service
             .read()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
         handler.encrypt(engine, &service, item, &teams)?
     };
 
@@ -620,7 +620,7 @@ async fn update_cloud_item<H: SyncTypeHandler>(
         let service = engine
             .crypto_service
             .read()
-            .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+            .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
         let mut data = handler.encrypt(engine, &service, item, &teams)?;
         data.id = cloud_data.id.clone();
         data.version = cloud_data.version;
@@ -645,7 +645,7 @@ async fn download_item<H: SyncTypeHandler>(
     let service = engine
         .crypto_service
         .read()
-        .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+        .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
     let mut local_item = handler.decrypt(&service, cloud_data)?;
     local_item.set_local_id(None);
@@ -665,7 +665,7 @@ async fn download_and_update_item<H: SyncTypeHandler>(
     let service = engine
         .crypto_service
         .read()
-        .map_err(|_| SyncError::StorageError("同步服务锁获取失败".to_string()))?;
+        .map_err(|_| SyncError::StorageError("Could not lock the sync service".to_string()))?;
 
     let mut updated = handler.decrypt(&service, cloud_data)?;
     updated.set_local_id(existing.local_id());

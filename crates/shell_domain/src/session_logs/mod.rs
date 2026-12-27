@@ -182,7 +182,7 @@ impl SessionLogsPage {
         self.selected_ids.extend(
             self.filtered_entries(cx)
                 .into_iter()
-                .map(|entry| entry.header.navop.recording_id),
+                .map(|entry| entry.header.optinel.recording_id),
         );
     }
 
@@ -207,7 +207,7 @@ fn prune_selection(selected_ids: &mut HashSet<String>, entries: &[SessionLogEntr
     selected_ids.retain(|id| {
         entries
             .iter()
-            .any(|entry| entry.header.navop.recording_id == *id)
+            .any(|entry| entry.header.optinel.recording_id == *id)
     });
 }
 

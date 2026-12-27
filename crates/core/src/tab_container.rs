@@ -13,6 +13,7 @@ use crate::tab_navigation::{ActiveTabSlot, tab_number_target};
 use crate::tab_switcher::{TabSwitcherEntry, open_tab_switcher_dialog};
 #[path = "terminal_status.rs"]
 mod terminal_status;
+mod traffic_lights;
 pub use terminal_status::CommandPhase;
 use terminal_status::TerminalStatus;
 use gpui::{Animation, AnimationExt, KeyBinding};
@@ -4632,7 +4633,7 @@ impl TabContainer {
             .inactive_tab_bg_color
             .unwrap_or(gpui::transparent_black());
         // 活动页签的前景取主题专门给 tab 留的 active 前景（缺失时才回落到
-        // foreground），它一定比 tab.foreground 亮；Navop Dark 里
+        // foreground），它一定比 tab.foreground 亮；Optinel Dark 里
         // tab.foreground 与 muted.foreground 同为 #98a3b3，若仍用它，
         // 选中页签的文字和非活动页签一模一样。
         let text_color = self.tab_text_color.unwrap_or(theme.tab_active_foreground);
@@ -4654,6 +4655,7 @@ impl TabContainer {
         // 与非活动页签同用中性 border 时，选中态只剩一两档底色亮度差，
         // 深色主题下几乎看不出哪个是当前页签。
         let active_tab_border_color = theme.list_active_border;
+        let tab_radius = theme.radius;
         let drag_border_color = theme.drag_border;
         let active_index = self.active_index;
         let mut left_padding = self.left_padding.unwrap_or(px(8.0));
@@ -4738,6 +4740,9 @@ impl TabContainer {
             .bg(bg_color)
             .items_center()
             .child(left_window_drag_region)
+            .when(is_linux && show_window_controls, |bar| {
+                bar.child(self.render_traffic_lights(window, cx))
+            })
             .when(
                 self.reserve_navigation_sidebar_toggle
                     || navigation_sidebar_expanded.is_some()
@@ -4864,12 +4869,13 @@ impl TabContainer {
                             .px_2p5()
                             .when(pinned_index + 1 < pinned_tab_count, |el| el.mr(px(5.0)))
                             .when_some(top_padding, |el, padding| el.mt(padding))
-                            .rounded(px(6.0))
+                            .rounded(tab_radius)
                             .border_1()
                             .border_color(inactive_tab_border_color)
                             .when(is_pinned_active, |el| {
                                 el.bg(active_tab_color)
                                     .border_color(active_tab_border_color)
+                                    .shadow_xs()
                             })
                             .when(!is_pinned_active, |el| {
                                 el.hover(move |style| style.bg(hover_tab_color))
@@ -5037,12 +5043,13 @@ impl TabContainer {
                             .min_w(tab_min_width)
                             .max_w(tab_max_width)
                             .px_2p5()
-                            .rounded(px(5.0))
+                            .rounded(tab_radius)
                             .border_1()
                             .border_color(inactive_tab_border_color)
                             .when(is_active, |el| {
                                 el.bg(active_tab_color)
                                     .border_color(active_tab_border_color)
+                                    .shadow_xs()
                             })
                             .when(!is_active, |el| {
                                 el.hover(move |style| style.bg(hover_tab_color))
@@ -5615,40 +5622,37 @@ impl TabContainer {
                     .unwrap_or(false);
                 el.child(self.render_always_on_top_button(on_toggle, is_active, cx))
             })
-            .child(self.render_control_button(
-                "minimize",
-                IconName::WindowMinimize,
-                WindowControlArea::Min,
-                is_linux,
-                is_windows,
-                false,
-                None,
-                cx,
-            ))
-            .child(self.render_control_button(
-                if is_maximized { "restore" } else { "maximize" },
-                if is_maximized {
-                    IconName::WindowRestore
-                } else {
-                    IconName::WindowMaximize
-                },
-                WindowControlArea::Max,
-                is_linux,
-                is_windows,
-                false,
-                None,
-                cx,
-            ))
-            .child(self.render_control_button(
-                "close",
-                IconName::WindowClose,
-                WindowControlArea::Close,
-                is_linux,
-                is_windows,
-                true,
-                self.on_close_window.clone(),
-                cx,
-            ))
+            .when(!is_linux, |controls| {
+                controls
+                    .child(self.render_control_button(
+                        "minimize",
+                        IconName::WindowMinimize,
+                        WindowControlArea::Min,
+                        is_windows,
+                        false,
+                        cx,
+                    ))
+                    .child(self.render_control_button(
+                        if is_maximized { "restore" } else { "maximize" },
+                        if is_maximized {
+                            IconName::WindowRestore
+                        } else {
+                            IconName::WindowMaximize
+                        },
+                        WindowControlArea::Max,
+                        is_windows,
+                        false,
+                        cx,
+                    ))
+                    .child(self.render_control_button(
+                        "close",
+                        IconName::WindowClose,
+                        WindowControlArea::Close,
+                        is_windows,
+                        true,
+                        cx,
+                    ))
+            })
     }
 
     fn render_control_button(
@@ -5656,10 +5660,8 @@ impl TabContainer {
         id: &'static str,
         icon: IconName,
         control_area: WindowControlArea,
-        is_linux: bool,
         is_windows: bool,
         is_close: bool,
-        on_close_window: Option<Arc<dyn Fn(&mut Window, &mut App) + Send + Sync>>,
         cx: &App,
     ) -> impl IntoElement {
         let foreground = cx.theme().foreground;
@@ -5699,27 +5701,6 @@ impl TabContainer {
                 // 否则 GPUI 的 Windows hit-test 会让先注册的 Drag 抢占
                 // Min/Max/Close，进而把按钮交互误判成标题栏拖动或还原。
                 this.occlude().window_control_area(control_area)
-            })
-            .when(is_linux, move |this| {
-                this.on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                    window.prevent_default();
-                    cx.stop_propagation();
-                })
-                .on_click(move |_, window, cx| {
-                    cx.stop_propagation();
-                    match control_area {
-                        WindowControlArea::Min => window.minimize_window(),
-                        WindowControlArea::Max => window.zoom_window(),
-                        WindowControlArea::Close => {
-                            if let Some(on_close_window) = on_close_window.clone() {
-                                on_close_window(window, cx);
-                            } else {
-                                window.remove_window();
-                            }
-                        }
-                        _ => {}
-                    }
-                })
             })
             // Caption assets contain fixed black fills; tint them with the button's theme color.
             .child(Icon::new(icon).mono().with_size(Size::Small))

@@ -23,10 +23,10 @@ pub struct TerminalHighlightRule {
 impl TerminalHighlightRule {
     pub fn validate(&self) -> Result<(), String> {
         if self.pattern.trim().is_empty() {
-            return Err("正则不能为空".into());
+            return Err("Enter a regular expression.".into());
         }
         if self.foreground.is_none() && self.background.is_none() {
-            return Err("至少设置一种颜色".into());
+            return Err("Choose at least one color.".into());
         }
         Ok(())
     }
@@ -483,6 +483,20 @@ mod tests {
     }
 
     #[test]
+    fn terminal_font_size_is_independent_of_interface_zoom() {
+        let app_settings = AppSettings {
+            font_size: 18.,
+            ui_scale_percent: 150,
+            terminal_font_size: 13.,
+            ..AppSettings::default()
+        };
+
+        let settings =
+            TerminalSettings::from_parts(&app_settings, &TerminalLocalSettings::default());
+        assert_eq!(13., settings.font_size);
+    }
+
+    #[test]
     fn terminal_settings_reads_line_height_scale_from_app_settings() {
         let app_settings = AppSettings {
             terminal_line_height_scale: 1.75,
@@ -543,7 +557,7 @@ mod tests {
     fn terminal_settings_reads_tmux_integration_from_app_settings() {
         let app_settings = AppSettings {
             terminal_tmux_integration: false,
-            terminal_tmux_socket: "/tmp/navop.sock".to_string(),
+            terminal_tmux_socket: "/tmp/optinel.sock".to_string(),
             ..AppSettings::default()
         };
 
@@ -551,7 +565,7 @@ mod tests {
             TerminalSettings::from_parts(&app_settings, &TerminalLocalSettings::default());
 
         assert!(!settings.tmux_integration);
-        assert_eq!(settings.tmux_socket, "/tmp/navop.sock");
+        assert_eq!(settings.tmux_socket, "/tmp/optinel.sock");
     }
 
     #[test]

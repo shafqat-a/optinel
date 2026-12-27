@@ -49,7 +49,7 @@ impl MainThread {
         cx.spawn(async move |cx| {
             while let Some((job, done)) = receiver.recv().await {
                 // 主线程已退出时 `update` 会拿到 Err：放弃应答，让等待方看到
-                // "主线程已关闭"，而不是永远等下去。
+                // "The main thread has stopped"，而不是永远等下去。
                 // `update` 直接返回闭包的结果（不再套一层 Result）：
                 // 任务自己带回来的错误原样交给等待方。
                 let _ = done.send(cx.update(job));
@@ -83,11 +83,11 @@ impl MainThread {
         self.queue
             .sender
             .send((job, done))
-            .map_err(|_| "主线程队列已关闭".to_string())?;
-        let boxed = wait.await.map_err(|_| "主线程已关闭".to_string())??;
+            .map_err(|_| "The main thread queue is closed".to_string())?;
+        let boxed = wait.await.map_err(|_| "The main thread has stopped".to_string())??;
         boxed
             .downcast::<T>()
             .map(|value| *value)
-            .map_err(|_| "主线程任务返回了意外的类型".to_string())
+            .map_err(|_| "The main thread task returned an unexpected type".to_string())
     }
 }

@@ -54,13 +54,13 @@ impl ExtensionProvider for LanguageExtensionProvider {
 
 fn describe_language(name: &str, file_extensions: &[String]) -> String {
     if file_extensions.is_empty() {
-        format!("Tree-sitter {name} 语法")
+        format!("Tree-sitter grammar for {name}")
     } else {
         let exts = file_extensions
             .iter()
             .map(|extension| format!(".{extension}"))
             .collect::<Vec<_>>()
             .join(", ");
-        format!("Tree-sitter {name} 语法 ({exts})")
+        format!("Tree-sitter grammar for {name} ({exts})")
     }
 }

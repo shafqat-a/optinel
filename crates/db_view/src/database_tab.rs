@@ -3,9 +3,9 @@ use std::path::PathBuf;
 
 use crate::database_objects_tab::DatabaseObjectsPanel;
 use crate::database_toolbar::{
-    DatabaseToolbarAction, DatabaseToolbarItem, WORKSPACE_TOOLBAR_HEIGHT,
-    WORKSPACE_TOOLBAR_HOVER_ALPHA, WORKSPACE_TOOLBAR_ITEM_HEIGHT, WORKSPACE_TOOLBAR_ITEM_RADIUS,
-    WORKSPACE_TOOLBAR_ITEM_WIDTH, database_toolbar_items, toolbar_item_icon, toolbar_item_label,
+    COMPACT_TOOLBAR_HEIGHT, COMPACT_TOOLBAR_ITEM_SIZE, DatabaseToolbarAction, DatabaseToolbarItem,
+    WORKSPACE_TOOLBAR_HEIGHT, WORKSPACE_TOOLBAR_ITEM_HEIGHT, WORKSPACE_TOOLBAR_MIN_ITEM_WIDTH,
+    compact_toolbar, database_toolbar_items, toolbar_item_icon, toolbar_item_label,
     toolbar_tone_color,
 };
 use crate::database_users_tab::DatabaseUsersTab;
@@ -27,6 +27,7 @@ use gpui::{
     StatefulInteractiveElement as _, Style, Styled, Task, Window, div, prelude::FluentBuilder, px,
 };
 use gpui_component::WindowExt;
+use gpui_component::button::{Button, ButtonCustomVariant, ButtonVariants as _};
 use gpui_component::input::{Input, InputEvent, InputState};
 use gpui_component::{
     ActiveTheme, ElementExt as _, Icon, Sizable, Size, h_flex, notification::Notification, v_flex,
@@ -44,6 +45,7 @@ use one_core::{
     storage::StoredConnection,
     tab_container::{TabContainer, TabContent, TabContentEvent, TabItem},
 };
+use one_ui::fonts::InterfaceText;
 use one_ui::resize_handle::{HandlePlacement, ResizePanel, resize_handle};
 use rust_i18n::t;
 use uuid::Uuid;
@@ -199,6 +201,7 @@ pub struct DatabaseTabView {
     sidebar_panel_size: Pixels,
     bottom_extension_panel_height: Pixels,
     sidebar_render_mode: DatabaseSidebarRenderMode,
+    compact_toolbar: bool,
     resizing: Option<ResizingPanel>,
     bounds: Bounds<Pixels>,
 }
@@ -355,6 +358,7 @@ impl DatabaseTabView {
             sidebar_panel_size: DATABASE_TOOLS_SIDEBAR_DEFAULT_WIDTH,
             bottom_extension_panel_height: DATABASE_EXTENSION_BOTTOM_PANEL_HEIGHT,
             sidebar_render_mode: DatabaseSidebarRenderMode::Embedded,
+            compact_toolbar: false,
             resizing: None,
             bounds: Bounds::default(),
         };
@@ -878,9 +882,25 @@ impl DatabaseTabView {
             .filter(|item| self.should_render_toolbar_item(item, cx))
             .collect::<Vec<_>>();
 
+        let view = cx.entity();
+        let count = items.len();
+        let compact = self.compact_toolbar;
         h_flex()
             .id("database-workspace-toolbar")
-            .h(WORKSPACE_TOOLBAR_HEIGHT)
+            .h(if compact {
+                COMPACT_TOOLBAR_HEIGHT
+            } else {
+                WORKSPACE_TOOLBAR_HEIGHT
+            })
+            .on_prepaint(move |bounds, window, cx| {
+                let next = compact_toolbar(bounds.size.width, count, window.rem_size());
+                if next != compact {
+                    view.update(cx, |view, cx| {
+                        view.compact_toolbar = next;
+                        cx.notify();
+                    });
+                }
+            })
             .w_full()
             .flex_shrink_0()
             .items_center()
@@ -908,31 +928,43 @@ impl DatabaseTabView {
 
     fn render_toolbar_item(&self, item: DatabaseToolbarItem, cx: &mut Context<Self>) -> AnyElement {
         let color = toolbar_tone_color(item.tone, cx);
-        let hover_bg = cx.theme().muted.opacity(WORKSPACE_TOOLBAR_HOVER_ALPHA);
-        let border = cx.theme().border.opacity(0.0);
-        let hover_border = cx.theme().border;
+        let label = t!(item.label_i18n_key).to_string();
         let action = item.action;
-
-        div()
-            .id(item.id)
-            .w(WORKSPACE_TOOLBAR_ITEM_WIDTH)
-            .h(WORKSPACE_TOOLBAR_ITEM_HEIGHT)
+        let icon = toolbar_item_icon(item.icon, color);
+        let button = Button::new(item.id)
+            .custom(
+                ButtonCustomVariant::new(cx)
+                    .hover(cx.theme().list_hover)
+                    .active(cx.theme().list_active),
+            )
+            .accessibility_label(label.clone())
+            .tab_stop(true)
             .flex_shrink_0()
-            .flex()
-            .flex_col()
-            .items_center()
-            .justify_center()
-            .gap_1()
-            .rounded(WORKSPACE_TOOLBAR_ITEM_RADIUS)
-            .border_1()
-            .border_color(border)
-            .cursor_pointer()
-            .hover(move |this| this.bg(hover_bg).border_color(hover_border))
+            .rounded(cx.theme().radius)
             .on_click(cx.listener(move |this, _, window, cx| {
                 this.handle_toolbar_action(action, window, cx);
-            }))
-            .child(toolbar_item_icon(item.icon, color))
-            .child(toolbar_item_label(t!(item.label_i18n_key).to_string(), cx))
+            }));
+        if self.compact_toolbar {
+            return button
+                .w(COMPACT_TOOLBAR_ITEM_SIZE)
+                .h(COMPACT_TOOLBAR_ITEM_SIZE)
+                .p_0()
+                .tooltip(label)
+                .child(icon)
+                .into_any_element();
+        }
+        button
+            .min_w(WORKSPACE_TOOLBAR_MIN_ITEM_WIDTH)
+            .h(WORKSPACE_TOOLBAR_ITEM_HEIGHT)
+            .px_1p5()
+            .py_0()
+            .child(
+                v_flex()
+                    .items_center()
+                    .gap_0p5()
+                    .child(icon)
+                    .child(toolbar_item_label(label, cx)),
+            )
             .into_any_element()
     }
 
@@ -946,31 +978,31 @@ impl DatabaseTabView {
             DatabaseToolbarAction::ShowObjects => self.activate_objects_panel(window, cx),
             DatabaseToolbarAction::CreateQuery => self.emit_tree_event_or_notify(
                 |node_id| DbTreeViewEvent::CreateNewQuery { node_id },
-                "没有可用的数据库连接，无法新建查询。",
+                "Connect to a database to create a query.",
                 window,
                 cx,
             ),
             DatabaseToolbarAction::CompareSchema => self.emit_tree_event_or_notify(
                 |node_id| DbTreeViewEvent::CompareSchema { node_id },
-                "没有可用的数据库连接，无法比较结构。",
+                "Connect to a database to compare schemas.",
                 window,
                 cx,
             ),
             DatabaseToolbarAction::CompareData => self.emit_tree_event_or_notify(
                 |node_id| DbTreeViewEvent::CompareData { node_id },
-                "没有可用的数据库连接，无法比较数据。",
+                "Connect to a database to compare data.",
                 window,
                 cx,
             ),
             DatabaseToolbarAction::Backup => self.emit_backup_event(window, cx),
             DatabaseToolbarAction::Users => self.open_users_tab(window, cx),
             DatabaseToolbarAction::DataGenerator => {
-                self.notify_unimplemented_action("数据生成", window, cx)
+                self.notify_unimplemented_action("Data generation", window, cx)
             }
             DatabaseToolbarAction::Automation => {
-                self.notify_unimplemented_action("自动运行", window, cx)
+                self.notify_unimplemented_action("Auto-run", window, cx)
             }
-            DatabaseToolbarAction::Model => self.notify_unimplemented_action("模型", window, cx),
+            DatabaseToolbarAction::Model => self.notify_unimplemented_action("Model", window, cx),
             DatabaseToolbarAction::Bi => self.notify_unimplemented_action("BI", window, cx),
         }
     }
@@ -1067,7 +1099,7 @@ impl DatabaseTabView {
             .read(cx)
             .selected_or_first_node_id_for_types(&node_types);
         let Some(node_id) = node_id else {
-            self.notify_info("请选择数据库、Schema 或表后再备份。", window, cx);
+            self.notify_info("Select a database, schema or table to back up.", window, cx);
             return;
         };
         self.emit_tree_event(
@@ -1089,7 +1121,7 @@ impl DatabaseTabView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        self.notify_info(&format!("{label} 功能暂未实现。"), window, cx);
+        self.notify_info(&format!("{label} is not available yet."), window, cx);
     }
 
     fn notify_info(&self, message: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -1146,8 +1178,7 @@ impl DatabaseTabView {
             )
             .child(
                 div()
-                    .text_xl()
-                    .font_weight(FontWeight::BOLD)
+                    .page_title()
                     .child(t!("Connection.connection_details", name = conn_name).to_string()),
             )
             .child(
@@ -1201,7 +1232,7 @@ impl DatabaseTabView {
             )
             .child(
                 div()
-                    .text_lg()
+                    .text_sm()
                     .when(!is_error, |this| this.text_color(cx.theme().accent))
                     .when(is_error, |this| this.text_color(gpui::red()))
                     .child(status_text),

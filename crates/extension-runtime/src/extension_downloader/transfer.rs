@@ -105,7 +105,7 @@ pub async fn fetch_manifest_url_with_fallback(
         }
     }
 
-    Err(last_error.unwrap_or_else(|| anyhow!("没有可用的扩展市场 manifest 源")))
+    Err(last_error.unwrap_or_else(|| anyhow!("No extension marketplace manifest source is available")))
 }
 
 pub fn manifest_urls_for_configured_url(configured_url: Option<String>) -> Vec<String> {
@@ -208,11 +208,11 @@ pub async fn download_marketplace_entry_to_staging_with_progress(
     entry.check_host_compatibility()?;
     let download_urls = entry.download_urls();
     if download_urls.is_empty() {
-        anyhow::bail!("marketplace entry {} 缺少可下载 artifact", entry.id);
+        anyhow::bail!("Marketplace entry {} has no downloadable file", entry.id);
     }
     let expected_sha256 = entry.sha256();
     if expected_sha256.is_none() && entry.kind != ExtensionKind::Language {
-        anyhow::bail!("marketplace entry {} 缺少 sha256", entry.id);
+        anyhow::bail!("Marketplace entry {} has no SHA-256 checksum", entry.id);
     }
 
     let download_url_count = download_urls.len();
@@ -245,7 +245,7 @@ pub async fn download_marketplace_entry_to_staging_with_progress(
         }
     }
 
-    Err(last_error.unwrap_or_else(|| anyhow!("marketplace entry {} 没有可用下载源", entry.id)))
+    Err(last_error.unwrap_or_else(|| anyhow!("Marketplace entry {} has no download source", entry.id)))
 }
 
 async fn resolve_entry_downloads_if_needed(
@@ -257,7 +257,7 @@ async fn resolve_entry_downloads_if_needed(
     }
     let manifest_urls = entry.extension_manifest_urls();
     if manifest_urls.is_empty() {
-        anyhow::bail!("marketplace entry {} 缺少插件 manifest 地址", entry.id);
+        anyhow::bail!("Marketplace entry {} has no plugin manifest URL", entry.id);
     }
 
     let mut last_error = None;
@@ -272,7 +272,7 @@ async fn resolve_entry_downloads_if_needed(
     }
 
     Err(last_error
-        .unwrap_or_else(|| anyhow!("marketplace entry {} 没有可用插件 manifest", entry.id)))
+        .unwrap_or_else(|| anyhow!("Marketplace entry {} has no usable plugin manifest", entry.id)))
 }
 
 async fn fetch_resolved_entry_manifest(

@@ -971,6 +971,20 @@ mod tests {
     }
 
     #[test]
+    fn binary_cell_tags_survive_the_desktop_rename() {
+        use super::super::binary_cell_bytes;
+
+        let original = serde_json::json!({"$navop_binary": "AAEC/w=="});
+        let preview = serde_json::json!({"$optinel_binary": "AAEC/w=="});
+        assert_eq!(binary_cell_value(&[0, 1, 2, 255]), original);
+        for cell in [original, preview] {
+            assert_eq!(binary_cell_bytes(&cell), Some(vec![0, 1, 2, 255]));
+        }
+        let json = serde_json::json!({"$navop_binary": "AAEC/w==", "label": "plain JSON"});
+        assert_eq!(binary_cell_bytes(&json), None);
+    }
+
+    #[test]
     fn rows_reject_malformed_query_result_shapes() {
         let result = response(
             vec!["id", "name"],

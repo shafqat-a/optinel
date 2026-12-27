@@ -31,7 +31,7 @@ impl RuntimeMcpProviders for ShellRuntimeMcp {
         let mut registries = Vec::new();
         if selection.sftp {
             if let Some(repo) = connection_repository(cx) {
-                registries.push(navop_runtime::sftp_tools::sftp_tool_registry(repo));
+                registries.push(optinel_runtime::sftp_tools::sftp_tool_registry(repo));
             } else {
                 tracing::warn!("Public MCP SFTP tools enabled without ConnectionRepository");
             }

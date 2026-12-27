@@ -37,7 +37,7 @@ static WASM_STORE: LazyLock<Mutex<WasmStore>> = LazyLock::new(|| {
 /// compiling there walks off the thread stack into its guard page; wasmtime's
 /// macOS signal handler cannot attribute that fault to a wasm stack and aborts
 /// with SIGILL ("Could not determine thread index for stack guard region",
-/// see navop-2026-10-12-181737.ips). Every WASM compilation therefore runs on a
+/// see optinel-2026-10-12-181737.ips). Every WASM compilation therefore runs on a
 /// dedicated thread with a stack that comfortably fits the recursion.
 const WASM_COMPILE_STACK_BYTES: usize = 32 * 1024 * 1024;
 const WASM_COMPILE_THREAD_NAME: &str = "wasm-compile";
@@ -194,13 +194,13 @@ mod stack_tests {
     /// `pthread_get_stacksize_np` 测得），GPUI 的 background executor 就跑在
     /// 这类线程上。cranelift 编译 tree-sitter 的 store 模块需要 0.5–1 MiB 栈，
     /// 在 512 KiB 上就会撞破线程栈保护页，再被 wasmtime 的 macOS 信号处理器
-    /// 转成 SIGILL（Bus error: 10）——见崩溃报告 navop-2026-10-12-181737.ips。
+    /// 转成 SIGILL（Bus error: 10）——见崩溃报告 optinel-2026-10-12-181737.ips。
     const GPUI_BACKGROUND_STACK_BYTES: usize = 536_576;
 
-    /// Probe helper: `NAVOP_WASM_STORE_TEST_STACK` overrides the stack size so the
+    /// Probe helper: `OPTINEL_WASM_STORE_TEST_STACK` overrides the stack size so the
     /// overflow threshold can be measured without touching the default.
     fn probe_stack_bytes() -> usize {
-        std::env::var("NAVOP_WASM_STORE_TEST_STACK")
+        std::env::var("OPTINEL_WASM_STORE_TEST_STACK")
             .ok()
             .and_then(|raw| raw.parse::<usize>().ok())
             .unwrap_or(GPUI_BACKGROUND_STACK_BYTES)

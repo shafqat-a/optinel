@@ -131,7 +131,7 @@ impl NativeComponent for AiChatComponent {
         let message = self
             .error
             .clone()
-            .unwrap_or_else(|| "AI 面板准备中…".to_owned());
+            .unwrap_or_else(|| "Preparing the AI panel…".to_owned());
         Some(
             div()
                 .p_3()
@@ -159,7 +159,7 @@ impl NativeComponent for AiChatComponent {
             Value::String(raw) => match serde_json::from_str::<Value>(raw) {
                 Ok(parsed) => parsed,
                 Err(error) => {
-                    self.error = Some(format!("context 不是合法 JSON：{error}"));
+                    self.error = Some(format!("Invalid JSON in context: {error}"));
                     self.component.redraw();
                     return;
                 }

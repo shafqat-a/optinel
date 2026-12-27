@@ -1,36 +1,36 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 打包独立产品（navop-shell / navop-data）的 Linux 产物。
+# 打包独立产品（optinel-shell / optinel-data）的 Linux 产物。
 #
-# 用法: package-linux-product.sh <navop-shell|navop-data> [target] \
+# 用法: package-linux-product.sh <optinel-shell|optinel-data> [target] \
 #         [archive-out] [public-out] [portable-out]
 #
 # 输出名参数由 release.yml 传入，用于把产物对齐到公开命名
-# {product}-{version}-{public_label}（如 navop-shell-0.22.0-linux-x64.tar.gz）；
+# {product}-{version}-{public_label}（如 optinel-shell-0.22.0-linux-x64.tar.gz）；
 # 缺省时退回 {binary}-{version}-{target} 本地命名，便于手动调用。
-PRODUCT="${1:?usage: package-linux-product.sh <navop-shell|navop-data> [target] [archive-out] [public-out] [portable-out]}"
+PRODUCT="${1:?usage: package-linux-product.sh <optinel-shell|optinel-data> [target] [archive-out] [public-out] [portable-out]}"
 TARGET="${2:-x86_64-unknown-linux-gnu}"
 ARCHIVE_OUT="${3:-}"
 PUBLIC_OUT="${4:-}"
 PORTABLE_OUT="${5:-}"
-VERSION="${NAVOP_VERSION:-${ONETCLI_VERSION:-0.0.0}}"
+VERSION="${OPTINEL_VERSION:-${ONETCLI_VERSION:-0.0.0}}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="${ONETCLI_PROJECT_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 
 case "$PRODUCT" in
-    navop-shell)
-        BINARY_NAME="navop-shell"
-        APP_NAME="Navop Shell"
-        PORTABLE_MARKER="navop-shell.portable"
+    optinel-shell)
+        BINARY_NAME="optinel-shell"
+        APP_NAME="Optinel Shell"
+        PORTABLE_MARKER="optinel-shell.portable"
         ;;
-    navop-data)
-        BINARY_NAME="navop-data"
-        APP_NAME="Navop Data"
-        PORTABLE_MARKER="navop-data.portable"
+    optinel-data)
+        BINARY_NAME="optinel-data"
+        APP_NAME="Optinel Data"
+        PORTABLE_MARKER="optinel-data.portable"
         ;;
     *)
-        echo "Error: unknown product '${PRODUCT}' (expected navop-shell, navop-data)" >&2
+        echo "Error: unknown product '${PRODUCT}' (expected optinel-shell, optinel-data)" >&2
         exit 1
         ;;
 esac
@@ -56,6 +56,13 @@ mkdir -p "$STAGE_DIR/usr/bin" \
     "$STAGE_DIR/usr/share/icons/hicolor/256x256/apps" \
     "$STAGE_DIR/usr/share/icons/hicolor/512x512/apps"
 
+install_notices() {
+    local destination="$1"
+    mkdir -p "$destination"
+    cp "$SCRIPT_DIR/../"{NOTICE,LICENSE-APACHE,NAVOP_LICENSE} "$destination/"
+    cp "$SCRIPT_DIR/../crates/core/assets/open-sans/OFL.txt" "$destination/OpenSans-OFL.txt"
+}
+install_notices "$STAGE_DIR/usr/share/doc/$PRODUCT"
 cp "$BINARY_PATH" "$STAGE_DIR/usr/bin/${BINARY_NAME}"
 cp "$DESKTOP_PATH" "$STAGE_DIR/usr/share/applications/"
 for size in 128 256 512; do
@@ -80,6 +87,7 @@ fi
 PORTABLE_DIR="${PROJECT_DIR}/target/${PRODUCT}-portable"
 rm -rf "$PORTABLE_DIR"
 mkdir -p "$PORTABLE_DIR"
+install_notices "$PORTABLE_DIR"
 cp "$BINARY_PATH" "$PORTABLE_DIR/${BINARY_NAME}"
 printf '%s\n' "$APP_NAME" > "$PORTABLE_DIR/${PORTABLE_MARKER}"
 PORTABLE_ARCHIVE="${PORTABLE_OUT:-${PROJECT_DIR}/target/${BINARY_NAME}-${VERSION}-${TARGET}-portable.tar.gz}"

@@ -65,7 +65,7 @@ fn menu_ids_map_to_the_minimal_command_set() {
         Some(TrayCommand::OpenSettings),
         command_for_menu_id(MENU_ID_OPEN_SETTINGS)
     );
-    assert_eq!(None, command_for_menu_id("navop.tray.unknown"));
+    assert_eq!(None, command_for_menu_id("optinel.tray.unknown"));
     assert_eq!(None, command_for_menu_id(""));
 }
 

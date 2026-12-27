@@ -33,7 +33,7 @@ impl TelnetLoginScript {
             let expect = Regex::new(&step.expect)?;
             if expect.is_match(b"") {
                 return Err(regex::Error::Syntax(
-                    "Telnet expect 正则不能匹配空内容".to_string(),
+                    "The Telnet expect pattern must not match an empty string".to_string(),
                 ));
             }
             compiled.push(CompiledTelnetLoginStep {

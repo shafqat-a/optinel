@@ -51,7 +51,7 @@ pub(in crate::compare::type_mapping::mapping) fn map_character(
         DatabaseFamily::SqlServer => sql_server_character(spec),
         DatabaseFamily::Oracle => oracle_character(spec),
         DatabaseFamily::Sqlite => MappedColumnType::new("TEXT", TypeCompatibility::Lossy)
-            .with_warning("SQLite TEXT 不保留字符字段的长度、定长或 national 约束"),
+            .with_warning("SQLite TEXT does not preserve length, fixed-width or national character constraints"),
         DatabaseFamily::DuckDb => duckdb_character(spec),
         DatabaseFamily::ClickHouse => clickhouse_character(spec),
         DatabaseFamily::Other => unreachable!("unknown targets are rejected before mapping"),
@@ -194,12 +194,12 @@ fn clickhouse_character(spec: CharacterSpec) -> MappedColumnType {
                 format!("FixedString({length})"),
                 TypeCompatibility::Lossy,
             )
-            .with_warning("ClickHouse FixedString 按字节而非字符计量长度，多字节字符可能无法保留");
+            .with_warning("ClickHouse FixedString counts bytes instead of characters. Multibyte characters may be lost.");
         }
     }
     if spec.length.is_some() || !spec.varying {
         return MappedColumnType::new("String", TypeCompatibility::Lossy)
-            .with_warning("ClickHouse String 不保留源字符字段的长度或定长约束");
+            .with_warning("ClickHouse String does not preserve length or fixed-width constraints");
     }
     mapped_text_like(
         "String",
@@ -225,12 +225,12 @@ fn character_fallback(spec: CharacterSpec, fallback: CharacterFallback<'_>) -> M
     };
     let warning = if lossy {
         format!(
-            "{} {} 无法完整保留源字段的定长、长度或 national 字符语义",
+            "{} {} cannot fully preserve fixed width, length or national character semantics",
             fallback.database_name, fallback.target_type
         )
     } else {
         format!(
-            "源字符长度超过 {} 的安全声明上限，已使用 {}",
+            "Source length exceeds the safe limit for {}. Using {}.",
             fallback.database_name, fallback.target_type
         )
     };

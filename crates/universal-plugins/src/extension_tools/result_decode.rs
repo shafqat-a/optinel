@@ -73,7 +73,7 @@ pub(crate) async fn decode_blob(
             .map_err(|error| {
                 execution_error(
                     ExtensionToolErrorCode::ProviderError,
-                    format!("读取结果 blob 失败：{error}"),
+                    format!("Failed to read the result blob: {error}"),
                 )
             })?;
         raw.push_str(&chunk.data);
@@ -98,7 +98,7 @@ pub(crate) async fn decode_blob(
     }
     Err(execution_error(
         ExtensionToolErrorCode::ResultTooLarge,
-        format!("结果 blob 超过 {RESULT_GUARD_BYTES} 字节的解码上限"),
+        format!("The result blob exceeds the decoding limit of {RESULT_GUARD_BYTES} bytes"),
     ))
 }
 
