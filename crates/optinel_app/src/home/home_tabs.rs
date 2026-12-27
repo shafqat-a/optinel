@@ -125,6 +125,18 @@ impl HomePage {
         }) {
             return;
         }
+        if Self::approve_link(&conn, window, cx, Self::open_ready_sftp) {
+            return;
+        }
+        self.open_ready_sftp(conn, window, cx);
+    }
+
+    fn open_ready_sftp(
+        &mut self,
+        conn: StoredConnection,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if !app_kit::registry().open_sftp(&conn, self, window, cx) {
             notify_unsupported(&conn, window, cx);
         }
@@ -155,12 +167,42 @@ impl HomePage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(extras) = app_kit::registry().shell_extras() else {
+        if connection_form::credential::uses_onepassword(&connection) {
+            let mut pending = connection;
+            pending.params = pending.params_for_storage();
+            let home = cx.weak_entity();
+            connection_form::credential::request_reopen(
+                &pending,
+                window,
+                cx,
+                std::rc::Rc::new(move |ready, w, cx| {
+                    home.update(cx, |home, cx| {
+                        home.open_ready_ssh_terminal(ready, working_dir.clone(), w, cx)
+                    })
+                    .unwrap_or(false)
+                }),
+            );
             return;
+        }
+        self.open_ready_ssh_terminal(connection, working_dir, window, cx);
+    }
+
+    #[cfg(feature = "shell")]
+    fn open_ready_ssh_terminal(
+        &mut self,
+        connection: StoredConnection,
+        working_dir: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        let Some(extras) = app_kit::registry().shell_extras() else {
+            return false;
         };
         if !extras.open_terminal_in_dir(self, Some(working_dir), Some(connection), window, cx) {
             window.push_notification(Notification::error("This edition does not support SSH terminals."), cx);
+            return false;
         }
+        true
     }
 
     pub(crate) fn add_vpn_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {

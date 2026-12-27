@@ -560,10 +560,9 @@ impl ConnectionOpener for RemoteDesktopConnectionOpener {
             ConnectionType::Vnc => RemoteDesktopProtocol::Vnc,
             _ => return false,
         };
-        // 已注册的 RDP/VNC 域不再回退到 main 的旧实现；失败提示由宿主完成。
-        let Some(connection) = home.resolve_connection_credentials(connection, window, cx) else {
-            return true;
-        };
+        // Home already resolved the login for this open. Resolving again would
+        // discard a user-approved external credential. Deep links carry no references.
+        let connection = connection.clone();
         let Some(options) = remote_desktop_options(&connection, protocol) else {
             return true;
         };

@@ -8,7 +8,7 @@ impl RemoteDesktopView {
         if !self.presentation_initialization.allows_canvas_runtime() {
             return;
         }
-        if self.input_tx.is_some() || self.waiting_for_vpn() {
+        if self.input_tx.is_some() || self.waiting_for_vpn() || self.waiting_for_login() {
             return;
         }
         let started_at = Instant::now();
@@ -678,7 +678,7 @@ impl RemoteDesktopView {
         let Some(size) = resize::resize_dimensions(bounds, display_scale_factor) else {
             return;
         };
-        if self.waiting_for_vpn() {
+        if self.waiting_for_vpn() || self.waiting_for_login() {
             return;
         }
         if self.input_tx.is_none() && self.options.protocol == RemoteDesktopProtocol::Rdp {

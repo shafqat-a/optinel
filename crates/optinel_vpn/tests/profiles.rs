@@ -13,6 +13,19 @@ fn example(name: &str) -> Profile {
 }
 
 #[test]
+fn changed_gateway_invalidates_pending_credential_approval() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::new(dir.path());
+    let mut selected = store.save(example("Office"), false).unwrap();
+    let manager = optinel_vpn::Manager::new(store);
+    selected.gateway = "previous.example.test".into();
+    let error = manager
+        .connect_selected(&selected, Default::default())
+        .unwrap_err();
+    assert!(error.to_string().contains("changed during approval"));
+}
+
+#[test]
 fn profile_round_trip_rename_and_delete_keep_dependencies() {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::new(dir.path());

@@ -5,6 +5,7 @@ use optinel_vpn::Secrets;
 use std::time::Duration;
 
 mod view;
+mod onepassword;
 
 pub fn connect_profile(profile: Profile, window: &mut Window, cx: &mut App) {
     show(None, Some(profile.id), window, cx);
@@ -60,6 +61,7 @@ struct Launch {
     secondary: Text,
     problem: Option<String>,
     pending: bool,
+    external_login: Option<optinel_1password::Cancel>,
     automatic: bool,
     current: Snapshot,
 }
@@ -92,6 +94,7 @@ impl Launch {
             secondary: input("", "Required", true, window, cx),
             problem: None,
             pending: false,
+            external_login: None,
             automatic: fixed,
             current: manager().snapshot(),
         }
@@ -103,7 +106,10 @@ impl Launch {
             self.current = state;
             cx.notify();
         }
-        if !self.current.ready || (!self.pending && !self.automatic) {
+        if self.external_login.is_some()
+            || !self.current.ready
+            || (!self.pending && !self.automatic)
+        {
             return false;
         }
         let Some(id) = self.selected else {
@@ -239,6 +245,9 @@ impl Launch {
             Status::Connected(tunnel) => return self.finish(tunnel, window, cx),
             Status::Starting => {}
             Status::Offline | Status::Failed(_) => {
+                if self.approve_external_login(profile, window, cx)? {
+                    return Ok(());
+                }
                 let mut secrets = Secrets::default();
                 secrets.primary = Self::secret(
                     &self.primary,

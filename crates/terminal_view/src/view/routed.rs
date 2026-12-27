@@ -2,13 +2,16 @@
 //! normal open. A session ticket belongs to one transport and its tools.
 use super::*;
 use connection_form::vpn;
-use one_core::storage::NetworkRoute;
+use connection_form::credential;
 
 pub(super) use connection_form::vpn::latest_connection;
 
 pub(super) fn pending_ssh_notice(
     config: &terminal::terminal::SshTerminalConfig,
 ) -> Option<&'static str> {
+    if config.pending_onepassword && config.pending_vpn_rule().is_none() {
+        return Some("\r\n\x1b[36mPress Enter to approve 1Password and reconnect.\x1b[0m\r\n\r\n");
+    }
     Some(if config.pending_vpn_rule()?.required().is_some() {
         "\r\n\x1b[36mPress Enter to reconnect through the required VPN.\x1b[0m\r\n\r\n"
     } else {
@@ -23,24 +26,17 @@ impl SshReconnectSource {
         cx: &mut App,
         open: impl Fn(Self, &mut Window, &mut App) -> bool + 'static,
     ) -> bool {
-        if matches!(self.connection.network_route(), Ok(NetworkRoute::System)) {
-            return false;
-        }
         let source = self.clone();
-        let accept = Rc::new(
-            move |selected: StoredConnection, w: &mut Window, cx: &mut App| {
+        credential::request_reopen(
+            &self.connection,
+            window,
+            cx,
+            Rc::new(move |ready, w, cx| {
                 let mut next = source.clone();
-                next.connection = selected;
-                if let Err(e) = vpn::validate_selection(&next.connection, cx) {
-                    w.push_notification(Notification::error(e.to_string()), cx);
-                } else if open(next.clone(), w, cx) {
-                    return;
-                }
-                // The owning tab may have been closed during sign-in.
-                vpn::end_session_for(&next.connection);
-            },
-        );
-        vpn::launch(&self.connection, accept, window, cx)
+                next.connection = ready;
+                open(next, w, cx)
+            }),
+        )
     }
 }
 
@@ -64,15 +60,7 @@ impl TerminalDuplicateSource {
             }
         };
         source.request_vpn(window, cx, move |next, w, cx| {
-            let resolved =
-                connection_form::credential::resolve_connection_for_runtime(next.connection, cx);
-            let connection = match resolved {
-                Ok(conn) => conn,
-                Err(error) => {
-                    w.push_notification(Notification::error(error), cx);
-                    return false;
-                }
-            };
+            let connection = next.connection;
             open(
                 Self::Ssh {
                     connection,

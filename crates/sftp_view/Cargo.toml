@@ -5,6 +5,7 @@ publish.workspace = true
 edition.workspace = true
 
 [dependencies]
+connection-form.workspace = true
 one-assets = { workspace = true }
 gpui = { workspace = true }
 gpui-component = { workspace = true }

@@ -6861,13 +6861,17 @@ CredentialVault:
     zh-CN: 已锁定
     zh-HK: 已鎖定
   security_unlocked:
-    en: Sensitive fields are encrypted with the master key and decrypted only while editing an individual credential.
-    zh-CN: 敏感字段使用主密钥加密保存，仅在打开单条凭据进行编辑时解密。
-    zh-HK: 敏感欄位使用主密鑰加密儲存，僅在開啟單筆憑證進行編輯時解密。
+    en: Your master key protects saved credentials. 1Password links keep the original secrets in your vault.
+    zh-CN: 主密钥保护已保存的凭据。使用 1Password 链接时，原始密码和密钥保留在你的保险库中。
+    zh-HK: 主密鑰保護已儲存的憑證。使用 1Password 連結時，原始密碼和金鑰保留在你的保險庫中。
   security_locked:
     en: Summaries remain visible. Unlock the master key before editing credentials that contain passwords or private keys.
     zh-CN: 摘要仍可查看；编辑包含密码或私钥的凭据前，需要先解锁主密钥。
     zh-HK: 摘要仍可檢視；編輯包含密碼或私鑰的憑證前，需要先解鎖主密鑰。
+  single_count:
+    en: 1 credential
+    zh-CN: 1 条凭据
+    zh-HK: 1 筆憑證
   total_count:
     en: "%{count} credentials"
     zh-CN: "%{count} 条凭据"

@@ -1,4 +1,5 @@
 mod actions;
+mod onepassword;
 mod form;
 mod form_render;
 mod form_window;
@@ -117,6 +118,7 @@ impl TabContent for CredentialVaultView {
 
 fn summary_matches(summary: &CredentialSummary, query: &str) -> bool {
     summary.name.to_lowercase().contains(query)
+        || (summary.onepassword.is_some() && "1password".contains(query))
         || summary
             .username
             .as_deref()

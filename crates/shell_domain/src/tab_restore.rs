@@ -104,12 +104,7 @@ fn restore_terminal(
         }
         "ssh" => {
             let connection = lookup_connection(state.id.as_ref(), &["ssh-terminal-"], cx)?;
-            // Routed tabs resolve credentials after the user authorizes a fresh session.
-            let connection = if connection.network_route().ok()?.is_system() {
-                resolve_credentials(&connection, cx).unwrap_or(connection)
-            } else {
-                connection
-            };
+            let connection = restored_ssh_connection(connection, cx)?;
             let sync_path = AppSettings::global(cx).terminal_sync_path_with_terminal;
             let terminal = cx.new(|cx| {
                 TerminalWorkspace::new_ssh_with_index(connection, None, window, cx, None, sync_path)
@@ -143,13 +138,32 @@ fn restore_terminal(
     }
 }
 
+fn restored_ssh_connection(mut connection: StoredConnection, cx: &App) -> Option<StoredConnection> {
+    if connection
+        .to_ssh_params()
+        .is_ok_and(|p| p.uses_onepassword())
+    {
+        connection.params = connection.params_for_storage();
+    } else if connection.network_route().ok()?.is_system() {
+        connection = resolve_credentials(&connection, cx).unwrap_or(connection);
+    }
+    Some(connection)
+}
+
 fn restore_sftp(
     state: &TabItemState,
     window: &mut Window,
     cx: &mut App,
 ) -> Option<Arc<dyn TabContentView>> {
-    let connection = lookup_connection(state.id.as_ref(), &["sftp-"], cx)?;
-    let connection = resolve_credentials(&connection, cx).unwrap_or(connection);
+    let mut connection = lookup_connection(state.id.as_ref(), &["sftp-"], cx)?;
+    if connection
+        .to_ssh_params()
+        .is_ok_and(|p| p.uses_onepassword())
+    {
+        connection.params = connection.params_for_storage();
+    } else {
+        connection = resolve_credentials(&connection, cx).unwrap_or(connection);
+    }
     let sftp = cx.new(|cx| SftpView::new_with_index(connection, None, window, cx));
     let window_handle = window.window_handle();
     cx.subscribe(&sftp, move |_, event: &SftpViewEvent, cx| {
@@ -191,8 +205,19 @@ fn restore_remote_desktop(
         _ => return None,
     };
     let connection = lookup_connection(state.id.as_ref(), &["rdp-", "vnc-"], cx)?;
-    // 与打开时一致：先解析凭据，解析失败就不恢复该标签。
-    let connection = resolve_credentials(&connection, cx)?;
+    // Restore a linked desktop offline until a manual reconnect.
+    let linked = connection
+        .to_remote_desktop_params()
+        .ok()?
+        .credential_reference
+        .is_some_and(|r| r.is_onepassword());
+    let connection = if linked {
+        let mut pending = connection;
+        pending.params = pending.params_for_storage();
+        pending
+    } else {
+        resolve_credentials(&connection, cx)?
+    };
     let options = crate::remote_desktop_options(&connection, protocol)?;
     let window_handle = window.window_handle();
     let title = connection.name.clone();

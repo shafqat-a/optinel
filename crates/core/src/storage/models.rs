@@ -2411,7 +2411,7 @@ pub enum PreferredOpenMode {
 }
 
 /// Stored connection with ID
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct StoredConnection {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<i64>,
@@ -2426,6 +2426,7 @@ pub struct StoredConnection {
     pub credential_revision: Option<i64>,
     pub name: String,
     pub connection_type: ConnectionType,
+    #[serde(serialize_with = "super::credential_vault::serialize_params")]
     pub params: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub workspace_id: Option<i64>,
@@ -3150,6 +3151,17 @@ impl StoredConnection {
     /// SSH 连接若配置为连接时输入用户名或密码，会在此处再次清除对应字段，
     /// 防止绕过 `StoredConnection::new_ssh` 的调用路径意外泄漏临时凭据。
     pub fn params_for_storage(&self) -> String {
+        if let std::borrow::Cow::Owned(params) =
+            super::credential_vault::without_onepassword(&self.params)
+        {
+            let mut safe = self.clone();
+            safe.params = params;
+            return safe.params_without_session();
+        }
+        self.params_without_session()
+    }
+
+    fn params_without_session(&self) -> String {
         match self.connection_type {
             ConnectionType::SshSftp => {
                 let Ok(mut params) = serde_json::from_str::<SshParams>(&self.params) else {

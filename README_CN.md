@@ -10,6 +10,10 @@ Optinel 使用 Rust 与 [GPUI](https://gpui.rs) 构建。可以在一个窗口�
 
 ![Optinel 首页示例](docs/apple-ui/optinel-home.png)
 
+## 使用 1Password
+
+在 **钥匙串 → 1Password** 中选择保管库条目或粘贴字段引用，点击 **Add link**。SSH、SFTP、远程桌面和 VPN 可使用这些本地链接。请参阅 [1Password 配置说明](docs/onepassword.md) 了解桌面应用和 CLI 的设置方法。
+
 ## 为 SSH 和 RDP 选择 VPN
 
 在左侧盾牌图标中选择 **New VPN** 即可定义或关联 VPN。在 SSH 或 RDP 的 **Network route** 中选择 **Ask every time**，每次打开会话时可选择不同的 VPN。选择 **Require VPN** 可将连接固定到指定 VPN。升级时，已有连接继续使用 **System routing**。

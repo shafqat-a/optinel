@@ -63,6 +63,16 @@ impl Render for CredentialVaultView {
                                     })),
                             )
                             .child(
+                                Button::new("credential-vault-1password")
+                                    .icon(IconName::Key)
+                                    .label("1Password")
+                                    .small()
+                                    .tooltip("Link a login or manage the 1Password plugin")
+                                    .on_click(cx.listener(|view, _, window, cx| {
+                                        view.open_onepassword(None, window, cx)
+                                    })),
+                            )
+                            .child(
                                 Button::new("credential-vault-refresh")
                                     .icon(IconName::Refresh)
                                     .label(t!("CredentialVault.refresh").to_string())
@@ -154,7 +164,11 @@ fn header(unlocked: bool, total: usize, cx: &gpui::App) -> impl IntoElement {
                     div()
                         .text_sm()
                         .text_color(cx.theme().muted_foreground)
-                        .child(t!("CredentialVault.total_count", count = total).to_string()),
+                        .child(if total == 1 {
+                            t!("CredentialVault.single_count").to_string()
+                        } else {
+                            t!("CredentialVault.total_count", count = total).to_string()
+                        }),
                 ),
         )
         .child(
@@ -329,10 +343,15 @@ fn credential_row(
     let edit_id = button_id("credential-edit", id);
     let delete_id = button_id("credential-delete", id);
     let name = summary.name.clone();
-    let username = summary
-        .username
-        .clone()
-        .unwrap_or_else(|| t!("CredentialVault.username_not_set").to_string());
+    let username = match summary.onepassword {
+        Some(optinel_1password::Mode::Login) => "1Password · Username and password".to_string(),
+        Some(optinel_1password::Mode::Password) => "1Password · Password only".to_string(),
+        Some(optinel_1password::Mode::SshKey) => "1Password · SSH private key".to_string(),
+        None => summary
+            .username
+            .clone()
+            .unwrap_or_else(|| t!("CredentialVault.username_not_set").to_string()),
+    };
     let chips = capability_chips(&summary, cx);
     v_flex()
         .w_full()
@@ -405,6 +424,9 @@ fn credential_row(
 }
 
 fn capability_chips(summary: &CredentialSummary, cx: &gpui::App) -> Vec<gpui::AnyElement> {
+    if summary.onepassword.is_some() {
+        return Vec::new();
+    }
     let mut chips: Vec<gpui::AnyElement> = Vec::new();
     // 有私钥却没有用户名是最常见的一次配置错误：连接时还得靠连接里的用户名兜底。
     if summary.username.is_none()

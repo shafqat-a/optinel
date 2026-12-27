@@ -244,17 +244,32 @@ impl Manager {
     }
 
     pub fn connect(&self, id: Uuid, secrets: Secrets) -> Result<()> {
-        self.operation(id, Some(secrets))
-    }
-    pub fn disconnect(&self, id: Uuid) -> Result<()> {
-        self.operation(id, None)
+        self.operation(id, Some(secrets), None)
     }
 
-    fn operation(&self, id: Uuid, secrets: Option<Secrets>) -> Result<()> {
+    /// Bind approval to the profile the user saw before the external prompt.
+    pub fn connect_selected(&self, selected: &Profile, secrets: Secrets) -> Result<()> {
+        self.operation(selected.id, Some(secrets), Some(selected))
+    }
+
+    pub fn disconnect(&self, id: Uuid) -> Result<()> {
+        self.operation(id, None, None)
+    }
+
+    fn operation(
+        &self,
+        id: Uuid,
+        secrets: Option<Secrets>,
+        selected: Option<&Profile>,
+    ) -> Result<()> {
         let mut cache = self.0.cache.lock().unwrap();
         let Some(p) = cache.snapshot.find(id).cloned() else {
             bail!("VPN profile missing. Choose another profile.")
         };
+        ensure!(
+            selected.is_none_or(|expected| expected == &p),
+            "The VPN changed during approval. Select the profile again."
+        );
         ensure!(
             !p.external_control(),
             "Use the network’s own client to connect or disconnect."

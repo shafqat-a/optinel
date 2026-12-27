@@ -171,7 +171,9 @@ impl Render for Launch {
         }
         if self.pending {
             rows = rows.child(note(
-                if desktop {
+                if self.external_login.is_some() {
+                    "Waiting for 1Password. Check the desktop app for an approval request."
+                } else if desktop {
                     "Waiting for sign-in in NetworkManager…"
                 } else {
                     "Waiting for a verified VPN connection…"

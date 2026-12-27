@@ -23,6 +23,7 @@ impl Render for PickerTestRoot {
 fn summary() -> CredentialSummary {
     CredentialSummary {
         id: 42,
+        onepassword: None,
         name: "Production".to_string(),
         username: Some("root".to_string()),
         has_password: true,
@@ -76,6 +77,31 @@ fn picker_without_global_storage_is_safe(cx: &mut TestAppContext) {
         assert_eq!(None, picker.selected_reference());
         assert_eq!(CredentialSelectValue::Manual, picker.selected_value());
     });
+}
+
+#[gpui::test]
+fn only_interactive_pickers_offer_external_credentials(cx: &mut TestAppContext) {
+    for interactive in [false, true] {
+        let form = with_picker(cx, move |window, cx| {
+            let mut login = summary();
+            login.onepassword = Some(optinel_1password::Mode::Login);
+            let config = CredentialPickerConfig::new("test", CredentialCapabilities::login());
+            create_credential_picker_with_summaries(
+                if interactive {
+                    config.allow_onepassword()
+                } else {
+                    config
+                },
+                vec![login],
+                window,
+                cx,
+            )
+        });
+        cx.update(|cx| {
+            let picker = form.read(cx).picker.read(cx);
+            assert_eq!(picker.summaries.len(), usize::from(interactive));
+        });
+    }
 }
 
 #[gpui::test]

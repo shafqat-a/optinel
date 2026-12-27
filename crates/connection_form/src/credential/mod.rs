@@ -1,6 +1,10 @@
 mod model;
+mod onepassword;
+pub use onepassword::{approve_onepassword, uses_onepassword};
 mod picker;
 mod render;
+mod reopen;
+pub use reopen::request_reopen;
 mod repository;
 mod runtime;
 

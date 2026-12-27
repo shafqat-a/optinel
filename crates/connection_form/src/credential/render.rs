@@ -69,7 +69,7 @@ impl CredentialReferencePicker {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut warnings = Vec::new();
-        if self.field_referenced(CredentialField::Username) && summary.username.is_none() {
+        if self.field_referenced(CredentialField::Username) && !summary.has_username() {
             warnings.push(message(t!("Credential.missing_username"), false, cx));
         }
         if self.field_referenced(CredentialField::Password) && !summary.has_password {

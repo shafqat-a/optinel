@@ -1,4 +1,6 @@
 mod models_tests;
+mod onepassword;
+mod onepassword_access;
 mod protected_delete_edge_tests;
 mod protected_delete_tests;
 mod reference_scan_edge_tests;

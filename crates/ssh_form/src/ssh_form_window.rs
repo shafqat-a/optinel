@@ -436,7 +436,9 @@ fn credential_capabilities_for_auth(auth_method: AuthMethodSelection) -> Credent
         AuthMethodSelection::None
         | AuthMethodSelection::Agent
         | AuthMethodSelection::Pageant
-        | AuthMethodSelection::AutoPublicKey => CredentialCapabilities::username_only(),
+        | AuthMethodSelection::AutoPublicKey => {
+            CredentialCapabilities::username_only().with_ssh_links()
+        }
     }
 }
 
@@ -1450,6 +1452,7 @@ impl SshFormWindow {
                 "ssh-credential",
                 credential_capabilities_for_auth(auth_method),
             )
+            .allow_onepassword()
             .reference(credential_reference),
             window,
             cx,
@@ -2280,7 +2283,44 @@ impl SshFormWindow {
         self.test_approved_route(params, window, cx);
     }
 
-    fn test_approved_route(&mut self, params: SshParams, window: &mut Window, cx: &mut Context<Self>) {
+    fn approve_linked_login(
+        &self,
+        params: &SshParams,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        resume: fn(&mut Self, SshParams, &mut Window, &mut Context<Self>),
+    ) -> bool {
+        if !params
+            .credential_reference
+            .as_ref()
+            .is_some_and(|r| r.is_onepassword())
+        {
+            return false;
+        }
+        let request = StoredConnection::new_ssh("SSH".into(), params.clone(), None);
+        let form = cx.weak_entity();
+        connection_form::credential::approve_onepassword(
+            &request,
+            window,
+            cx,
+            move |ready, w, cx| {
+                let Ok(params) = ready.to_ssh_params() else {
+                    return false;
+                };
+                form.update(cx, |s, cx| resume(s, params, w, cx)).is_ok()
+            },
+        )
+    }
+
+    fn test_approved_route(
+        &mut self,
+        params: SshParams,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.approve_linked_login(&params, window, cx, Self::test_resolved_login) {
+            return;
+        }
         let params = match resolve_ssh_for_runtime(params, cx) {
             Ok(params) => params,
             Err(error) => {
@@ -2291,6 +2331,15 @@ impl SshFormWindow {
             }
         };
 
+        self.test_resolved_login(params, window, cx);
+    }
+
+    fn test_resolved_login(
+        &mut self,
+        params: SshParams,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.is_testing = true;
         self.last_tested_signature = None;
         self.test_result = None;
@@ -2569,6 +2618,9 @@ impl SshFormWindow {
             cx.notify();
             return;
         };
+        if self.approve_linked_login(&params, window, cx, Self::uninstall_with_login) {
+            return;
+        }
         let params = match resolve_ssh_for_runtime(params, cx) {
             Ok(params) => params,
             Err(error) => {
@@ -2578,6 +2630,15 @@ impl SshFormWindow {
             }
         };
 
+        self.uninstall_with_login(params, window, cx);
+    }
+
+    fn uninstall_with_login(
+        &mut self,
+        params: SshParams,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.is_uninstalling_shell_integration = true;
         self.shell_integration_uninstall_result = None;
         cx.notify();
@@ -5067,15 +5128,15 @@ mod tests {
         );
         assert_eq!(
             credential_capabilities_for_auth(AuthMethodSelection::Agent),
-            CredentialCapabilities::username_only()
+            CredentialCapabilities::username_only().with_ssh_links()
         );
         assert_eq!(
             credential_capabilities_for_auth(AuthMethodSelection::Pageant),
-            CredentialCapabilities::username_only()
+            CredentialCapabilities::username_only().with_ssh_links()
         );
         assert_eq!(
             credential_capabilities_for_auth(AuthMethodSelection::AutoPublicKey),
-            CredentialCapabilities::username_only()
+            CredentialCapabilities::username_only().with_ssh_links()
         );
     }
 

@@ -160,6 +160,8 @@ impl crate::storage::traits::Entity for CredentialEntry {
 /// values. It can therefore be loaded while the credential vault is locked.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CredentialSummary {
+    #[serde(skip)]
+    pub onepassword: Option<optinel_1password::Mode>,
     pub id: i64,
     pub name: String,
     pub username: Option<String>,
@@ -177,6 +179,20 @@ pub struct CredentialSummary {
     pub owner_id: Option<String>,
     pub created_at: Option<i64>,
     pub updated_at: Option<i64>,
+}
+
+impl CredentialSummary {
+    pub fn has_username(&self) -> bool {
+        self.username.is_some() || self.onepassword == Some(optinel_1password::Mode::Login)
+    }
+
+    pub fn picker_label(&self) -> String {
+        if self.onepassword.is_some() {
+            format!("{} · 1Password", self.name)
+        } else {
+            self.name.clone()
+        }
+    }
 }
 
 /// Selects which fields should be copied from a credential entry.

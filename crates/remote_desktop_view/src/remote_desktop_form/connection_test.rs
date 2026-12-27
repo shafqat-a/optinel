@@ -119,22 +119,17 @@ impl RemoteDesktopFormWindow {
         let raw_options =
             remote_desktop::RemoteDesktopConnectionOptions::from_storage_params(params.clone());
         let uses_native_test = should_use_native_connection_test(&raw_options);
-        let options = if uses_native_test || raw_options.proxy.is_some() {
+        let options = if raw_options.proxy.is_some() {
+            // Both desktop probes check TCP reachability only. They may need
+            // proxy credentials but never need the desktop password.
             let mut params_for_test = params;
-            if !uses_native_test {
-                // An IronRDP reachability test may need proxy credentials, but
-                // it must not resolve or validate the RDP account itself.
-                params_for_test.credential_reference = None;
-            }
-            let params = match resolve_connection_for_runtime(
-                StoredConnection::new_remote_desktop(
-                    self.connection_name(&params_for_test, cx),
-                    params_for_test,
-                    None,
-                ),
-                cx,
-            )
-            .and_then(|connection| {
+            params_for_test.credential_reference = None;
+            let request = StoredConnection::new_remote_desktop(
+                self.connection_name(&params_for_test, cx),
+                params_for_test,
+                None,
+            );
+            let params = match resolve_connection_for_runtime(request, cx).and_then(|connection| {
                 connection
                     .to_remote_desktop_params()
                     .map_err(|error| error.to_string())
@@ -150,6 +145,7 @@ impl RemoteDesktopFormWindow {
         } else {
             raw_options
         };
+
         let Some(generation) = self.connection_test.begin() else {
             return;
         };

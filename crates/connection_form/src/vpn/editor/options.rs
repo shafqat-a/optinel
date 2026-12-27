@@ -75,6 +75,6 @@ pub(super) fn passwords(cx: &App) -> Vec<Item> {
         .unwrap_or_default()
         .into_iter()
         .filter(|s| s.has_password)
-        .map(|s| Item::new(s.name, s.id))
+        .map(|s| Item::new(s.picker_label(), s.id))
         .collect()
 }

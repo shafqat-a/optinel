@@ -22,6 +22,7 @@ struct CredentialSecrets {
     private_key_content: Option<String>,
     passphrase: Option<String>,
     ssh_expect: Option<String>,
+    onepassword: Option<String>,
 }
 
 /// 本地团队密钥缓存行：主键为 (cloud_environment, user_id, team_id)
@@ -78,7 +79,7 @@ fn load_connections(transaction: &Transaction<'_>) -> Result<Vec<(i64, String)>>
 
 fn load_credentials(transaction: &Transaction<'_>) -> Result<Vec<CredentialSecrets>> {
     let mut statement = transaction.prepare(
-        "SELECT id, password, private_key_content, passphrase, ssh_expect
+        "SELECT id, password, private_key_content, passphrase, ssh_expect, onepassword
          FROM credential_entries ORDER BY id",
     )?;
     let rows = statement.query_map([], |row| {
@@ -88,6 +89,7 @@ fn load_credentials(transaction: &Transaction<'_>) -> Result<Vec<CredentialSecre
             private_key_content: row.get(2)?,
             passphrase: row.get(3)?,
             ssh_expect: row.get(4)?,
+            onepassword: row.get(5)?,
         })
     })?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
@@ -115,8 +117,8 @@ fn rotate_credentials(
 ) -> Result<()> {
     let mut statement = transaction.prepare(
         "UPDATE credential_entries
-         SET password = ?1, private_key_content = ?2, passphrase = ?3, ssh_expect = ?4
-         WHERE id = ?5",
+         SET password = ?1, private_key_content = ?2, passphrase = ?3, ssh_expect = ?4, onepassword = ?5
+         WHERE id = ?6",
     )?;
     for credential in credentials {
         let password = rotate_optional(credential.password, old_key, new_key)?;
@@ -128,6 +130,7 @@ fn rotate_credentials(
             private_key,
             passphrase,
             ssh_expect,
+            rotate_optional(credential.onepassword, old_key, new_key)?,
             credential.id
         ])?;
     }

@@ -46,18 +46,29 @@ fn dialog_mode(cx: &App) -> DialogMode {
 
 /// 弹出「首次设置」或「解锁」弹窗。
 pub fn show_master_key_dialog(window: &mut Window, cx: &mut App) {
+    show_master_key_dialog_then(window, cx, |_, _| {});
+}
+
+/// Continue an explicit user action only after successful setup or unlock.
+pub fn show_master_key_dialog_then(
+    window: &mut Window,
+    cx: &mut App,
+    on_ready: impl Fn(&mut Window, &mut App) + 'static,
+) {
+    let on_ready = std::rc::Rc::new(on_ready);
     let mode = dialog_mode(cx);
     let key_input = build_key_input(window, cx, mode);
     let error_message = cx.new(|_| Option::<String>::None);
     let focus_input = key_input.clone();
     let title = if mode.first_setup {
-        "Set master key"
+        "Set your Optinel master key"
     } else {
-        "Unlock"
+        "Unlock Optinel"
     };
     let cancellable = !mode.startup_lock;
 
     window.open_dialog(cx, move |dialog, _window, cx| {
+        let on_ready = on_ready.clone();
         let state = Submit {
             mode,
             input: key_input.clone(),
@@ -70,7 +81,14 @@ pub fn show_master_key_dialog(window: &mut Window, cx: &mut App) {
             .overlay_closable(cancellable)
             .close_button(cancellable)
             .on_cancel(move |_, _, _| cancellable)
-            .on_ok(move |_, _window, cx: &mut App| submit(&state, cx))
+            .on_ok(move |_, window, cx: &mut App| {
+                if !submit(&state, cx) {
+                    return false;
+                }
+                let on_ready = on_ready.clone();
+                window.defer(cx, move |window, cx| on_ready(window, cx));
+                true
+            })
             .on_close(move |_window, _result, cx| {
                 if crypto::has_master_key() {
                     // 密钥已就绪：把版本同步到云端（独立产品未注册钩子时 no-op）

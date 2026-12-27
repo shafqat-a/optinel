@@ -150,6 +150,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "20261118000003",
         include_str!("../../migrations/20261118000003_llm_provider_api_mode.sql"),
     ),
+    (
+        "20261228000001",
+        include_str!("../../migrations/20261228000001_onepassword.sql"),
+    ),
 ];
 
 pub fn run_migrations(conn: &Connection) -> Result<()> {

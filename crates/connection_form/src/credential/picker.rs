@@ -15,6 +15,7 @@ use super::{
 pub struct CredentialPickerConfig {
     pub(super) capabilities: CredentialCapabilities,
     pub(super) reference: Option<CredentialReference>,
+    allow_onepassword: bool,
 }
 
 impl CredentialPickerConfig {
@@ -22,7 +23,14 @@ impl CredentialPickerConfig {
         Self {
             capabilities,
             reference: None,
+            allow_onepassword: false,
         }
+    }
+
+    /// Only offer external links at a destination with an interactive approval step.
+    pub fn allow_onepassword(mut self) -> Self {
+        self.allow_onepassword = true;
+        self
     }
 
     pub fn reference(mut self, reference: Option<CredentialReference>) -> Self {
@@ -42,6 +50,7 @@ pub struct CredentialReferencePicker {
     pub(super) capabilities: CredentialCapabilities,
     pub(super) reference: Option<CredentialReference>,
     pub(super) load_error: Option<SharedString>,
+    allow_onepassword: bool,
 }
 
 impl EventEmitter<CredentialPickerEvent> for CredentialReferencePicker {}
@@ -63,6 +72,11 @@ pub(crate) fn create_credential_picker_with_summaries<T: 'static>(
     cx: &mut Context<T>,
 ) -> Entity<CredentialReferencePicker> {
     create_picker(config, summaries, None, window, cx)
+}
+
+fn supported_summaries(mut items: Vec<CredentialSummary>, allow: bool) -> Vec<CredentialSummary> {
+    items.retain(|item| allow || item.onepassword.is_none());
+    items
 }
 
 fn create_picker<T: 'static>(
@@ -109,6 +123,7 @@ impl CredentialReferencePicker {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let summaries = supported_summaries(summaries, config.allow_onepassword);
         let reference = normalized_reference(config.reference, config.capabilities, &summaries);
         let selected = selected_value(reference.as_ref());
         let items = credential_select_items(&summaries, config.capabilities, reference.as_ref());
@@ -122,6 +137,7 @@ impl CredentialReferencePicker {
             select,
             summaries,
             capabilities: config.capabilities,
+            allow_onepassword: config.allow_onepassword,
             reference,
             load_error,
         }
@@ -172,7 +188,7 @@ impl CredentialReferencePicker {
 
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (summaries, load_error) = load_summaries(cx);
-        self.summaries = summaries;
+        self.summaries = supported_summaries(summaries, self.allow_onepassword);
         self.load_error = load_error;
         self.reference =
             normalized_reference(self.reference.take(), self.capabilities, &self.summaries);

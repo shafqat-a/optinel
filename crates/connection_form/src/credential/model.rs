@@ -13,6 +13,8 @@ pub struct CredentialCapabilities {
     ///
     /// 单一认证方式（含通用 `all()`）保持历史上「密码优先、不引用私钥」的行为。
     pub password_and_private_key: bool,
+    // The primary SSH picker hides the manual auth controls once a link is chosen.
+    ssh_links: bool,
 }
 
 impl CredentialCapabilities {
@@ -32,26 +34,34 @@ impl CredentialCapabilities {
     }
 
     pub const fn ssh_password() -> Self {
-        Self::login()
+        Self::login().with_ssh_links()
+    }
+
+    pub const fn with_ssh_links(mut self) -> Self {
+        self.ssh_links = true;
+        self
+    }
+
+    fn for_summary(self, summary: &CredentialSummary) -> Self {
+        if self.ssh_links && summary.onepassword.is_some() {
+            Self::all()
+        } else {
+            self
+        }
     }
 
     pub const fn ssh_private_key() -> Self {
         Self {
             username: true,
-            private_key: true,
-            passphrase: true,
-            ..Self::empty()
+            ..Self::private_key().with_ssh_links()
         }
     }
 
     /// 「密码 + 密钥」组合认证：同时引用用户名、密码、私钥与口令。
     pub const fn ssh_password_and_private_key() -> Self {
         Self {
-            username: true,
-            password: true,
-            private_key: true,
-            passphrase: true,
             password_and_private_key: true,
+            ..Self::all().with_ssh_links()
         }
     }
 
@@ -87,6 +97,7 @@ impl CredentialCapabilities {
             private_key: false,
             passphrase: false,
             password_and_private_key: false,
+            ssh_links: false,
         }
     }
 }
@@ -211,6 +222,7 @@ fn default_reference(
     capabilities: CredentialCapabilities,
     summary: &CredentialSummary,
 ) -> CredentialReference {
+    let capabilities = capabilities.for_summary(summary);
     let password = capabilities.password && summary.has_password;
     // 组合认证同时引用密码与私钥；单一认证方式下沿用「密码优先」的历史行为。
     let private_key = capabilities.private_key
@@ -219,7 +231,7 @@ fn default_reference(
     CredentialReference {
         credential_id,
         credential_cloud_id: summary.cloud_id.clone(),
-        username: capabilities.username && summary.username.is_some(),
+        username: capabilities.username && summary.has_username(),
         password,
         private_key,
         passphrase: private_key && capabilities.passphrase && summary.has_passphrase,
@@ -260,7 +272,16 @@ fn normalize_auth_fields(
 }
 
 fn has_applicable_field(summary: &CredentialSummary, capabilities: CredentialCapabilities) -> bool {
-    (capabilities.username && summary.username.is_some())
+    let capabilities = capabilities.for_summary(summary);
+    if let Some(mode) = summary.onepassword {
+        use optinel_1password::Mode;
+        return match mode {
+            Mode::Login => capabilities.username && capabilities.password,
+            Mode::Password => capabilities.password,
+            Mode::SshKey => capabilities.private_key,
+        };
+    }
+    (capabilities.username && summary.has_username())
         || (capabilities.password && summary.has_password)
         || (capabilities.private_key
             && (summary.has_private_key_path || summary.has_private_key_content))
@@ -270,6 +291,6 @@ fn has_applicable_field(summary: &CredentialSummary, capabilities: CredentialCap
 fn summary_item(summary: &CredentialSummary) -> CredentialSelectItem {
     CredentialSelectItem::new(
         CredentialSelectValue::Credential(summary.id),
-        t!("Credential.item_label", name = summary.name),
+        t!("Credential.item_label", name = summary.picker_label()),
     )
 }

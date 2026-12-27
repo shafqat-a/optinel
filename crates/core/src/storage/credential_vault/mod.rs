@@ -1,6 +1,12 @@
+mod access;
+pub use access::OnePasswordAccess;
 mod keygen;
 mod keygen_openssh;
 mod models;
+mod onepassword;
+pub use onepassword::*;
+mod redact;
+pub(crate) use redact::{serialize_params, without_onepassword};
 mod reference_scanner;
 mod reference_types;
 mod repository;

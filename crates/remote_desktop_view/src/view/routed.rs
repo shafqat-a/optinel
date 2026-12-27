@@ -38,12 +38,14 @@ pub(super) enum Source {
     // A saved connection is reread at reconnect, so the view does not keep
     // another copy of the resolved credentials or an obsolete saved rule.
     Saved(i64),
+    Linked(i64),
     Temporary(Box<StoredConnection>),
 }
 
 impl Source {
     pub(super) fn new(connection: StoredConnection) -> Self {
         match connection.id {
+            Some(id) if credential::uses_onepassword(&connection) => Self::Linked(id),
             Some(id) => Self::Saved(id),
             None => Self::Temporary(Box::new(connection)),
         }
@@ -51,6 +53,9 @@ impl Source {
 
     fn reload(&self, cx: &App) -> Result<StoredConnection> {
         match self {
+            Self::Linked(id) => vpn::latest_connection(*id, cx)?
+                .filter(credential::uses_onepassword)
+                .ok_or_else(|| anyhow::anyhow!("The linked login changed. Reopen the desktop.")),
             Self::Saved(id) => vpn::latest_connection(*id, cx)?
                 .ok_or_else(|| anyhow::anyhow!("The saved desktop was removed.")),
             Self::Temporary(conn) => Ok((**conn).clone()),
@@ -62,9 +67,13 @@ fn for_reopen(
     previous: &RemoteDesktopConnectionOptions,
     current: StoredConnection,
 ) -> Result<StoredConnection> {
+    let expected = match previous.protocol {
+        RemoteDesktopProtocol::Rdp => ConnectionType::Rdp,
+        RemoteDesktopProtocol::Vnc => ConnectionType::Vnc,
+    };
     ensure!(
-        current.connection_type == ConnectionType::Rdp,
-        "The saved connection is no longer an RDP desktop."
+        current.connection_type == expected,
+        "The saved desktop protocol changed. Reopen the connection."
     );
     let rule = route(previous).for_reopen(current.network_route()?)?;
     let params = current.to_remote_desktop_params()?;
@@ -80,15 +89,15 @@ fn selected_options(
     selected: &StoredConnection,
     cx: &App,
 ) -> Result<RemoteDesktopConnectionOptions> {
-    vpn::validate_selection(selected, cx)?;
+    if !selected.network_route()?.is_system() {
+        vpn::validate_selection(selected, cx)?;
+    }
     let ticket = selected.network_route()?;
     route(previous).for_reopen(ticket)?;
-    let resolved = credential::resolve_connection_for_runtime(selected.clone(), cx)
-        .map_err(anyhow::Error::msg)?;
     let options =
-        RemoteDesktopConnectionOptions::from_storage_params(resolved.to_remote_desktop_params()?);
+        RemoteDesktopConnectionOptions::from_storage_params(selected.to_remote_desktop_params()?);
     ensure!(
-        options.protocol == RemoteDesktopProtocol::Rdp
+        options.protocol == previous.protocol
             && options.destination == previous.destination
             && route(&options) == ticket,
         "The desktop or its VPN route changed. Reopen the connection."
@@ -97,6 +106,14 @@ fn selected_options(
 }
 
 impl RemoteDesktopView {
+    pub(super) fn linked_login(&self) -> bool {
+        matches!(self.reconnect_source, Source::Linked(_))
+    }
+
+    pub(super) fn waiting_for_login(&self) -> bool {
+        self.linked_login() && self.options.password.as_deref().is_none_or(str::is_empty)
+    }
+
     pub(super) fn waiting_for_vpn(&self) -> bool {
         matches!(route(&self.options), Route::Ask | Route::Require(_))
     }
@@ -128,6 +145,7 @@ impl RemoteDesktopView {
                         "This desktop session has already changed."
                     );
                     let options = selected_options(&view.options, &next, cx)?;
+                    view.reconnect_source = Source::new(next);
                     view.replace_vpn_runtime(options, cx);
                     view.tab_route = vpn::tab_route(route(&view.options));
                     if view.tab_index.is_none() {
@@ -139,17 +157,17 @@ impl RemoteDesktopView {
                     Ok::<(), anyhow::Error>(())
                 });
                 match result {
-                    Ok(Ok(())) => return,
+                    Ok(Ok(())) => return true,
                     Ok(Err(error)) => {
                         window.push_notification(Notification::error(error.to_string()), cx)
                     }
                     Err(_) => {}
                 }
-                // Sign-in can finish after the window or tab has closed.
-                vpn::end_session_for(&next);
+                // The caller revokes the route if this tab was closed.
+                false
             },
         );
-        vpn::launch(&connection, open, window, cx)
+        credential::request_reopen(&connection, window, cx, open)
     }
 }
 

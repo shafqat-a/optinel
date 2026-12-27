@@ -8,6 +8,7 @@ use super::{
 fn summary() -> CredentialSummary {
     CredentialSummary {
         id: 42,
+        onepassword: None,
         name: "Production".to_string(),
         username: Some("root".to_string()),
         has_password: true,
@@ -24,6 +25,63 @@ fn summary() -> CredentialSummary {
         created_at: None,
         updated_at: None,
     }
+}
+
+#[test]
+fn linked_login_uses_vault_username_without_putting_it_in_the_picker() {
+    let mut login = summary();
+    login.username = None;
+    login.onepassword = Some(optinel_1password::Mode::Login);
+    login.cloud_id = Some("local-example".into());
+    let link = build_reference(
+        CredentialSelectValue::Credential(login.id),
+        CredentialCapabilities::login(),
+        &[login.clone()],
+    )
+    .unwrap();
+    assert!(link.username && link.password && !link.private_key);
+    assert_eq!(link.credential_cloud_id, login.cloud_id);
+    login.onepassword = Some(optinel_1password::Mode::Password);
+    let manual = build_reference(
+        CredentialSelectValue::Credential(login.id),
+        CredentialCapabilities::login(),
+        &[login],
+    )
+    .unwrap();
+    assert!(!manual.username && manual.password);
+}
+
+#[test]
+fn ssh_link_chooses_auth_independently_of_the_hidden_manual_fields() {
+    use optinel_1password::Mode;
+    let mut key = summary();
+    key.onepassword = Some(Mode::SshKey);
+    key.username = None;
+    key.has_password = false;
+    key.has_passphrase = false;
+    key.has_private_key_path = false;
+    key.has_private_key_content = true;
+    let options = [key];
+    let ssh = CredentialCapabilities::ssh_password();
+    assert_eq!(credential_select_items(&options, ssh, None).len(), 2);
+    assert_eq!(
+        credential_select_items(&options, CredentialCapabilities::login(), None).len(),
+        1
+    );
+    let link = build_reference(CredentialSelectValue::Credential(42), ssh, &options).unwrap();
+    assert!(link.private_key && !link.password && !link.username);
+    let mut login = summary();
+    login.username = None;
+    login.has_private_key_path = false;
+    login.has_passphrase = false;
+    login.onepassword = Some(Mode::Login);
+    let login = build_reference(
+        CredentialSelectValue::Credential(42),
+        CredentialCapabilities::ssh_private_key(),
+        &[login],
+    )
+    .unwrap();
+    assert!(login.username && login.password && !login.private_key);
 }
 
 #[test]

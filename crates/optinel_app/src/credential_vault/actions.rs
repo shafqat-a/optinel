@@ -18,6 +18,14 @@ impl CredentialVaultView {
     }
 
     pub(super) fn open_edit(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
+        if self
+            .summaries
+            .iter()
+            .any(|s| s.id == id && s.onepassword.is_some())
+        {
+            self.open_onepassword(Some(id), window, cx);
+            return;
+        }
         let result = self
             .repository()
             .and_then(|repository| repository.get_plaintext(id).map_err(|e| e.to_string()));
@@ -83,18 +91,30 @@ impl CredentialVaultView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        let unused = self
+            .repository()
+            .and_then(|repo| check_dependencies(id, &repo));
+        if let Err(message) = unused {
+            window.push_notification(Notification::error(message).autohide(false), cx);
+            return;
+        }
+        let linked = self
+            .summaries
+            .iter()
+            .any(|s| s.id == id && s.onepassword.is_some());
+        let (title, body, action) = removal_text(linked, &name);
         let storage_manager = self.storage_manager.clone();
         let view = cx.entity().clone();
         window.open_alert_dialog(cx, move |alert, _, _| {
             let storage_manager = storage_manager.clone();
             let view = view.clone();
             alert
-                .title(t!("CredentialVault.delete_title").to_string())
-                .description(t!("CredentialVault.delete_description", name = name).to_string())
+                .title(title.clone())
+                .description(body.clone())
                 .confirm()
                 .button_props(
                     DialogButtonProps::default()
-                        .ok_text(t!("CredentialVault.delete").to_string())
+                        .ok_text(action.clone())
                         .ok_variant(ButtonVariant::Danger)
                         .cancel_text(t!("CredentialForm.cancel").to_string())
                         .show_cancel(true),
@@ -104,6 +124,51 @@ impl CredentialVaultView {
                 })
         });
     }
+}
+
+fn removal_text(linked: bool, name: &str) -> (String, String, String) {
+    if linked {
+        return (
+            "Remove 1Password link?".into(),
+            format!(
+                "Remove “{name}” from Optinel’s Keychain? The item will stay in your 1Password vault."
+            ),
+            "Remove link".into(),
+        );
+    }
+    (
+        t!("CredentialVault.delete_title").to_string(),
+        t!("CredentialVault.delete_description", name = name).to_string(),
+        t!("CredentialVault.delete").to_string(),
+    )
+}
+
+// Explain dependencies before showing a destructive action. The repository
+// checks again in a transaction if the user confirms.
+fn check_dependencies(id: i64, repo: &CredentialRepository) -> Result<(), String> {
+    check_vpn_dependency(id)?;
+    let hits = repo
+        .referencing_connections(id)
+        .map_err(|e| e.to_string())?;
+    if !hits.is_empty() {
+        return Err(format_reference_hits(&hits));
+    }
+    Ok(())
+}
+
+fn check_vpn_dependency(id: i64) -> Result<(), String> {
+    let snapshot = connection_form::vpn::manager().snapshot();
+    if let Some(profile) = snapshot
+        .profiles
+        .iter()
+        .find(|profile| profile.credential == Some(id) || profile.secondary == Some(id))
+    {
+        return Err(format!(
+            "This entry is used by the VPN “{}”. Choose a different credential in that profile first.",
+            profile.name
+        ));
+    }
+    Ok(())
 }
 
 fn delete_credential(
@@ -123,8 +188,10 @@ fn delete_credential(
             let summary = repo.get_summary(id).map_err(|error| error.to_string())?;
             let cloud_id = summary
                 .as_ref()
+                .filter(|summary| summary.onepassword.is_none())
                 .and_then(|summary| summary.cloud_id.clone());
             let last_synced_at = summary.and_then(|summary| summary.last_synced_at);
+            check_vpn_dependency(id)?;
             let outcome = repo.delete_checked(id).map_err(|error| error.to_string())?;
             Ok((outcome, cloud_id, last_synced_at))
         });
@@ -167,7 +234,7 @@ fn delete_credential(
                 Notification::error(format_reference_hits(&hits)).autohide(false),
                 cx,
             );
-            false
+            true
         }
         Err(error) => {
             window.push_notification(

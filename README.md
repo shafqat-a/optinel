@@ -10,6 +10,10 @@ Optinel is a native desktop workspace for SSH, remote desktops, databases, termi
 
 ![Optinel home screen with sample connections](docs/apple-ui/optinel-home.png)
 
+## Use a 1Password item
+
+Open **Keychain → 1Password**, browse a vault or paste a field reference, and choose **Add link**. Select the link in an SSH, SFTP, remote desktop or VPN profile. The [1Password setup guide](docs/onepassword.md) covers the desktop app, CLI integration and local storage.
+
 ## Choose a VPN for SSH or RDP
 
 Open the shield in the sidebar and select **New VPN**. In an SSH or RDP connection, set **Network route** to **Ask every time** to choose a VPN for each session. Select **Require VPN** to pin the connection to one profile. Existing entries keep **System routing** on upgrade.

@@ -9,6 +9,10 @@
 
 Both packages target Ubuntu 26.04 on amd64. They use the system's graphics drivers and libraries. The portable archive starts with no saved connections. Neither package contains your VPN files, credentials or a copy of your connection library.
 
+## Use 1Password
+
+The optional [1Password plugin](docs/onepassword.md) uses the separately installed 1Password desktop app and CLI 2. Enable system authentication under **Security** and CLI integration under **Developer** in 1Password. In Optinel, open **Keychain → 1Password** to link a login, password field or SSH key.
+
 ## Connect through a VPN
 
 1. Open **VPNs** from the shield in the sidebar. Choose **New VPN** to define a profile or link a system connection.

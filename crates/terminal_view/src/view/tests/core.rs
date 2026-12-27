@@ -382,6 +382,41 @@ fn saved_reconnect_example() -> (StoredConnection, StoredConnection) {
 }
 
 #[test]
+fn restored_ssh_tabs_wait_for_linked_login_before_dialing() {
+    use super::super::routed::pending_ssh_notice;
+    use one_core::storage::{CredentialReference, SshAuthMethod};
+    use terminal::terminal::ssh_terminal_config_from_connection;
+    let (_, mut saved) = saved_reconnect_example();
+    let mut params = saved.to_ssh_params().unwrap();
+    params.credential_reference = Some(CredentialReference {
+        credential_id: 1,
+        credential_cloud_id: Some("local-1password-example".into()),
+        password: true,
+        ..Default::default()
+    });
+    params.auth_method = SshAuthMethod::Password {
+        password: String::new(),
+    };
+    saved.params = serde_json::to_string(&params).unwrap();
+    let pending = ssh_terminal_config_from_connection(&saved).unwrap();
+    assert!(pending.pending_onepassword && pending.isolate_session);
+    assert!(
+        pending_ssh_notice(&pending)
+            .unwrap()
+            .contains("approve 1Password")
+    );
+    params.auth_method = SshAuthMethod::Password {
+        password: "temporary".into(),
+    };
+    saved.params = serde_json::to_string(&params).unwrap();
+    assert!(
+        !ssh_terminal_config_from_connection(&saved)
+            .unwrap()
+            .pending_onepassword
+    );
+}
+
+#[test]
 fn restored_ssh_tabs_wait_for_the_saved_vpn_rule_before_login() {
     use super::super::routed::pending_ssh_notice;
     use one_core::storage::NetworkRoute as Route;

@@ -90,6 +90,24 @@ impl HomePage {
         }), window, cx)
     }
 
+    pub(crate) fn approve_link(
+        connection: &StoredConnection,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        resume: impl FnOnce(&mut Self, StoredConnection, &mut Window, &mut Context<Self>) + 'static,
+    ) -> bool {
+        let home = cx.weak_entity();
+        connection_form::credential::approve_onepassword(
+            connection,
+            window,
+            cx,
+            move |ready, w, cx| {
+                home.update(cx, |home, cx| resume(home, ready, w, cx))
+                    .is_ok()
+            },
+        )
+    }
+
     pub(crate) fn open_connection_from_quick(
         &mut self,
         connection: &StoredConnection,
@@ -115,9 +133,24 @@ impl HomePage {
         }) {
             return;
         }
+        if Self::approve_link(connection, window, cx, move |home, ready, w, cx| {
+            home.open_ready_connection(ready, open_mode, w, cx);
+        }) {
+            return;
+        }
         let Some(connection) = resolve_connection_credentials(connection, window, cx) else {
             return;
         };
+        self.open_ready_connection(connection, open_mode, window, cx);
+    }
+
+    fn open_ready_connection(
+        &mut self,
+        connection: StoredConnection,
+        open_mode: TabOpenMode,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         self.selected_connection_id = connection.id;
         self.touch_connection_last_used(connection.id, cx);
         let workspace = connection
@@ -144,20 +177,34 @@ impl HomePage {
         }) {
             return;
         }
+        if !self.ensure_master_key_ready_for_saved_connections(window, cx) {
+            return;
+        }
+        if Self::approve_link(connection, window, cx, Self::open_ready_desktop) {
+            return;
+        }
+        if let Some(connection) = resolve_connection_credentials(connection, window, cx) {
+            self.open_ready_desktop(connection, window, cx);
+        }
+    }
+
+    #[cfg(feature = "shell")]
+    fn open_ready_desktop(
+        &mut self,
+        connection: StoredConnection,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(extras) = app_kit::registry().shell_extras() else {
             return;
         };
-        // Windows 的 RDP 优先调用系统客户端（原生全屏体验）。
+        // Use the embedded viewer for linked logins. The external Windows
+        // client would put a temporary copy in Credential Manager.
         #[cfg(target_os = "windows")]
         if connection.connection_type == ConnectionType::Rdp
+            && !connection_form::credential::uses_onepassword(&connection)
             && connection.network_route().is_ok_and(|route| route.is_system())
         {
-            if !self.ensure_master_key_ready_for_saved_connections(window, cx) {
-                return;
-            }
-            let Some(connection) = resolve_connection_credentials(connection, window, cx) else {
-                return;
-            };
             match extras.launch_remote_desktop_external(&connection) {
                 Ok(()) => {
                     self.selected_connection_id = connection.id;
@@ -180,9 +227,6 @@ impl HomePage {
             return;
         }
 
-        if !self.ensure_master_key_ready_for_saved_connections(window, cx) {
-            return;
-        }
         let protocol = match connection.connection_type {
             ConnectionType::Rdp => domain_api::RemoteProtocol::Rdp,
             ConnectionType::Vnc => domain_api::RemoteProtocol::Vnc,
@@ -191,9 +235,6 @@ impl HomePage {
         let provider_protocol = match protocol {
             domain_api::RemoteProtocol::Rdp => remote_desktop::RemoteDesktopProtocol::Rdp,
             domain_api::RemoteProtocol::Vnc => remote_desktop::RemoteDesktopProtocol::Vnc,
-        };
-        let Some(connection) = resolve_connection_credentials(connection, window, cx) else {
-            return;
         };
         self.selected_connection_id = connection.id;
         self.touch_connection_last_used(connection.id, cx);

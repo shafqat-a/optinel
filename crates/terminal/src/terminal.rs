@@ -308,6 +308,8 @@ pub struct SshTerminalConfig {
     /// 每个标签使用独立 SSH 连接：为 `true` 时不进入应用级共享会话服务，
     /// 避免堡垒机把登录/资产绑定串到其他标签（issue #717）。
     pub isolate_session: bool,
+    /// Restored linked sessions wait for an explicit approval, even on the system route.
+    pub pending_onepassword: bool,
 }
 
 impl SshTerminalConfig {
@@ -717,7 +719,9 @@ fn resolve_ssh_connection(
         password: params.prompts_for_password() && params.auth_method.contains_password(),
     };
     let keyboard_interactive_enabled = params.keyboard_interactive_enabled();
-    let isolate_session = params.isolate_session_enabled();
+    let linked = params.uses_onepassword();
+    let pending_onepassword = params.waiting_for_onepassword();
+    let isolate_session = linked || params.isolate_session_enabled();
     let terminal_encoding = params.terminal_encoding.into();
     let account_expect = params.account_expect.clone();
     let mut pty_config = PtyConfig::default();
@@ -765,6 +769,7 @@ fn resolve_ssh_connection(
             disable_shell_integration: params.disable_shell_integration.unwrap_or(false),
             otp: params.otp,
             isolate_session,
+            pending_onepassword,
         },
         credential_prompt_policy,
         keyboard_interactive_enabled,
@@ -2570,7 +2575,7 @@ impl Terminal {
             tmux: TmuxRuntime::default(),
         };
 
-        if base_config.pending_vpn_rule().is_some() {
+        if base_config.pending_vpn_rule().is_some() || base_config.pending_onepassword {
             terminal.connection_state = ConnectionState::Disconnected { error: None };
             send_coalesced_wakeup(&event_tx, &terminal.wakeup_pending);
             return terminal;
@@ -5404,7 +5409,7 @@ impl Terminal {
             return false;
         }
         if let Some(base_config) = self.ssh_base_config.clone() {
-            if base_config.pending_vpn_rule().is_some() {
+            if base_config.pending_vpn_rule().is_some() || base_config.pending_onepassword {
                 return false;
             }
             let Some(event_tx) = self.event_tx.clone() else {

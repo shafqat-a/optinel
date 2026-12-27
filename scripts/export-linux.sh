@@ -97,12 +97,12 @@ stage_desktop() {
     mkdir -p "$docs/docs/apple-ui" "$docs/scripts/linux" "$app"
     install -m644 "$src"/{NOTICE,LICENSE-APACHE,NAVOP_LICENSE} "$docs/"
     install -m644 "$src/crates/core/assets/open-sans/OFL.txt" "$docs/OpenSans-OFL.txt"
-    install -m644 "$src/docs/vpn.md" "$docs/docs/"
+    install -m644 "$src/docs/vpn.md" "$src/docs/onepassword.md" "$docs/docs/"
     install -m644 "$src/LINUX.md" "$docs/README.md"
     install -Dm644 "$src/scripts/vpn-lab/README.md" "$docs/scripts/vpn-lab/README.md"
     mkdir -p "$docs/docs/design/vpn"
     install -m644 "$src/docs/design/vpn/preview.html" "$docs/docs/design/vpn/"
-    install -m644 "$src"/docs/apple-ui/optinel-{create,drop,mixed,multi,picker,required}.png "$docs/docs/apple-ui/"
+    install -m644 "$src"/docs/apple-ui/optinel-{1password,create,drop,mixed,multi,picker,required}.png "$docs/docs/apple-ui/"
     install -m644 "$src/scripts/linux/zz-optinel.conf" "$docs/scripts/linux/"
     cp -a "$docs/." "$app/"
     install -m755 "$pkg/usr/bin/optinel" "$app/optinel"
@@ -136,7 +136,7 @@ Installed-Size: $(du -sk "$pkg/usr" | cut -f1)
 Homepage: https://github.com/shafqat-a/optinel
 Depends: ${deps#shlibs:Depends=}, libvulkan1, libfontconfig1, libx11-xcb1
 Recommends: xdg-utils, ca-certificates
-Suggests: python3-gi, gir1.2-nm-1.0, iproute2, bubblewrap, network-manager, network-manager-openvpn, network-manager-l2tp, network-manager-sstp, network-manager-strongswan, openconnect, network-manager-openconnect, network-manager-openconnect-gnome, vpnc-scripts
+Suggests: 1password-cli, python3-gi, gir1.2-nm-1.0, iproute2, bubblewrap, network-manager, network-manager-openvpn, network-manager-l2tp, network-manager-sstp, network-manager-strongswan, openconnect, network-manager-openconnect, network-manager-openconnect-gnome, vpnc-scripts
 Description: Manage SSH, remote desktops, VPNs and databases
  Optinel was forked from NavOps. https://github.com/feigeCode/navop
 EOF

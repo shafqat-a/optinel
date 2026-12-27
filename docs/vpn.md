@@ -6,6 +6,8 @@ You can open the same private address through different networks at the same tim
 
 ![Two RDP sessions and an SSH session each using a different VPN](apple-ui/optinel-multi.png)
 
+For credentials stored in 1Password, create a [local Keychain link](onepassword.md) first. Choose **Keychain** in the VPN editor, then select the linked password field. The login for the SSH or RDP destination can use a different item.
+
 ## Define a VPN
 
 1. Click the **shield** in the left sidebar and choose **New VPN**. You can also choose **New Connection → VPN**.

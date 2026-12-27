@@ -31,7 +31,7 @@ impl CredentialRepository {
         let rows = self.conn.with_connection(|conn| {
             let mut stmt = conn.prepare(
                 "SELECT id, name, username, COALESCE(password != '', 0), updated_at, ssh_expect
-                 FROM credential_entries",
+                 FROM credential_entries WHERE onepassword IS NULL",
             )?;
             let rows = stmt.query_map([], |row| {
                 Ok((
@@ -90,7 +90,7 @@ impl CredentialRepository {
 
     pub fn get_by_cloud_id(&self, cloud_id: &str) -> Result<Option<CredentialEntry>> {
         self.conn.with_connection(|conn| {
-            let sql = format!("{} WHERE cloud_id = ?1", Self::select_sql());
+            let sql = format!("{} AND cloud_id = ?1", Self::select_sql());
             conn.query_row(&sql, [cloud_id], Self::read_row)
                 .optional()?
                 .map(Self::decrypt_entry)
@@ -106,7 +106,7 @@ impl CredentialRepository {
     ) -> Result<()> {
         self.conn.with_connection(|conn| {
             let updated = conn.execute(
-                "UPDATE credential_entries SET cloud_id = ?1, last_synced_at = ?2 WHERE id = ?3",
+                "UPDATE credential_entries SET cloud_id = ?1, last_synced_at = ?2 WHERE id = ?3 AND onepassword IS NULL",
                 rusqlite::params![cloud_id, last_synced_at, id],
             )?;
             anyhow::ensure!(updated == 1, "Credential {id} not found");
@@ -125,7 +125,7 @@ impl CredentialRepository {
             let updated = conn.execute(
                 "UPDATE credential_entries
                  SET cloud_id = ?1, last_synced_at = ?2, updated_at = ?3
-                 WHERE id = ?4",
+                 WHERE id = ?4 AND onepassword IS NULL",
                 rusqlite::params![cloud_id, last_synced_at, updated_at, id],
             )?;
             anyhow::ensure!(updated == 1, "Credential {id} not found");
@@ -158,16 +158,17 @@ impl CredentialRepository {
         "SELECT id, name, username, password, private_key_path,
                 private_key_content, passphrase, ssh_expect, sync_enabled, forward_to_agent,
                 cloud_id, last_synced_at, team_id, owner_id, created_at, updated_at
-         FROM credential_entries"
+         FROM credential_entries WHERE onepassword IS NULL"
     }
 
     fn summary_select_sql() -> &'static str {
         "SELECT id, name, username,
-                password IS NOT NULL AND password != '' AS has_password,
+                onepassword_mode,
+                (password IS NOT NULL AND password != '') OR COALESCE(onepassword_mode IN (1,2),0) AS has_password,
                 private_key_path IS NOT NULL AND private_key_path != ''
                     AS has_private_key_path,
-                private_key_content IS NOT NULL AND private_key_content != ''
-                    AS has_private_key_content,
+                (private_key_content IS NOT NULL AND private_key_content != '')
+                    OR COALESCE(onepassword_mode = 3,0) AS has_private_key_content,
                 passphrase IS NOT NULL AND passphrase != '' AS has_passphrase,
                 ssh_expect IS NOT NULL AND ssh_expect != '' AS has_ssh_expect,
                 sync_enabled, forward_to_agent, cloud_id, last_synced_at, team_id, owner_id,
@@ -207,6 +208,7 @@ impl CredentialRepository {
 
     fn read_summary_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CredentialSummary> {
         Ok(CredentialSummary {
+            onepassword: super::onepassword::read_mode(row)?,
             id: row.get("id")?,
             name: row.get("name")?,
             username: row.get("username")?,
@@ -269,7 +271,7 @@ fn decrypt_ssh_expect(value: Option<String>) -> Result<SshAccountExpect> {
         .map_err(|error| anyhow!("Credential automatic login data is invalid: {error}"))
 }
 
-fn encrypt_secret(value: Option<&str>) -> Result<Option<String>> {
+pub(super) fn encrypt_secret(value: Option<&str>) -> Result<Option<String>> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -286,7 +288,7 @@ fn encrypt_secret(value: Option<&str>) -> Result<Option<String>> {
     Ok(Some(encrypted))
 }
 
-fn decrypt_secret(value: Option<String>) -> Result<Option<String>> {
+pub(super) fn decrypt_secret(value: Option<String>) -> Result<Option<String>> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -357,7 +359,7 @@ impl Repository for CredentialRepository {
                      private_key_path = ?4, private_key_content = ?5, passphrase = ?6,
                      ssh_expect = ?7, sync_enabled = ?8, forward_to_agent = ?9, cloud_id = ?10,
                      last_synced_at = ?11, team_id = ?12, owner_id = ?13,
-                     updated_at = ?14 WHERE id = ?15",
+                     updated_at = ?14 WHERE id = ?15 AND onepassword IS NULL",
                 rusqlite::params![
                     item.name,
                     item.username,
@@ -393,7 +395,7 @@ impl Repository for CredentialRepository {
 
     fn get(&self, id: i64) -> Result<Option<Self::Entity>> {
         self.conn.with_connection(|conn| {
-            let sql = format!("{} WHERE id = ?1", Self::select_sql());
+            let sql = format!("{} AND id = ?1", Self::select_sql());
             conn.query_row(&sql, [id], Self::read_row)
                 .optional()?
                 .map(Self::decrypt_entry)

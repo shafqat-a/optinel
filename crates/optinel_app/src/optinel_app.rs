@@ -2061,7 +2061,13 @@ impl OptinelApp {
             }
         }
         // Open the manager for a one-off launch without changing the user's saved start page.
-        if std::env::var_os("OPTINEL_OPEN_VPNS").as_deref() == Some(std::ffi::OsStr::new("1"))
+        if std::env::var_os("OPTINEL_OPEN_KEYCHAIN").as_deref() == Some(std::ffi::OsStr::new("1")) {
+            let home = home_page.clone();
+            window.defer(cx, move |window, cx| {
+                home.update(cx, |home, cx| home.add_credential_vault_tab(window, cx));
+            });
+        } else if std::env::var_os("OPTINEL_OPEN_VPNS").as_deref()
+            == Some(std::ffi::OsStr::new("1"))
             && crate::product::supports_shell_domain()
         {
             let home = home_page.clone();
@@ -2715,6 +2721,8 @@ mod tests {
         assert!(constructor.contains("home.add_ai_workbench_tab(window, cx)"));
         assert!(constructor.contains("StartupDefaultPage::Monitor"));
         assert!(constructor.contains("home.add_monitor_tab(window, cx)"));
+        assert!(constructor.contains("OPTINEL_OPEN_KEYCHAIN"));
+        assert!(constructor.contains("home.add_credential_vault_tab(window, cx)"));
         assert!(!constructor.contains("DefaultAgentChatPanel::new_workbench"));
     }
 

@@ -40,7 +40,19 @@ impl CredentialRepository {
         Ok(resolved)
     }
 
-    pub fn resolve_ssh(&self, mut params: SshParams) -> Result<SshParams> {
+    pub fn resolve_ssh(&self, params: SshParams) -> Result<SshParams> {
+        self.resolve_ssh_login(params, None)
+    }
+
+    pub(super) fn resolve_ssh_login(
+        &self,
+        mut params: SshParams,
+        access: Option<super::OnePasswordAccess>,
+    ) -> Result<SshParams> {
+        anyhow::ensure!(
+            access.is_none() || params.credential_reference.is_some(),
+            "The SSH login changed."
+        );
         // 提权（su/sudo）应答属于终端行为，不是登录期望：钥匙串只提供缺省的
         // 登录提示匹配，连接级的提权配置优先保留。
         let connection_elevation = params.account_expect.elevation.clone();
@@ -54,7 +66,10 @@ impl CredentialRepository {
             self.resolve_remote_file_ftp(params.remote_file.as_mut())?;
             return Ok(params);
         };
-        let credential = self.resolve_reference_entry(reference)?;
+        let credential = match access {
+            Some(approved) => Some(self.approved_entry(reference, approved)?),
+            None => self.resolve_reference_entry(reference)?,
+        };
         // 认证方式与「连接时输入」完全由钥匙串记录决定；用户名在记录里没有时
         // 回退到连接上保存的值（表单会把这一栏放出来让用户填写）。
         let manual_username = params.username.clone();
@@ -236,10 +251,25 @@ impl CredentialRepository {
 
     pub fn resolve_remote_desktop(
         &self,
-        mut params: RemoteDesktopParams,
+        params: RemoteDesktopParams,
     ) -> Result<RemoteDesktopParams> {
+        self.resolve_desktop_login(params, None)
+    }
+
+    pub(super) fn resolve_desktop_login(
+        &self,
+        mut params: RemoteDesktopParams,
+        access: Option<super::OnePasswordAccess>,
+    ) -> Result<RemoteDesktopParams> {
+        anyhow::ensure!(
+            access.is_none() || params.credential_reference.is_some(),
+            "The desktop login changed."
+        );
         if let Some(reference) = params.credential_reference.as_ref() {
-            let credential = self.resolve_reference_entry(reference)?;
+            let credential = match access {
+                Some(approved) => Some(self.approved_entry(reference, approved)?),
+                None => self.resolve_reference_entry(reference)?,
+            };
             let fields = resolve_credential_reference_strict(
                 ReferencedCredentialFields::new(
                     params.username.clone(),
@@ -304,6 +334,9 @@ impl CredentialRepository {
         &self,
         reference: &crate::storage::CredentialReference,
     ) -> Result<Option<crate::storage::CredentialEntry>> {
+        if reference.is_onepassword() {
+            bail!("Open this connection in Optinel to approve 1Password access.");
+        }
         if let Some(cloud_id) = reference.credential_cloud_id.as_deref() {
             self.get_by_cloud_id(cloud_id)
         } else {

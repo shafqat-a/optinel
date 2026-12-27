@@ -108,7 +108,7 @@ class ProductIdentity(unittest.TestCase):
         self.assertEqual(project["repository"], "https://github.com/shafqat-a/optinel")
         self.assertEqual(project["homepage"], project["repository"])
         for file in ("README.md", "README_CN.md", "CHANGELOG.md", "APPLE-UI.md",
-                     "ENGLISH-BUILD.md", "CONTRIBUTING.md", "NOTICE", "LINUX.md", "docs/vpn.md",
+                     "ENGLISH-BUILD.md", "CONTRIBUTING.md", "NOTICE", "LINUX.md", "docs/vpn.md", "docs/onepassword.md",
                      "docs/design/vpn/README.md", "docs/design/vpn/preview.html",
                      "docs-site/README.md", "docs-site/docs/index.md",
                      "docs-site/docs/en-US/index.md", "docs-site/docs/zh-TW/index.md",

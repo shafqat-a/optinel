@@ -14,6 +14,7 @@ mod left_remote;
 mod left_remote_state;
 mod local_volume;
 mod mfa;
+mod onepassword;
 mod ssh_config;
 
 use context_menu_handler::ContextMenuHandler;
@@ -2257,6 +2258,11 @@ impl SftpView {
 
     fn connect(&mut self, cx: &mut Context<Self>) {
         if self.close_state.is_closing() {
+            return;
+        }
+        if self.waiting_for_onepassword() {
+            self.set_connection_state(ConnectionState::Disconnected { error: None }, cx);
+            self.set_connection_active(false, cx);
             return;
         }
         let generation = self.next_connection_generation();
@@ -6819,6 +6825,10 @@ impl SftpView {
         }
 
         let is_connecting = matches!(self.connection_state, ConnectionState::Connecting);
+        let waiting_for_login = matches!(
+            self.connection_state,
+            ConnectionState::Disconnected { error: None }
+        ) && self.waiting_for_onepassword();
         let error_msg = match &self.connection_state {
             ConnectionState::Disconnected { error } => error.clone(),
             _ => None,
@@ -6848,6 +6858,11 @@ impl SftpView {
                             .items_center()
                             .child(if is_connecting {
                                 Spinner::new().into_any_element()
+                            } else if waiting_for_login {
+                                Icon::new(IconName::Key)
+                                    .with_size(IconSize::Large)
+                                    .text_color(cx.theme().muted_foreground)
+                                    .into_any_element()
                             } else {
                                 Icon::new(IconName::CircleX)
                                     .with_size(IconSize::Large)
@@ -6857,6 +6872,8 @@ impl SftpView {
                             .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(
                                 if is_connecting {
                                     t!("Connection.connecting").to_string()
+                                } else if waiting_for_login {
+                                    "1Password".to_string()
                                 } else {
                                     t!("Connection.disconnected").to_string()
                                 },
@@ -6879,6 +6896,8 @@ impl SftpView {
                             .text_color(cx.theme().muted_foreground)
                             .child(if is_connecting {
                                 t!("Connection.establishing").to_string()
+                            } else if waiting_for_login {
+                                "Reconnect to approve this file transfer.".to_string()
                             } else {
                                 t!("Connection.session_disconnected").to_string()
                             }),
@@ -6888,8 +6907,8 @@ impl SftpView {
                             Button::new("reconnect-btn")
                                 .label(t!("Common.reconnect").to_string())
                                 .primary()
-                                .on_click(cx.listener(|this, _, _window, cx| {
-                                    this.reconnect(cx);
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.request_reconnect(window, cx);
                                 })),
                         )
                     }),
@@ -8811,6 +8830,19 @@ mod tests {
         Entity<SftpView>,
         WindowHandle<Root>,
     ) {
+        sftp_view_fixture_for(cx, temp_dir, test_stored_connection())
+    }
+
+    fn sftp_view_fixture_for(
+        cx: &mut TestAppContext,
+        temp_dir: &tempfile::TempDir,
+        connection: StoredConnection,
+    ) -> (
+        SftpViewTestProvider,
+        Entity<SftpTransferExecutor>,
+        Entity<SftpView>,
+        WindowHandle<Root>,
+    ) {
         cx.update(one_core::gpui_tokio::init);
         cx.update(one_core::background_tasks::init);
         cx.executor().allow_parking();
@@ -8834,7 +8866,7 @@ mod tests {
 
         let mut view_slot = None;
         let window = cx.open_window(Default::default(), |window, cx| {
-            let view = cx.new(|cx| SftpView::new(test_stored_connection(), window, cx));
+            let view = cx.new(|cx| SftpView::new(connection, window, cx));
             view_slot = Some(view.clone());
             Root::new(view, window, cx)
         });
@@ -8854,6 +8886,36 @@ mod tests {
         });
 
         (provider, executor, view, window)
+    }
+
+    #[gpui::test]
+    fn restored_onepassword_link_does_not_start_a_transport(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let mut params = test_stored_connection().to_ssh_params().unwrap();
+        params.host = "127.0.0.1".into();
+        params.username.clear();
+        params.prompt_username = None;
+        params.auth_method = SshAuthMethod::Password {
+            password: String::new(),
+        };
+        params.credential_reference = Some(one_core::storage::CredentialReference {
+            credential_id: 11,
+            credential_cloud_id: Some("local-1password-example".into()),
+            username: true,
+            password: true,
+            private_key: false,
+            passphrase: false,
+        });
+        let pending = StoredConnection::new_ssh("Link".into(), params, None);
+        let (_provider, _executor, view, _window) = sftp_view_fixture_for(cx, &dir, pending);
+        view.update(cx, |view, _| {
+            assert_eq!(view.connection_generation.current(), 0);
+            assert!(matches!(
+                view.connection_state,
+                ConnectionState::Disconnected { error: None }
+            ));
+            assert!(view.sftp_session_manager.is_none() && view.sftp_client.is_none());
+        });
     }
 
     #[gpui::test]

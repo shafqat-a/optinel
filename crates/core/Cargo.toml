@@ -4,6 +4,7 @@ version = "0.15.2"
 edition = "2024"
 
 [dependencies]
+optinel_1password.workspace = true
 optinel_vpn.workspace = true
 one-assets = { workspace = true }
 anyhow.workspace = true
@@ -41,7 +42,7 @@ base64.workspace = true
 sha2.workspace = true
 ed25519-dalek = "2.2.0"
 # 「生成密钥」里 ECDSA / RSA 的 OpenSSH 编码复用 ssh-key；版本与 russh 的传递依赖保持一致。
-ssh-key = { version = "0.7.0-rc.11", features = [
+ssh-key = { workspace = true, features = [
   "ed25519",
   "p256",
   "p384",

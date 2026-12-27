@@ -298,23 +298,26 @@ impl TerminalView {
                     {
                         return false;
                     }
-                    view.reconnect_with_source(Some(selected), cx)
+                    view.reconnect_with_source(Some(selected), true, cx)
                 })
                 .unwrap_or(false)
             }) {
                 return;
             }
         }
-        self.reconnect_with_source(reconnect_source, cx);
+        self.reconnect_with_source(reconnect_source, false, cx);
     }
 
     fn reconnect_with_source(
         &mut self,
         reconnect_source: Option<SshReconnectSource>,
+        resolved: bool,
         cx: &mut Context<Self>,
     ) -> bool {
         if let Some(source) = reconnect_source {
-            let runtime_connection =
+            let runtime_connection = if resolved {
+                source.connection.clone()
+            } else {
                 match connection_form::credential::resolve_connection_for_runtime(
                     source.connection.clone(),
                     cx,
@@ -335,7 +338,8 @@ impl TerminalView {
                         );
                         return false;
                     }
-                };
+                }
+            };
             let apply_result = self.terminal.update(cx, |terminal, _cx| {
                 terminal.apply_ssh_connection_update(SshConnectionUpdate {
                     connection: runtime_connection,

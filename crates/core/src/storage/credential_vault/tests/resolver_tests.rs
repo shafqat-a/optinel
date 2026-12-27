@@ -23,7 +23,7 @@ fn password_reference(id: i64) -> CredentialReference {
     }
 }
 
-fn ssh_params(reference: Option<CredentialReference>) -> SshParams {
+pub(super) fn ssh_params(reference: Option<CredentialReference>) -> SshParams {
     SshParams {
         network_route: Default::default(),
         isolate_session: None,

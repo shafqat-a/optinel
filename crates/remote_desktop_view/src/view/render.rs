@@ -546,18 +546,21 @@ impl Render for RemoteDesktopView {
                                 .px_4()
                                 .py_2()
                                 .text_color(cx.theme().muted_foreground)
-                                .child(
-                                    div()
-                                        .w_full()
-                                        .whitespace_normal()
-                                        .child(if self.waiting_for_vpn() {
-                                            SharedString::from("Reconnect to authorize a new VPN session.")
-                                        } else if let Some(reason) = self.tab_route.blocked_reason() {
-                                            SharedString::from(reason)
-                                        } else {
-                                            self.status.clone()
-                                        }),
-                                )
+                                .child(div().w_full().whitespace_normal().child(
+                                    if self.waiting_for_vpn() {
+                                        SharedString::from(
+                                            "Reconnect to authorize a new VPN session.",
+                                        )
+                                    } else if self.waiting_for_login() {
+                                        SharedString::from(
+                                            "Reconnect to approve 1Password for this desktop.",
+                                        )
+                                    } else if let Some(reason) = self.tab_route.blocked_reason() {
+                                        SharedString::from(reason)
+                                    } else {
+                                        self.status.clone()
+                                    },
+                                ))
                                 .when_some(failure_detail, |this, detail| {
                                     let clipboard_detail = detail.clone();
                                     this.child(
@@ -589,9 +592,12 @@ impl Render for RemoteDesktopView {
                                     )
                                 })
                                 .when(
-                                    self.options.protocol == RemoteDesktopProtocol::Rdp
+                                    (self.options.protocol == RemoteDesktopProtocol::Rdp
+                                        || self.linked_login())
                                         && !self.connected
-                                        && (self.input_tx.is_some() || self.waiting_for_vpn()),
+                                        && (self.input_tx.is_some()
+                                            || self.waiting_for_vpn()
+                                            || self.waiting_for_login()),
                                     |this| {
                                         this.child(
                                             Button::new("remote-desktop-reconnect")

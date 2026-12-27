@@ -38,6 +38,7 @@ members = [
     "crates/workspace_explorer",
     "crates/port_forwarding",
     "crates/connection_tunnel",
+    "crates/optinel_1password",
     "crates/optinel_vpn",
     "crates/connection_form",
     "crates/port_forwarding_view",
@@ -205,6 +206,7 @@ terminal_view = { path = "crates/terminal_view" }
 workspace_explorer = { path = "crates/workspace_explorer" }
 port_forwarding = { path = "crates/port_forwarding" }
 connection_tunnel = { path = "crates/connection_tunnel" }
+optinel_1password = { path = "crates/optinel_1password" }
 optinel_vpn = { path = "crates/optinel_vpn" }
 connection-form = { path = "crates/connection_form" }
 port_forwarding_view = { path = "crates/port_forwarding_view" }
@@ -301,6 +303,7 @@ redis_client = { package = "redis", version = "0.27", features = [
 # SSH and SFTP
 # dsa feature enables verifying/offering the legacy ssh-dss host-key algorithm.
 russh = { version = "0.65.4", features = ["dsa"] }
+ssh-key = "0.7.0-rc.11"
 russh-sftp = "4.0.0"
 tokio-socks = "0.5"
 async_ftp = "6.0.0"
