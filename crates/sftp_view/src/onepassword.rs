@@ -6,6 +6,8 @@ use gpui::{Context, Window};
 use one_core::storage::StoredConnection;
 use std::rc::Rc;
 
+type ApprovalCallback = Rc<dyn Fn(StoredConnection, &mut Window, &mut gpui::App) -> bool>;
+
 impl SftpView {
     pub(super) fn waiting_for_onepassword(&self) -> bool {
         self.stored_connection
@@ -19,9 +21,16 @@ impl SftpView {
         }
         let mut pending = self.stored_connection.clone();
         pending.params = pending.params_for_storage();
+        let resume = self.approval_callback(cx);
+        credential::request_reopen(&pending, window, cx, resume);
+    }
+
+    pub(super) fn approval_callback(&mut self, cx: &mut Context<Self>) -> ApprovalCallback {
         let owner = cx.weak_entity();
-        let generation = self.connection_generation.current();
-        let resume = Rc::new(
+        // A restored tab starts at generation zero, which is never current.
+        // Reserve this attempt before prompting so a retry also retires older approvals.
+        let generation = self.next_connection_generation();
+        Rc::new(
             move |ready: StoredConnection, _: &mut Window, cx: &mut gpui::App| {
                 owner
                     .update(cx, |view, cx| {
@@ -38,8 +47,7 @@ impl SftpView {
                     })
                     .unwrap_or(false)
             },
-        );
-        credential::request_reopen(&pending, window, cx, resume);
+        )
     }
 
     fn resume_onepassword(&mut self, ready: StoredConnection, cx: &mut Context<Self>) -> bool {

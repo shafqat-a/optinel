@@ -8888,11 +8888,10 @@ mod tests {
         (provider, executor, view, window)
     }
 
-    #[gpui::test]
-    fn restored_onepassword_link_does_not_start_a_transport(cx: &mut TestAppContext) {
-        let dir = tempfile::tempdir().unwrap();
+    fn restored_link() -> StoredConnection {
         let mut params = test_stored_connection().to_ssh_params().unwrap();
         params.host = "127.0.0.1".into();
+        params.port = 1;
         params.username.clear();
         params.prompt_username = None;
         params.auth_method = SshAuthMethod::Password {
@@ -8906,8 +8905,14 @@ mod tests {
             private_key: false,
             passphrase: false,
         });
-        let pending = StoredConnection::new_ssh("Link".into(), params, None);
-        let (_provider, _executor, view, _window) = sftp_view_fixture_for(cx, &dir, pending);
+        StoredConnection::new_ssh("Link".into(), params, None)
+    }
+
+    #[gpui::test]
+    fn restored_onepassword_link_does_not_start_a_transport(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let (_provider, _executor, view, _window) =
+            sftp_view_fixture_for(cx, &dir, restored_link());
         view.update(cx, |view, _| {
             assert_eq!(view.connection_generation.current(), 0);
             assert!(matches!(
@@ -8915,6 +8920,32 @@ mod tests {
                 ConnectionState::Disconnected { error: None }
             ));
             assert!(view.sftp_session_manager.is_none() && view.sftp_client.is_none());
+        });
+    }
+
+    #[gpui::test]
+    fn restored_onepassword_link_accepts_only_the_latest_approval_once(cx: &mut TestAppContext) {
+        let dir = tempfile::tempdir().unwrap();
+        let pending = restored_link();
+        let mut params = pending.to_ssh_params().unwrap();
+        params.username = "test-user".into();
+        params.auth_method = SshAuthMethod::Password {
+            password: "test-only".into(),
+        };
+        let ready = StoredConnection::new_ssh("Link".into(), params, None);
+        let (_provider, _executor, view, window) = sftp_view_fixture_for(cx, &dir, pending);
+        let cancelled = view.update(cx, |view, cx| view.approval_callback(cx));
+        let current = view.update(cx, |view, cx| view.approval_callback(cx));
+
+        cx.update(|cx| {
+            window
+                .update(cx, |_, window, cx| {
+                    assert!(!cancelled(ready.clone(), window, cx));
+                    assert!(current(ready.clone(), window, cx));
+                    assert!(!current(ready, window, cx));
+                    assert!(!view.read(cx).waiting_for_onepassword());
+                })
+                .unwrap();
         });
     }
 
