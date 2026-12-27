@@ -382,6 +382,40 @@ fn saved_reconnect_example() -> (StoredConnection, StoredConnection) {
 }
 
 #[test]
+fn restored_ssh_tabs_wait_for_the_saved_vpn_rule_before_login() {
+    use super::super::routed::pending_ssh_notice;
+    use one_core::storage::NetworkRoute as Route;
+    use terminal::terminal::ssh_terminal_config_from_connection;
+
+    let (_, saved) = saved_reconnect_example();
+    let config = |route| {
+        ssh_terminal_config_from_connection(&saved.with_network_route(route).unwrap()).unwrap()
+    };
+    let profile = uuid::Uuid::new_v4();
+    for (rule, hint) in [
+        (Route::Ask, "Press Enter to choose a VPN and reconnect."),
+        (
+            Route::Require(profile),
+            "Press Enter to reconnect through the required VPN.",
+        ),
+    ] {
+        let restored = config(rule);
+        assert_eq!(restored.pending_vpn_rule(), Some(rule));
+        let notice = pending_ssh_notice(&restored).unwrap();
+        assert!(notice.contains(hint));
+        assert!(!notice.contains("Connection lost"));
+
+        let active = config(Route::Session {
+            ticket: uuid::Uuid::new_v4(),
+            required: rule.required(),
+        });
+        assert_eq!(active.pending_vpn_rule(), None);
+        assert_eq!(pending_ssh_notice(&active), None);
+    }
+    assert_eq!(pending_ssh_notice(&config(Route::System)), None);
+}
+
+#[test]
 fn ssh_reconnect_requires_a_fresh_vpn_ticket_and_the_same_rule() {
     use one_core::storage::NetworkRoute as Route;
     use uuid::Uuid;

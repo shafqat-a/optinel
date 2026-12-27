@@ -24,7 +24,7 @@ SSH 中斷後按 **Enter** 重新連線。複製分頁或分割窗格時會建�
 
 全螢幕 RDP 視窗的標題會顯示所選的 VPN，便於區分連到相同位址的工作階段。
 
-重新啟動 Optinel 後，透過 VPN 連線的 RDP 分頁會等待新的 VPN 工作階段。按一下分頁中的 **Reconnect**。使用 **Ask every time** 時可重新選擇 VPN，使用 **Require VPN** 時只能透過指定的 VPN 連線。取消後該分頁保持中斷，其他分頁不受影響。
+重新啟動 Optinel 後，使用 VPN 的 SSH 和 RDP 分頁會保持離線。在 SSH 終端機中按 **Enter**，或在 RDP 分頁中按一下 **Reconnect**。Optinel 會先檢查 VPN 規則，再提示輸入 SSH 認證資料。使用 **Ask every time** 時可重新選擇 VPN，使用 **Require VPN** 時只能透過指定的 VPN 連線。取消後該分頁保持中斷，其他分頁不受影響。
 
 不同 VPN 中的相同內網位址可能對應不同的伺服器。Optinel 會依 VPN 分別驗證 SSH 主機金鑰，請核對所選網路中伺服器的指紋。透過另一條 VPN 重新連線時，跟隨終端機的 SFTP 面板會清空原有檔案清單，再載入新伺服器的檔案。手動切換至獨立檔案伺服器的面板會保留自己的連線。
 

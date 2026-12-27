@@ -310,6 +310,15 @@ pub struct SshTerminalConfig {
     pub isolate_session: bool,
 }
 
+impl SshTerminalConfig {
+    /// Only a per-session ticket can start a routed SSH transport. Restored
+    /// tabs carry the saved rule and must wait before asking for credentials.
+    pub fn pending_vpn_rule(&self) -> Option<one_core::storage::NetworkRoute> {
+        let route = self.ssh_config.proxy.as_ref()?.proxy_type.vpn()?;
+        (!route.is_system() && route.ticket().is_none()).then_some(route)
+    }
+}
+
 pub struct SshConnectionUpdate {
     pub connection: StoredConnection,
     pub working_dir: Option<String>,
@@ -2560,6 +2569,12 @@ impl Terminal {
             scrollback_lines,
             tmux: TmuxRuntime::default(),
         };
+
+        if base_config.pending_vpn_rule().is_some() {
+            terminal.connection_state = ConnectionState::Disconnected { error: None };
+            send_coalesced_wakeup(&event_tx, &terminal.wakeup_pending);
+            return terminal;
+        }
 
         if terminal.ssh_credential_prompt_policy.requires_credentials() {
             terminal.ssh_credential_request = Some(TerminalSshCredentialRequest {
@@ -5389,6 +5404,9 @@ impl Terminal {
             return false;
         }
         if let Some(base_config) = self.ssh_base_config.clone() {
+            if base_config.pending_vpn_rule().is_some() {
+                return false;
+            }
             let Some(event_tx) = self.event_tx.clone() else {
                 return false;
             };

@@ -246,7 +246,12 @@ impl TerminalView {
                 );
             }
             Some(TabConnectionStatus::Disconnected) => {
-                let state = self.terminal.read(cx).connection_state().clone();
+                let terminal = self.terminal.read(cx);
+                if let Some(notice) = terminal.ssh_config().and_then(routed::pending_ssh_notice) {
+                    self.inject_terminal_notice(notice, cx);
+                    return;
+                }
+                let state = terminal.connection_state().clone();
                 let mut text = String::new();
                 if self
                     .terminal_frame_snapshot

@@ -6,6 +6,16 @@ use one_core::storage::NetworkRoute;
 
 pub(super) use connection_form::vpn::latest_connection;
 
+pub(super) fn pending_ssh_notice(
+    config: &terminal::terminal::SshTerminalConfig,
+) -> Option<&'static str> {
+    Some(if config.pending_vpn_rule()?.required().is_some() {
+        "\r\n\x1b[36mPress Enter to reconnect through the required VPN.\x1b[0m\r\n\r\n"
+    } else {
+        "\r\n\x1b[36mPress Enter to choose a VPN and reconnect.\x1b[0m\r\n\r\n"
+    })
+}
+
 impl SshReconnectSource {
     pub(super) fn request_vpn(
         &self,

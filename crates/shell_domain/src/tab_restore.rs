@@ -104,9 +104,12 @@ fn restore_terminal(
         }
         "ssh" => {
             let connection = lookup_connection(state.id.as_ref(), &["ssh-terminal-"], cx)?;
-            // 恢复标签页时同样需要解析运行时凭据（密钥库/加密密码等），
-            // 否则直接拿着未解密的连接记录去建连会触发密码认证失败。
-            let connection = resolve_credentials(&connection, cx).unwrap_or(connection);
+            // Routed tabs resolve credentials after the user authorizes a fresh session.
+            let connection = if connection.network_route().ok()?.is_system() {
+                resolve_credentials(&connection, cx).unwrap_or(connection)
+            } else {
+                connection
+            };
             let sync_path = AppSettings::global(cx).terminal_sync_path_with_terminal;
             let terminal = cx.new(|cx| {
                 TerminalWorkspace::new_ssh_with_index(connection, None, window, cx, None, sync_path)
