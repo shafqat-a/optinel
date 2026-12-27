@@ -77,7 +77,7 @@ impl RouteField {
                 let _ = field.update(cx, |field, cx| {
                     let items = routes(&manager().snapshot(), Route::Require(id));
                     field.select.update(cx, |state, cx| {
-                        state.set_items(items, window, cx);
+                        state.set_items(MenuItems::new(items), window, cx);
                         state.set_selected_value(&id.to_string(), window, cx);
                     });
                     cx.notify();

@@ -1,6 +1,7 @@
 """Build a user-only, volatile NetworkManager connection without shell commands."""
 import pwd
 import socket
+from urllib.parse import quote
 import gi
 
 gi.require_version("NM", "1.0")
@@ -23,12 +24,37 @@ def activation_id(profile):
 
 
 def device_name(p):
-    token=uuid.UUID(activation_id(p)).hex[:10]
-    if p["kind"]=="wire_guard":
-        return "nwg"+token
-    if p["kind"]=="open_vpn":
-        return "tun"+token
+    if p.get("external"):
+        return None
+    token = uuid.UUID(activation_id(p)).hex[:10]
+    prefixes = {"wire_guard": "nwg", "open_vpn": "tun", "ikev2": "nxi"}
+    if p["kind"] in prefixes:
+        return prefixes[p["kind"]] + token
+    if service(p) == "openconnect":
+        return "noc" + token
     return None
+
+
+def choose_device(p):
+    if p["kind"] == "sstp":
+        # Keep explicit units out of the way of automatically allocated ppp0, ppp1, ...
+        return "ppp" + str(256 + uuid.UUID(activation_id(p)).int % 30000)
+    if p["kind"] == "l2tp":
+        # Some plugin versions accept "unit" but still allocate the first free
+        # number. Verify the actual link against the saved rule after sign-in.
+        used = {name for _, name in socket.if_nameindex()}
+        return next((f"ppp{i}" for i in range(65536) if f"ppp{i}" not in used), None)
+    return device_name(p)
+
+
+def portal(p):
+    gateway = p["gateway"]
+    if ":" in gateway and gateway.count(":") > 1 and not gateway.startswith("["):
+        gateway = "[" + gateway + "]"
+    proto = PRESETS.get(p["kind"], p["protocol"])
+    if p["identity"] and (p["auth"] == "provider" or proto == "fortinet"):
+        gateway += "/" + quote(p["identity"], safe="")
+    return gateway
 
 
 def wireguard(p, secrets):
@@ -85,7 +111,21 @@ def openvpn(p, directory):
     return data
 
 
-def vpn_settings(p,secrets,directory):
+def sstp_ca(path, directory):
+    # The SSTP plugin passes the CA filename to pppd's PTY command. Hand
+    # it a fixed, simple path, even when the original filename has spaces.
+    target = directory.resolve(strict=True) / "sstp-ca.pem"
+    require(re.fullmatch(r"/[a-zA-Z0-9_./-]+", str(target)), "Choose a standard VPN runtime directory.")
+    original, _ = read_config(Path(path))
+    require("-----BEGIN CERTIFICATE-----" in original and "PRIVATE KEY" not in original,
+            "Select the SSTP server's CA certificate in PEM format.")
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w") as stream:
+        stream.write(original)
+    return str(target)
+
+
+def vpn_settings(p,secrets,directory,device):
     provider=service(p)
     vpn = NM.SettingVpn.new()
     vpn.props.service_type="org.freedesktop.NetworkManager."+provider
@@ -103,23 +143,27 @@ def vpn_settings(p,secrets,directory):
         vpn.add_secret("ipsec-psk",secrets["secondary"])
     elif provider=="strongswan":
         data={"address":gateway,"user":user,"method":"eap","virtual":"yes","encap":"yes",
-              "remote-identity":identity or gateway}
+              "remote-identity":identity or gateway,
+              "remote-ts":";".join(str(ipaddress.ip_network(n, strict=False)) for n in parts(p["networks"]))}
         if p["ca"]:
             data["certificate"]=p["ca"]
     elif provider=="sstp":
-        data={"gateway":gateway,"user":user,"connection-type":"password","refuse-eap":"yes"}
+        data={"gateway":gateway,"user":user,"connection-type":"password","refuse-eap":"yes",
+              "tls-ext":"yes"}
         if identity:
             data["domain"]=identity
         if p["ca"]:
-            data["tls-ca-cert"]=p["ca"]
+            data["ca-cert"]=sstp_ca(p["ca"], directory)
     else:
         proto=PRESETS.get(p["kind"],p["protocol"])
-        data={"gateway":gateway,"protocol":proto,"cookie-flags":"2","gwcert-flags":"2",
-              "gateway-flags":"2","prevent-invalid-cert":"yes"}
-        if identity:
-            data["authgroup"]=identity
+        data={"gateway":portal(p),"protocol":proto,"cookie-flags":"2","gwcert-flags":"2",
+              "gateway-flags":"2","prevent_invalid_cert":"yes"}
+        if p["ca"]:
+            data["cacert"]=p["ca"]
         if user:
             vpn.props.user_name=user
+    if provider in ("l2tp", "sstp"):
+        data["unit"] = device[3:]
     for key,value in data.items():
         if value:
             vpn.add_data_item(key,value)
@@ -128,12 +172,24 @@ def vpn_settings(p,secrets,directory):
     return vpn
 
 
-def configure_ip(p,version):
+def route_table(p):
+    return 100000 + uuid.UUID(activation_id(p)).int % 2000000000
+
+
+def scoped_networks(p, version):
+    for value in parts(p["networks"]):
+        net = ipaddress.ip_network(value, strict=False)
+        if net.version == version:
+            # Split /0 so never-default remains in force in both families.
+            yield from (net.subnets() if net.prefixlen == 0 else [net])
+
+
+def configure_ip(p,version,device):
     family=socket.AF_INET if version==4 else socket.AF_INET6
     ip=NM.SettingIP4Config.new() if version==4 else NM.SettingIP6Config.new()
     # Keep both connected routes and explicit permitted networks off the main
     # table. Only sockets with a matching output device can select this table.
-    table=100000+uuid.UUID(activation_id(p)).int%2000000000
+    table=route_table(p)
     ip.props.route_table=table
     ip.props.never_default=True
     ip.props.ignore_auto_routes=True
@@ -145,25 +201,21 @@ def configure_ip(p,version):
             if addr.version==version:
                 ip.add_address(NM.IPAddress.new(family,str(addr.ip),addr.network.prefixlen))
         ip.props.method="manual" if ip.get_num_addresses() else "disabled"
-    device=device_name(p)
-    if device and ip.props.method!="disabled":
+    if ip.props.method!="disabled":
         rule=NM.IPRoutingRule.new(family)
         rule.set_priority(12000+table%10000)
         rule.set_table(table)
         rule.set_oifname(device)
         ip.add_routing_rule(rule)
-        for value in parts(p["networks"]):
-            net=ipaddress.ip_network(value,strict=False)
-            if net.version==version:
-                # The two halves preserve full-tunnel scope in the private
-                # table while never-default stays enabled in both families.
-                for piece in (net.subnets() if net.prefixlen==0 else [net]):
-                    ip.add_route(NM.IPRoute.new(family,str(piece.network_address),piece.prefixlen,None,50))
+        for piece in scoped_networks(p, version):
+            ip.add_route(NM.IPRoute.new(family,str(piece.network_address),piece.prefixlen,None,50))
     return ip
 
 
 def build(p,secrets,directory):
     require(not p.get("external"), "A linked VPN is managed in the system network settings.")
+    device = choose_device(p)
+    require(device, "This VPN needs a verified network interface.")
     con=NM.SimpleConnection.new()
     setting=NM.SettingConnection.new()
     setting.props.id="Optinel · "+p["name"]
@@ -171,12 +223,13 @@ def build(p,secrets,directory):
     setting.props.autoconnect=False
     setting.props.type="wireguard" if p["kind"]=="wire_guard" else "vpn"
     setting.add_permission("user",pwd.getpwuid(os.getuid()).pw_name,None)
+    if p["kind"] not in ("sstp", "l2tp"):
+        setting.props.interface_name=device
     if setting.props.type=="wireguard":
-        setting.props.interface_name=device_name(p)
         vpn=wireguard(p,secrets)
     else:
-        vpn=vpn_settings(p,secrets,directory)
-    for item in [setting,vpn,configure_ip(p,4),configure_ip(p,6)]:
+        vpn=vpn_settings(p,secrets,directory,device)
+    for item in [setting,vpn,configure_ip(p,4,device),configure_ip(p,6,device)]:
         con.add_setting(item)
     con.verify()
     return con

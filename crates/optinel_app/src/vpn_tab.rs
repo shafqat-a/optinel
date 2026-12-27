@@ -11,7 +11,6 @@ use gpui_component::{
     notification::Notification,
     v_flex,
 };
-use optinel_vpn::{Profile, Route, Session, Snapshot, State, Status, Uuid};
 use one_assets::IconName;
 use one_core::{
     storage::{
@@ -21,11 +20,13 @@ use one_core::{
     tab_container::{TabConnectionStatus, TabContainer, TabContent, TabContentEvent},
 };
 use one_ui::fonts::InterfaceText;
+use optinel_vpn::{Profile, Route, Session, Snapshot, State, Status, Uuid};
 use std::time::Duration;
 
 use crate::home_tab::HomePage;
 
 mod actions;
+mod control;
 mod rows;
 
 pub(crate) struct VpnTab {

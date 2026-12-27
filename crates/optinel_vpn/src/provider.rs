@@ -17,6 +17,12 @@ const ADAPTER: &str = concat!(
     "\n",
     include_str!("../provider/network.py"),
     "\n",
+    include_str!("../provider/signin.py"),
+    "\n",
+    include_str!("../provider/managed.py"),
+    "\n",
+    include_str!("../provider/ike.py"),
+    "\n",
     include_str!("../provider/client.py"),
     "\n",
     include_str!("../provider/main.py"),
@@ -27,6 +33,14 @@ pub struct Link {
     pub uuid: Uuid,
     pub name: String,
     pub provider: String,
+    pub preset: Option<Kind>,
+}
+
+impl Link {
+    pub fn supports(&self, kind: Kind) -> bool {
+        self.provider == kind.provider()
+            && (!kind.enterprise() || kind == Kind::OpenConnect || self.preset == Some(kind))
+    }
 }
 
 #[derive(Default, Deserialize)]

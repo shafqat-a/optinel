@@ -14,10 +14,29 @@
 
 - **System routing** 使用目前的系統路由。升級時原有連線保留這項規則。
 - **Ask every time** 每次開始工作階段時選擇 VPN。新增 SSH 和 RDP 連線預設使用這項規則。
-- **Require VPN** 固定使用指定的 VPN。若該 VPN 離線，按一下 **Connect both** 先啟動 VPN 再連線到目標。
+- **Require VPN** 固定使用指定的 VPN。若 VPN 由應用程式管理，按一下 **Connect both** 先啟動 VPN 再連線到目標。外部管理的 VPN 需在對應的用戶端中啟動。
 
 VPN 中斷後，受影響的工作階段顯示 **Blocked**。其他 VPN 上的工作階段繼續運作。恢復後按一下 **Reconnect**。關閉工作階段後 VPN 仍會保持連線。
 
+下圖中，兩個 RDP 工作階段連線至相同的位址和連接埠。**Via** 標示每個工作階段目前使用的 VPN。中斷 **Gateway South** 的 AnyConnect 通道後，只有透過該通道的工作階段遭到封鎖。**Client East** 的 WireGuard 工作階段仍保持連線。
+
+![同一台遠端桌面分別透過 WireGuard 和 AnyConnect 連線](/images/optinel-mixed.png)
+
 ## 支援範圍
 
-路由需要 NetworkManager、Python 3、PyGObject 和 iproute2。RDP 另需對應的擴充功能和 bubblewrap，使用 TCP 連線。WireGuard、OpenVPN 和 L2TP/IPsec 可在應用程式內定義並啟動，需有對應的系統支援。AnyConnect、GlobalProtect、Ivanti / Pulse 和 OpenConnect 需要相容的外掛程式和登入代理程式。IKEv2/IPsec、SSTP 和 Fortinet 需連結已啟動且可驗證的系統通道。Tailscale 和 ZeroTier 目前僅支援儲存設定。
+路由需要 NetworkManager、Python 3、PyGObject 和 iproute2。RDP 另需對應的擴充功能和 bubblewrap，使用 TCP 連線。使用主機名稱連線時，建議填入允許網段內的 VPN DNS 位址。
+
+| 類型 | 連線方式 |
+| --- | --- |
+| WireGuard、OpenVPN | 在應用程式內建立或匯入，OpenVPN 需要對應的 NetworkManager 外掛程式。 |
+| L2TP/IPsec | 使用 L2TP 外掛程式。分別提供帳戶密碼和 IPsec 預先共用金鑰。 |
+| SSTP | 使用 SSTP 外掛程式。閘道使用私有 CA 時可選取 PEM 格式的 CA 憑證。 |
+| IKEv2/IPsec | 可連結具獨立 XFRM 介面的系統連線。在應用程式內啟動需要 strongSwan 外掛程式及隔離路由設定。 |
+| Fortinet SSL VPN、AnyConnect、GlobalProtect、Ivanti / Pulse、OpenConnect | 安裝 OpenConnect 用戶端和 NetworkManager 外掛程式。Fortinet 支援閘道連接埠和 Realm。 |
+| Tailscale、ZeroTier | 先在對應用戶端加入網路。填入 Tailnet 名稱或 DNS 尾碼，或 16 位十六進位 ZeroTier 網路 ID。 |
+
+OpenConnect 支援 **Ask when connecting**、**Keychain** 和 **Desktop sign-in**。需要多因素驗證或瀏覽器登入時，選擇桌面登入並使用相容的 NetworkManager 登入代理程式。實際支援情形取決於閘道。
+
+在外部用戶端連線後，按一下 **Refresh**。Optinel 會核對網路身分及通道介面。移除本機設定不會退出已加入的網路。外部用戶端的系統路由仍然有效。L2TP 和 SSTP 也可能為 PPP 對端本身新增一條主機路由。
+
+**IKEv2 系統管理員設定會影響所有由 NetworkManager 管理的 strongSwan 連線。** Optinel 不會自動變更系統設定。請先閱讀[隔離路由說明](/en-US/guide/vpn#ikev2-routing)，再決定是否在專用環境中啟用。

@@ -5,10 +5,12 @@ def run(request):
     try:
         client=NM.Client.new(None)
     except GLib.Error:
-        raise ProfileError("Cannot reach NetworkManager. Check the system network service.") from None
-    require(client.get_nm_running(),"NetworkManager is not running.")
+        client = None
+    if client and not client.get_nm_running():
+        client = None
     if action=="status":
         return status(client,request["profiles"])
+    require(client, "Cannot reach NetworkManager. Check the system network service.")
     p=request["profile"]
     if action=="start":
         start(client,p,request.get("secrets",{}))

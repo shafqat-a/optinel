@@ -14,6 +14,8 @@ Optinel 使用 Rust 与 [GPUI](https://gpui.rs) 构建。可以在一个窗口�
 
 在左侧盾牌图标中选择 **New VPN** 即可定义或关联 VPN。在 SSH 或 RDP 的 **Network route** 中选择 **Ask every time**，每次打开会话时可选择不同的 VPN。选择 **Require VPN** 可将连接固定到指定 VPN。升级时，已有连接继续使用 **System routing**。
 
+在 Linux 上，可以在 Optinel 中定义隧道、关联系统 VPN，或选择已连接的 Tailscale 和 ZeroTier 网络。Fortinet SSL VPN 等 OpenConnect 配置支持连接时询问密码、使用钥匙串或通过桌面登录。
+
 下图是隔离测试环境中的三个会话。两个 RDP 会话通过不同的 WireGuard 隧道访问同一个 IP 和端口，SSH 使用第三条隧道。某条 VPN 断开时，仅使用该 VPN 的会话会被阻止。有关 Linux 依赖和各类型的支持情况，请参阅 [VPN 使用说明](docs/vpn.md)。
 
 ![Optinel 中的三个 VPN 会话](docs/apple-ui/optinel-multi.png)

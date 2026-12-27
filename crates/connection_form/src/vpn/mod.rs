@@ -7,12 +7,12 @@ use gpui_component::{
     button::{Button, ButtonVariants},
     h_flex,
     input::{Input, InputState},
-    select::{Select, SelectEvent, SelectItem, SelectState},
+    select::{SearchableVec, Select, SelectEvent, SelectItem, SelectState},
     v_flex,
 };
-use optinel_vpn::{Auth, Kind, Manager, Profile, Route, Snapshot, Status, Store, Uuid};
 use one_assets::IconName;
 use one_core::storage::{CredentialRepository, GlobalStorageState, StoredConnection};
+use optinel_vpn::{Auth, Kind, Manager, Profile, Route, Snapshot, Status, Store, Uuid};
 
 mod changes;
 pub use changes::{end_sessions, has_sessions, matches_tab};
@@ -65,7 +65,8 @@ impl SelectItem for Item {
         &self.1
     }
 }
-type Choices = Entity<SelectState<Vec<Item>>>;
+type MenuItems = SearchableVec<Item>;
+type Choices = Entity<SelectState<MenuItems>>;
 type Text = Entity<InputState>;
 
 fn choices(items: Vec<Item>, selected: &str, window: &mut Window, cx: &mut App) -> Choices {
@@ -74,7 +75,7 @@ fn choices(items: Vec<Item>, selected: &str, window: &mut Window, cx: &mut App) 
         .position(|i| i.1 == selected)
         .map(IndexPath::new);
     let search = items.len() > 8;
-    cx.new(|cx| SelectState::new(items, index, window, cx).searchable(search))
+    cx.new(|cx| SelectState::new(MenuItems::new(items), index, window, cx).searchable(search))
 }
 
 fn selection(input: &Choices, cx: &App) -> String {
@@ -125,4 +126,30 @@ fn cancel() -> Button {
     Button::new("vpn-cancel")
         .label("Cancel")
         .on_click(|_, window, cx| window.close_dialog(cx))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use gpui_component::select::SelectDelegate;
+
+    #[gpui::test]
+    fn vpn_type_search_narrows_results_and_restores_the_list(cx: &mut gpui::TestAppContext) {
+        let window = cx.add_empty_window();
+        window.update(|window, cx| {
+            let mut items: MenuItems = Kind::ALL
+                .iter()
+                .map(|k| Item::new(k.label(), k.label()))
+                .collect::<Vec<_>>()
+                .into();
+            items.perform_search("fOrTi", window, cx).detach();
+            assert_eq!(items.items_count(0), 1);
+            assert_eq!(
+                items.item(IndexPath::new(0)).unwrap().1,
+                Kind::Fortinet.label()
+            );
+            items.perform_search("", window, cx).detach();
+            assert_eq!(items.items_count(0), Kind::ALL.len());
+        });
+    }
 }

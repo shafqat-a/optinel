@@ -31,6 +31,7 @@ if [[ -x /usr/libexec/nm-openvpn-service && -c /dev/net/tun ]]; then
     touch "$R/dev/net/tun" "$R/run/fixture-isolated"
     mount --bind /dev/net/tun "$R/dev/net/tun"
     cp scripts/vpn-openvpn-fixture.sh "$R/fixture.sh"
+    cp scripts/vpn-managed-fixture.py "$R/managed.py"
 fi
 cat >"$R/test.sh" <<'ISOLATED'
 set -eu
@@ -100,6 +101,7 @@ for p in profiles:
 print("Three concurrent volatile profiles, two IP families and an unchanged default route.")
 PY
 if nmcli -t -f TYPE connection show | rg -q 'wireguard'; then exit 1; fi
+if [[ -f /managed.py ]]; then python3 -I /managed.py; fi
 if [[ -f /fixture.sh ]]; then source /fixture.sh; fi
 ISOLATED
 exec env -i PATH=/usr/bin:/usr/sbin HOME=/root LANG=C.UTF-8 chroot "$R" /bin/bash /test.sh

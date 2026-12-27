@@ -1,4 +1,5 @@
 use super::*;
+use gpui_component::scroll::ScrollableElement;
 
 impl Launch {
     fn route(&self, p: &Profile, cx: &mut Context<Self>) -> impl IntoElement {
@@ -92,6 +93,9 @@ impl Render for Launch {
         let state = selected
             .as_ref()
             .map_or(Status::Checking, |p| self.current.state(p.id));
+        let desktop = selected
+            .as_ref()
+            .is_some_and(|p| p.kind.enterprise() && p.auth == Auth::Provider);
         let ready = matches!(
             state,
             Status::Offline | Status::Failed(_) | Status::Starting | Status::Connected(_)
@@ -156,6 +160,8 @@ impl Render for Launch {
                         rows = rows.child(labeled(title, Input::new(field).mask_toggle().w_full()));
                     }
                 }
+            } else if desktop {
+                rows = rows.child(note("Complete sign-in in the NetworkManager dialog.", cx));
             } else if p.auth == Auth::Keychain {
                 rows = rows.child(note(
                     "Optinel will use your VPN credentials from Keychain.",
@@ -165,7 +171,11 @@ impl Render for Launch {
         }
         if self.pending {
             rows = rows.child(note(
-                "Waiting for the VPN. Complete any sign-in request from NetworkManager.",
+                if desktop {
+                    "Waiting for sign-in in NetworkManager…"
+                } else {
+                    "Waiting for a verified VPN connection…"
+                },
                 cx,
             ));
         }
@@ -184,7 +194,7 @@ impl Render for Launch {
                 div()
                     .id("vpn-launch-options")
                     .max_h((window.viewport_size().height - px(220.)).max(px(150.)))
-                    .overflow_y_scroll()
+                    .overflow_y_scrollbar()
                     .child(rows),
             )
             .when_some(issue, |s, e| s.child(error(e, cx)))

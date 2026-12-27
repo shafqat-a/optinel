@@ -88,7 +88,7 @@ case ${binary##*/} in
             table_render_uses_cached_preview_font)
         ;;
     optinel_app-*)
-        filters=(vpn_tab::tests navigation_applications::tests home_tab::tests::rendering chrome_palette::tests resource_mount::tests
+        filters=(vpn_tab:: navigation_applications::tests home_tab::tests::rendering chrome_palette::tests resource_mount::tests
             optinel_app::tests:: home::home_connection_quick_open::tests:: settings::appearance::tests
             credential_vault::render::tests monitor_tab::tests team_tab::tests toolbox_tab::tests
             settings::provider_detail::tests settings::llm_providers_view::tests

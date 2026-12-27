@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 root = Path(__file__).parent
-for module in ("profiles", "network", "client"):
+for module in ("profiles", "network", "signin", "managed", "ike", "client"):
     source = root / f"{module}.py"
     exec(compile(source.read_text(), str(source), "exec"))
 
@@ -135,6 +135,123 @@ class ProviderTests(unittest.TestCase):
             "observe":Mock(side_effect=[ProfileError("Not ready"),{"interface":"wgtest"}]),
         }):
             self.assertEqual(await_tunnel(profile,active)["interface"],"wgtest")
+
+    def test_private_routes_for_each_provider_are_scoped_to_one_interface(self):
+        for kind in ("l2tp", "sstp", "fortinet", "any_connect", "global_protect",
+                     "pulse", "open_connect", "ikev2"):
+            with self.subTest(kind=kind):
+                p = sample(kind)
+                p.update(protocol="anyconnect", networks="10.24.0.0/16,fd24::/64", auth="provider")
+                con = self.check_isolation(p, self.dir)
+                scoped = set()
+                for cfg in (con.get_setting_ip4_config(), con.get_setting_ip6_config()):
+                    self.assertEqual(cfg.get_num_routes(), 1)
+                    self.assertEqual(cfg.get_num_routing_rules(), 1)
+                    rule = cfg.get_routing_rule(0)
+                    self.assertEqual(rule.get_table(), cfg.get_route_table())
+                    scoped.add(rule.get_oifname())
+                self.assertEqual(len(scoped), 1)
+                dev = scoped.pop()
+                self.assertTrue(0 < len(dev) < 16)
+                if kind in ("l2tp", "sstp"):
+                    self.assertRegex(dev, r"^ppp[0-9]+$")
+                else:
+                    self.assertEqual(con.get_interface_name(), dev)
+
+    def test_l2tp_reserves_only_the_first_free_ppp_unit(self):
+        from unittest.mock import patch
+        with patch.object(socket, "if_nameindex", return_value=[(2, "ppp0"), (3, "ppp2")]):
+            con = self.check_isolation(sample("l2tp"), self.dir)
+        cfg = con.get_setting_ip4_config()
+        self.assertEqual(cfg.get_num_routing_rules(), 1)
+        self.assertEqual(cfg.get_routing_rule(0).get_oifname(), "ppp1")
+        self.assertEqual(con.get_setting_vpn().get_data_item("unit"), "1")
+
+    def test_sstp_assigns_a_unit_and_keeps_certificate_checks(self):
+        p = sample("sstp")
+        p.update(identity="WORK", gateway="vpn.example.test:8443")
+        con = self.check_isolation(p, self.dir)
+        vpn = con.get_setting_vpn()
+        self.assertTrue(vpn.get_data_item("unit"))
+        self.assertEqual(vpn.get_data_item("domain"), "WORK")
+        self.assertEqual(vpn.get_secret("password"), "test-primary")
+        self.assertNotEqual(vpn.get_data_item("ignore-cert-warn"), "yes")
+        self.assertEqual(con.get_setting_ip4_config().get_routing_rule(0).get_oifname(),
+                         "ppp" + vpn.get_data_item("unit"))
+
+    def test_fortinet_matches_its_openconnect_protocol_and_verifies_certificates(self):
+        p = sample("fortinet")
+        p.update(auth="provider", identity="partners", gateway="vpn.example.test:10443")
+        con = self.check_isolation(p, self.dir)
+        vpn = con.get_setting_vpn()
+        self.assertEqual(vpn.get_data_item("protocol"), "fortinet")
+        self.assertEqual(vpn.get_data_item("prevent_invalid_cert"), "yes")
+        self.assertIn("partners", vpn.get_data_item("gateway"))
+        self.assertIsNone(vpn.get_secret("password"))
+
+    def test_mismatched_vpn_device_and_route_loss_are_unusable(self):
+        from unittest.mock import Mock, patch
+        p = sample("l2tp")
+        with patch.object(socket, "if_nameindex", return_value=[]):
+            conn = self.check_isolation(p, self.dir)
+        ip = conn.get_setting_ip4_config()
+        table = ip.get_route_table()
+        active = Mock()
+        active.get_connection.return_value = conn
+        active.get_ip6_config.return_value = None
+        active.get_ip4_config.return_value.get_addresses.return_value = [Mock()]
+        active.get_ip4_config.return_value.get_addresses.return_value[0].get_address.return_value = "10.3.4.5"
+        active.get_devices.return_value = []
+        active.get_path.return_value = "/sample/activation"
+        rule = {"table": str(table), "oif": "ppp0"}
+        route = {"dev": "ppp0", "dst": "10.24.0.0/16"}
+        link = dict(ifname="ppp0", ifindex=8, link_type="ppp", flags=["UP"],
+                    addr_info=[{"local": "10.3.4.5"}])
+        def inspect(*args):
+            return [rule] if "rule" in args else [route]
+        with patch.dict(globals(), {"ip_json": inspect}):
+            self.assertEqual(observe(p, active, [link])["interface"], "ppp0")
+            for wrong in (dict(link, ifname="ppp8"), dict(link, link_type="none",
+                          linkinfo={"info_kind":"tun"})):
+                with self.assertRaises(ProfileError):
+                    observe(p, active, [wrong])
+            rule["oif"] = "ppp9"
+            with self.assertRaises(ProfileError):
+                observe(p, active, [link])
+            rule["oif"] = "ppp0"
+            route["dev"] = "ppp2"
+            with self.assertRaises(ProfileError):
+                observe(p, active, [link])
+
+    def test_openconnect_secret_handoff_is_private_and_strict(self):
+        from unittest.mock import patch
+        p = sample("fortinet")
+        p.update(identity="Customer", gateway="vpn.example.test:4443", username="alice")
+        conn = self.check_isolation(p, self.dir)
+        vpn = conn.get_setting_vpn()
+        fields = ["COOKIE='transient-value'", "HOST='vpn.example.test'",
+                  "CONNECT_URL='https://vpn.example.test:4443/'",
+                  "FINGERPRINT='pin-sha256:" + PUBLIC + "'", "RESOLVE='vpn.example.test:192.0.2.8'"]
+        reply = subprocess.CompletedProcess([], 0, "\n".join(fields).encode(), b"")
+        with patch.object(subprocess, "run", return_value=reply) as run:
+            sign_in(p, vpn, {"primary": "temporary-pass"})
+            argv = run.call_args.args[0]
+            self.assertIn("--non-inter", argv)
+            self.assertIn("--protocol=fortinet", argv)
+            self.assertNotIn("temporary-pass", str(argv))
+            self.assertEqual(run.call_args.kwargs["input"], b"temporary-pass\n")
+            self.assertEqual(vpn.get_secret("cookie"), "transient-value")
+            self.assertIsNone(vpn.get_data_item("cookie"))
+            self.assertIsNone(vpn.get_secret("password"))
+            self.assertEqual(vpn.get_secret("gwcert"), "pin-sha256:" + PUBLIC)
+            for change in ("COOKIE='second-value'", "unexpected", "CONNECT_URL='--bad'",
+                           "FINGERPRINT=''", "RESOLVE='wrong host'"):
+                updated = [v for v in fields if not v.startswith(change.split("=")[0] + "=")]
+                if change.startswith("COOKIE"):
+                    updated = fields
+                reply.stdout = "\n".join(updated + [change]).encode()
+                with self.assertRaises(ProfileError):
+                    sign_in(p, vpn, {"primary": "temporary-pass"})
 
     def test_ordinary_lan_devices_are_not_vpn_tunnels(self):
         for kind in ("ether", "wifi", "bridge", "dummy", "veth", "loopback"):

@@ -12,7 +12,7 @@ You can open the same private address through different networks at the same tim
 2. Enter a unique **Profile name** and select **VPN type**. If NetworkManager lists a matching connection, **Profile source** lets you choose **Define in Optinel** or **Link · name**. Linked profiles are started and stopped in the system network settings.
 3. Enter the gateway and provider details, or import a supported WireGuard `.conf` or OpenVPN `.ovpn` file. Choose **Ask when connecting** or a **Keychain** entry where available. Keep the VPN credentials separate from the SSH or desktop credentials.
 4. Under **Allowed networks**, enter the destination networks in CIDR notation, separated by commas. For example, `10.20.0.0/16` includes `10.20.0.12`. If the server is named, provide up to three **VPN DNS** addresses inside the allowed networks or use DNS supplied by the tunnel. Name resolution for a routed session stays on that tunnel.
-5. Select **Check fields**, then **Save VPN**. Saving leaves the VPN offline. Use **Connect** on its row to start it independently.
+5. Select **Check fields**, then **Save VPN**. Saving does not start a VPN. Choose **Connect** for an app-defined tunnel or **Refresh** after connecting in another client.
 
 ![New WireGuard profile with an import option and authentication choices](apple-ui/optinel-create.png)
 
@@ -26,7 +26,7 @@ Select **Network route** in the connection editor, or click the rule on the **Re
 | --- | --- |
 | **System routing** | Use the computer’s current routes. An existing system VPN may carry traffic. This is the default for older connections. |
 | **Ask every time** | Choose a VPN for just this session. Opening the same saved connection again lets you pick another VPN. New SSH and RDP forms default to this rule. |
-| **Require VPN · name** | Only that saved VPN can be used. If it is offline, choose **Connect both** to start it first, or cancel. A missing or unavailable VPN blocks the connection. |
+| **Require VPN · name** | Only that saved VPN can be used. If it is offline, choose **Connect both** for an app-defined VPN or start it in the external client. A missing or unavailable VPN blocks the connection. |
 
 [See the VPN picker](apple-ui/optinel-picker.png) · [See a required VPN](apple-ui/optinel-required.png)
 
@@ -40,19 +40,54 @@ Optinel marks its sessions **Blocked**. The other tunnels and their sessions sta
 
 ## Linux support
 
-The 12 choices in the editor have different connection requirements. Linux routing uses NetworkManager, Python 3 with PyGObject and the NetworkManager bindings, and iproute2. The desktop must allow the current user to activate the chosen provider.
+The editor offers 12 VPN types. Linux needs Python 3, PyGObject, the NetworkManager bindings and iproute2. Optinel starts VPNs through NetworkManager with the signed-in user’s permissions. Tailscale and ZeroTier use their own running clients.
 
-| VPN type | How to use it |
-| --- | --- |
-| WireGuard | Define one peer or import a configuration. NetworkManager handles WireGuard directly. |
-| OpenVPN | Define the server, transport and CA, or import a TLS client profile. Requires the OpenVPN plugin. |
-| L2TP/IPsec | Enter the gateway, account, password and IPsec pre-shared key. Requires the L2TP plugin. |
-| Cisco AnyConnect, GlobalProtect, Ivanti / Pulse, OpenConnect | Requires the OpenConnect plugin and a compatible desktop sign-in agent. Gateway policies and authentication support vary. |
-| IKEv2/IPsec, SSTP, Fortinet SSL VPN | Link a compatible, already active NetworkManager connection. Optinel must be able to identify a unique tunnel interface. |
-| Tailscale, ZeroTier | You can save the profile. Per-session routing is unavailable for these managed networks. |
+| VPN type | What to enter | What starts it |
+| --- | --- | --- |
+| WireGuard | One peer, or import a `.conf` file. | NetworkManager |
+| OpenVPN | Server, transport, CA and account, or import a TLS client `.ovpn` file. | OpenVPN plugin |
+| L2TP/IPsec | Gateway, account, optional domain, password and separate IPsec pre-shared key. | L2TP plugin |
+| SSTP | Gateway, account, optional domain and a PEM CA file if your server uses a private CA. | SSTP plugin |
+| IKEv2/IPsec | Gateway, server identity, EAP username and password, and optional CA. | strongSwan plugin with isolated routing, or a linked system VPN |
+| Fortinet SSL VPN | Gateway with optional port, for example `vpn.example.org:10443`. Enter the realm if needed. | OpenConnect with Fortinet support |
+| Cisco AnyConnect, GlobalProtect, Ivanti / Pulse | Gateway or portal and the sign-in details from your administrator. | OpenConnect plugin |
+| OpenConnect | Choose AnyConnect, GP, Pulse, NC, F5, Array or Fortinet. | OpenConnect plugin |
+| Tailscale | Tailnet name or DNS suffix and an optional local device name. | Sign in with Tailscale |
+| ZeroTier | 16-digit hexadecimal network ID and optional 10-digit local node ID. | Join the network in ZeroTier and wait for approval |
 
-RDP through a VPN requires the RDP provider, Python 3 and bubblewrap. It uses a TCP relay in a private network namespace. A separate RD Gateway and external SSH `ProxyCommand` cannot be used with an enforced VPN. A linked system profile retains its existing system routes. The app cannot undo system-wide routing changes made by another VPN client.
+### Sign in with OpenConnect
 
-The Linux test setup exercised three simultaneous WireGuard tunnels, OpenVPN with TLS, interactive SSH and RDP to xrdp. Windows login, enterprise MFA and the remaining provider gateways still need testing in their own environments.
+On Ubuntu the client and plugin packages are `openconnect`, `network-manager-openconnect` and `vpnc-scripts`. The desktop dialog may also need `network-manager-openconnect-gnome` and a compatible NetworkManager secret agent.
 
-[Back to Optinel](../README.md) · [Design reference and interactive preview](design/vpn/README.md)
+* **Ask when connecting** prompts for the VPN password. **Keychain** retrieves a saved entry. Both use the OpenConnect client for password sign-in. Optinel passes the short-lived session credentials to a temporary NetworkManager connection.
+* Choose **Desktop sign-in** if your gateway asks for browser approval or a second factor. Complete the request in the provider dialog. Supported prompts vary with the gateway and desktop agent. See the [OpenConnect protocol guide](https://www.infradead.org/openconnect/manual.html) and [Fortinet notes](https://www.infradead.org/openconnect/fortinet.html).
+
+### IKEv2 routing
+
+The simplest option is to link a compatible, already active IKEv2 system connection. Optinel needs a unique XFRM interface. For an app-defined profile, [strongSwan’s NetworkManager daemon](https://docs.strongswan.org/docs/latest/features/networkManager.html) must leave route installation to NetworkManager.
+
+**Administrator setup affects all NetworkManager strongSwan connections.** Review existing profiles before making any change. Optinel never installs this configuration. On a dedicated setup, use the [provided settings](../scripts/linux/zz-optinel.conf) as `/etc/strongswan.d/zz-optinel.conf`, owned by root with mode `0644`. The root-owned main file `/etc/strongswan.conf` must end with an active `include strongswan.d/*.conf` line. The snippet must load last. The files and folder must be protected from group and other writes. Apply the policy in a fresh VPN session and refresh the profile. Optinel blocks the route if the policy is missing or unexpected routes appear.
+
+### How sessions stay separate
+
+Optinel checks the tunnel interface and routing rules before opening the session. Enter a VPN DNS server for private hostnames when the tunnel supplies none. Optinel blocks a hostname lookup if no permitted DNS server is available. It never retries a required connection on the system route.
+
+For linked connections, Tailscale and ZeroTier, use **Refresh** to check the external client. The local user needs read access to `tailscale status --json` or `zerotier-cli -j info` and `zerotier-cli -j listnetworks`. Optinel checks membership, addresses and the matching TUN or TAP interface. Removing a profile leaves the external network in place.
+
+A linked or externally managed VPN keeps its system routes. For L2TP and SSTP the kernel may add a host route to the PPP peer itself. App-defined destination networks use a separate routing table for each tunnel. If the operating system or plugin cannot provide the expected interface, the connection is blocked.
+
+RDP through a VPN requires the RDP provider, Python 3 and bubblewrap. It uses a TCP relay in a private network namespace. A separate RD Gateway and external SSH `ProxyCommand` cannot be used with an enforced VPN.
+
+### What was tested
+
+* **Tunnel traffic.** WireGuard, OpenVPN, L2TP/IPsec, IKEv2, SSTP and AnyConnect passed traffic between isolated Linux peers. We opened SSH and xrdp sessions over three WireGuard tunnels at once.
+* **Enterprise sign-in.** The Fortinet, GlobalProtect and F5 test servers verified OpenConnect sign-in and the handoff to NetworkManager. Each server then refused the tunnel by design. The installed NetworkManager dialog also completed a simulated Fortinet second-factor challenge.
+* **Managed networks.** Tailscale and ZeroTier tests used synthetic membership reports and Linux TUN/TAP interfaces.
+
+These tests leave live enterprise gateways, company MFA, Windows logon and real managed-network accounts unverified.
+
+We also opened **Office desktop** twice at the same IP and port. The **Via** labels show which VPN each session used. We checked that one TCP socket used WireGuard and the other used AnyConnect. Disconnecting AnyConnect blocked only the session through **Gateway South**. The **Client East** session stayed connected.
+
+![Office desktop connected through Client East using WireGuard and through Gateway South using AnyConnect](apple-ui/optinel-mixed.png)
+
+[Gateway test instructions](../scripts/vpn-lab/README.md) · [Back to Optinel](../README.md) · [Design reference and interactive preview](design/vpn/README.md)

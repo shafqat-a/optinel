@@ -1,4 +1,5 @@
 use super::*;
+use gpui_component::scroll::ScrollableElement;
 
 fn pair(left: impl IntoElement, right: impl IntoElement) -> gpui::Div {
     h_flex()
@@ -13,6 +14,7 @@ fn combo(label: &str, choices: &Choices) -> gpui::Div {
     labeled(
         label.to_owned(),
         Select::new(choices)
+            .accessibility_label(label.to_owned())
             .cleanable(false)
             .w_full()
             .placeholder("Choose an entry"),
@@ -95,13 +97,20 @@ impl Editor {
                 body = body.child(pair(
                     line(
                         if p.kind == Kind::Tailscale {
-                            "Tailnet"
+                            "Tailnet name or DNS suffix"
                         } else {
                             "Network ID"
                         },
                         &self.gateway,
                     ),
-                    line("Device name", &self.identity),
+                    line(
+                        if p.kind == Kind::Tailscale {
+                            "Local device (optional)"
+                        } else {
+                            "Local node ID (optional)"
+                        },
+                        &self.identity,
+                    ),
                 ));
             }
             _ => {
@@ -116,18 +125,28 @@ impl Editor {
                 if p.kind == Kind::OpenConnect {
                     body = body.child(combo("Protocol", &self.protocol));
                 }
-                let group = match p.kind {
-                    Kind::GlobalProtect => "Gateway",
-                    Kind::Pulse | Kind::Fortinet => "Realm",
+                let group = match (p.kind, p.protocol.as_str()) {
+                    (Kind::Fortinet, _) | (Kind::OpenConnect, "fortinet") => "Realm",
+                    _ if p.auth == Auth::Provider => "Sign-in path",
+                    (Kind::OpenConnect, "f5") => "Domain",
+                    (Kind::GlobalProtect, _) | (Kind::OpenConnect, "gp") => "Gateway",
+                    (Kind::Pulse, _) | (Kind::OpenConnect, "pulse" | "nc") => "Realm",
                     _ => "Authentication group",
                 };
+                let username = if p.auth == Auth::Provider {
+                    "Username (optional)"
+                } else {
+                    "Username"
+                };
                 body = body.child(pair(
-                    line("Username (optional)", &self.username),
+                    line(username, &self.username),
                     line(group, &self.identity),
                 ));
             }
         }
-        if matches!(p.kind, Kind::OpenVpn | Kind::Ikev2 | Kind::Sstp) && p.imported.is_none() {
+        if (p.kind.enterprise() || matches!(p.kind, Kind::OpenVpn | Kind::Ikev2 | Kind::Sstp))
+            && p.imported.is_none()
+        {
             body = body.child(labeled(
                 if p.kind == Kind::OpenVpn {
                     "CA certificate"
@@ -150,17 +169,33 @@ impl Editor {
 
     fn credentials(&self, p: &Profile, cx: &App) -> gpui::Div {
         let mut section = v_flex().gap_2();
-        if p.primary_label().is_none() && p.secondary_label().is_none() {
+        if p.kind.managed() {
+            return section;
+        }
+        if p.auth == Auth::File {
             return section.child(note(
-                match p.auth {
-                    Auth::File => "Credentials come from the reviewed configuration.",
-                    _ => "The provider manages sign-in and any additional verification.",
-                },
+                "Credentials come from the reviewed configuration.",
                 cx,
             ));
         }
         section = section.child(combo("Authentication", &self.auth));
+        if p.kind.enterprise() {
+            section = section.child(note(
+                if p.auth == Auth::Provider {
+                    "Complete sign-in in the NetworkManager dialog."
+                } else {
+                    "For multi-factor or browser sign-in, choose Desktop sign-in."
+                },
+                cx,
+            ));
+        }
         if p.auth == Auth::Keychain {
+            if !self.has_keys {
+                return section.child(note(
+                    "Add a password in Keychain or choose Ask when connecting.",
+                    cx,
+                ));
+            }
             let mut row = h_flex().items_start().gap_3();
             if let Some(label) = p.primary_label() {
                 row = row.child(combo(label, &self.key));
@@ -168,7 +203,13 @@ impl Editor {
             if let Some(label) = p.secondary_label() {
                 row = row.child(combo(label, &self.extra));
             }
-            section=section.child(row).child(note("Choose saved passwords from Optinel’s Keychain. Use separate entries for each secret.",cx));
+            section = section.child(row);
+            if p.secondary_label().is_some() {
+                section = section.child(note(
+                    "Choose a separate Keychain entry for each secret.",
+                    cx,
+                ));
+            }
         }
         section
     }
@@ -179,11 +220,7 @@ impl Render for Editor {
         let p = self.profile(cx);
         let snap = manager().snapshot();
         let height = (window.viewport_size().height - px(230.)).max(px(170.));
-        let show_source = snap
-            .existing
-            .iter()
-            .any(|l| l.provider == p.kind.provider())
-            || p.external.is_some();
+        let show_source = snap.existing.iter().any(|l| l.supports(p.kind)) || p.external.is_some();
         let mut content = v_flex().gap_2().pr_1().child(pair(
             line("Profile name", &self.name),
             combo("VPN type", &self.kind),
@@ -200,24 +237,7 @@ impl Render for Editor {
             line("Allowed networks", &self.networks),
             line("VPN DNS (optional)", &self.dns),
         ));
-        let info = if p.external.is_some() {
-            "Optinel uses this system VPN while it’s active. Start and stop it in NetworkManager."
-                .into()
-        } else if p.kind.managed() {
-            "Membership is managed externally. This profile can be saved, but session routing is unavailable.".into()
-        } else if matches!(p.kind, Kind::Sstp | Kind::Fortinet | Kind::Ikev2) {
-            "Use a linked NetworkManager connection for this provider. Optinel can’t safely start it in isolation.".into()
-        } else if snap.error.is_some() {
-            "You can save this profile now. Connect once NetworkManager is available.".to_string()
-        } else if snap.ready && !snap.available.iter().any(|v| v == p.kind.provider()) {
-            format!(
-                "You can save this profile. NetworkManager needs its {} provider before you can connect.",
-                p.kind.provider()
-            )
-        } else {
-            "Only selected sessions use this VPN. Enter networks in CIDR format and separate them with commas.".to_string()
-        };
-        content = content.child(note(info, cx));
+        content = content.child(note(options::profile_hint(&p, &snap), cx));
         v_flex()
             .w_full()
             .gap_3()
@@ -226,7 +246,7 @@ impl Render for Editor {
                     .id("vpn-editor-scroll")
                     .w_full()
                     .max_h(height)
-                    .overflow_y_scroll()
+                    .overflow_y_scrollbar()
                     .child(content),
             )
             .when_some(self.issue.clone(), |s, e| s.child(error(e, cx)))

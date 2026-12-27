@@ -93,3 +93,95 @@ fn existing_system_link_must_have_a_nonempty_identity() {
     p.gateway.clear();
     p.validate().unwrap();
 }
+
+#[test]
+fn openconnect_presets_allow_desktop_prompt_and_keychain_sign_in() {
+    for kind in [
+        Kind::AnyConnect,
+        Kind::GlobalProtect,
+        Kind::Pulse,
+        Kind::Fortinet,
+        Kind::OpenConnect,
+    ] {
+        let mut p = example("Remote");
+        p.kind = kind;
+        p.protocol = "fortinet".into();
+        p.gateway = "vpn.example.test:10443".into();
+        p.auth = Auth::Provider;
+        p.username.clear();
+        assert!(p.validate().is_ok());
+        assert_eq!(p.primary_label(), None);
+        p.auth = Auth::Ask;
+        assert_eq!(p.primary_label(), Some("Password"));
+        assert!(p.validate().is_err());
+        p.username = "fixture".into();
+        assert!(p.validate().is_ok());
+        p.auth = Auth::Keychain;
+        assert!(p.validate().is_err());
+        p.credential = Some(35);
+        assert!(p.validate().is_ok());
+        p.auth = Auth::File;
+        assert!(p.validate().is_err());
+    }
+}
+
+#[test]
+fn imported_secrets_are_not_reused_by_another_protocol() {
+    let mut p = example("Office");
+    p.kind = Kind::Fortinet;
+    p.auth = Auth::Provider;
+    p.imported = Some(optinel_vpn::Import {
+        path: "old.conf".into(),
+        digest: "fixture".into(),
+        summary: "old".into(),
+        password: false,
+        key_password: false,
+    });
+    assert!(p.validate().is_err());
+    p.imported = None;
+    p.credential = Some(82);
+    assert!(
+        p.validate().is_err(),
+        "a provider login must not read an old password"
+    );
+}
+
+#[test]
+fn managed_network_identities_are_bound_to_one_named_network() {
+    let mut p = example("ZeroTier");
+    p.kind = Kind::ZeroTier;
+    p.auth = Auth::Provider;
+    p.gateway = "8056c2e21c000001".into();
+    p.identity = "aabbccdd02".into();
+    assert!(p.validate().is_ok());
+    p.identity = "not a node id".into();
+    assert!(p.validate().is_err());
+    p.identity.clear();
+    p.kind = Kind::Tailscale;
+    p.gateway = "my-work.example".into();
+    assert!(p.validate().is_ok());
+    p.gateway = "my-work.example:443".into();
+    assert!(p.validate().is_err());
+    p.external = Some(Uuid::new_v4());
+    assert!(p.validate().is_err());
+}
+
+#[test]
+fn only_offer_system_vpns_for_compatible_openconnect_presets() {
+    let link = optinel_vpn::Link {
+        uuid: Uuid::new_v4(),
+        provider: "openconnect".into(),
+        preset: Some(Kind::Fortinet),
+        name: "Corporate VPN".into(),
+    };
+    assert!(link.supports(Kind::OpenConnect));
+    assert!(link.supports(Kind::Fortinet));
+    for kind in [
+        Kind::AnyConnect,
+        Kind::GlobalProtect,
+        Kind::Pulse,
+        Kind::L2tp,
+    ] {
+        assert!(!link.supports(kind));
+    }
+}

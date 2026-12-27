@@ -59,46 +59,8 @@ impl Snapshot {
     }
 }
 
-fn offline(p: &Profile, report: &Report) -> Status {
-    let message = if p.external.is_some() {
-        if report.existing.iter().any(|e| Some(e.uuid) == p.external) {
-            "Start the linked VPN in your network settings. Optinel will detect it automatically."
-                .to_owned()
-        } else {
-            "Linked VPN missing. Edit this profile to link it again.".into()
-        }
-    } else if p.kind.managed() {
-        "This provider manages membership separately. No verified session route is available."
-            .into()
-    } else if !report.available.iter().any(|s| s == p.kind.provider()) {
-        format!(
-            "Install the NetworkManager {} provider to start this VPN.",
-            p.kind.provider()
-        )
-    } else if p.kind == Kind::Ikev2 {
-        "The strongSwan provider can install global routes. Link an active system IKEv2 VPN to use its verified tunnel.".into()
-    } else if p.kind == Kind::Fortinet || p.kind == Kind::Sstp {
-        "Connect this provider in NetworkManager and link its active VPN to verify the tunnel."
-            .into()
-    } else {
-        return Status::Offline;
-    };
-    Status::Unavailable(message)
-}
-
-fn observe(p: &Profile, report: &Report) -> Status {
-    let Some(row) = report.rows.get(&p.id) else {
-        return offline(p, report);
-    };
-    match row.state.as_str() {
-        "starting" => Status::Starting,
-        "stopping" => Status::Stopping,
-        "up" => row
-            .tunnel(p)
-            .map_or_else(|e| Status::Unusable(e.to_string()), Status::Connected),
-        _ => Status::Unusable(row.reason.clone()),
-    }
-}
+mod availability;
+use availability::observe;
 
 struct Inner {
     store: Store,
@@ -233,16 +195,26 @@ impl Manager {
     }
 
     pub fn save(&self, profile: Profile) -> Result<Profile> {
-        let state = self.snapshot().state(profile.id);
-        let profile = self.0.store.save(profile, state.busy())?;
+        let busy = self.profile_in_use(profile.id);
+        let profile = self.0.store.save(profile, busy)?;
         self.changed(profile.id);
         Ok(profile)
+    }
+
+    fn profile_in_use(&self, id: Uuid) -> bool {
+        let snapshot = self.snapshot();
+        if snapshot.find(id).is_some_and(Profile::external_control) {
+            return sessions()
+                .iter()
+                .any(|s| s.profile == id && matches!(s.state, State::Starting | State::Connected));
+        }
+        snapshot.state(id).busy()
     }
 
     pub fn remove(&self, id: Uuid, dependencies: &[String]) -> Result<()> {
         self.0
             .store
-            .remove(id, self.snapshot().state(id).busy(), dependencies)?;
+            .remove(id, self.profile_in_use(id), dependencies)?;
         self.changed(id);
         Ok(())
     }
@@ -268,6 +240,10 @@ impl Manager {
         let Some(p) = cache.snapshot.find(id).cloned() else {
             bail!("VPN profile missing. Choose another profile.")
         };
+        ensure!(
+            !p.external_control(),
+            "Use the network’s own client to connect or disconnect."
+        );
         let start = secrets.is_some();
         let state = cache
             .operations
@@ -286,10 +262,6 @@ impl Manager {
                 ),
             }
         } else {
-            ensure!(
-                p.external.is_none(),
-                "This VPN is managed in the system network settings."
-            );
             if state == Status::Stopping {
                 return Ok(());
             }

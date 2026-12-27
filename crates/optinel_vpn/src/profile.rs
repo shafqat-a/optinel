@@ -154,6 +154,11 @@ impl Default for Profile {
 }
 
 impl Profile {
+    /// Linked NetworkManager profiles and overlay clients own their lifetime.
+    pub fn external_control(&self) -> bool {
+        self.external.is_some() || self.kind.managed()
+    }
+
     pub fn allowed(&self) -> Result<Vec<IpNet>> {
         let nets = parts(&self.networks)
             .map(|s| {
@@ -189,7 +194,10 @@ impl Profile {
     }
 
     pub fn primary_label(&self) -> Option<&'static str> {
-        if self.external.is_some() || self.kind.enterprise() || self.kind.managed() {
+        if self.external.is_some()
+            || self.kind.managed()
+            || (self.kind.enterprise() && self.auth == Auth::Provider)
+        {
             return None;
         }
         match (self.kind, self.imported.as_ref()) {
@@ -233,9 +241,17 @@ impl Profile {
             );
         }
         self.servers()?;
+        ensure!(
+            self.imported.is_none() || self.kind.importer().is_some(),
+            "This VPN type does not support imported credentials."
+        );
+        ensure!(
+            self.auth == Auth::Keychain || (self.credential.is_none() && self.secondary.is_none()),
+            "Clear saved keys before switching sign-in methods."
+        );
         if let Some(id) = self.external {
             ensure!(
-                !id.is_nil() && self.imported.is_none(),
+                !id.is_nil() && self.imported.is_none() && !self.kind.managed(),
                 "Choose an existing system VPN."
             );
             return Ok(());
@@ -244,6 +260,12 @@ impl Profile {
             ensure!(
                 self.gateway.len() == 16 && self.gateway.bytes().all(|b| b.is_ascii_hexdigit()),
                 "Enter the 16-digit ZeroTier network ID."
+            );
+            ensure!(
+                self.identity.is_empty()
+                    || (self.identity.len() == 10
+                        && self.identity.bytes().all(|b| b.is_ascii_hexdigit())),
+                "Use the 10-digit hexadecimal ZeroTier node ID or leave it empty."
             );
         } else {
             self.validate_gateway()?;
@@ -331,8 +353,11 @@ impl Profile {
                 "Include the WireGuard port, for example vpn.example.org:51820."
             );
         }
-        if matches!(self.kind, Kind::L2tp | Kind::Ikev2) {
-            ensure!(port.is_none(), "Use the VPN gateway without a port.");
+        if matches!(self.kind, Kind::L2tp | Kind::Ikev2 | Kind::Tailscale) {
+            ensure!(
+                port.is_none(),
+                "Enter the network name or gateway without a port."
+            );
         }
         Ok(())
     }

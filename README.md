@@ -14,6 +14,8 @@ Optinel is a native desktop workspace for SSH, remote desktops, databases, termi
 
 Open the shield in the sidebar and select **New VPN**. In an SSH or RDP connection, set **Network route** to **Ask every time** to choose a VPN for each session. Select **Require VPN** to pin the connection to one profile. Existing entries keep **System routing** on upgrade.
 
+On Linux, define a tunnel in Optinel, link a system VPN or select a connected Tailscale or ZeroTier network. OpenConnect profiles, including Fortinet SSL VPN, can prompt for a password, use Keychain or request desktop sign-in.
+
 In this isolated test, two RDP sessions reach the same private IP and port through different WireGuard tunnels. SSH uses a third. If a tunnel drops, only sessions using it are blocked. The [VPN guide](docs/vpn.md) covers Linux requirements, provider support and recovery.
 
 ![Three VPNs carrying independent SSH and RDP sessions](docs/apple-ui/optinel-multi.png)

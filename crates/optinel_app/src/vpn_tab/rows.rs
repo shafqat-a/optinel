@@ -89,17 +89,8 @@ impl VpnTab {
             Status::Unusable(_) | Status::Failed(_) => cx.theme().danger,
             _ => cx.theme().muted_foreground,
         };
-        let label = match status {
-            Status::Connected(_) | Status::Unusable(_) => "Disconnect",
-            Status::Failed(_) => "Retry",
-            Status::Starting => "Cancel",
-            _ => "Connect",
-        };
-        let enabled = p.external.is_none()
-            && !matches!(
-                status,
-                Status::Unavailable(_) | Status::Checking | Status::Stopping
-            );
+        let external = p.external_control();
+        let (label, enabled) = control::button(&p, &status);
         let subtitle = if p.external.is_some() {
             format!("{} · System VPN", p.kind.label())
         } else if compact {
@@ -109,7 +100,6 @@ impl VpnTab {
         };
         let edit = p.clone();
         let delete = p.clone();
-        let id = p.id;
         let connected = status.busy();
         let info = if count == 1 {
             "1 session".to_string()
@@ -150,7 +140,9 @@ impl VpnTab {
                     .w(rems(7.))
                     .disabled(!enabled)
                     .on_click(cx.listener(move |s, _, win, cx| {
-                        if connected {
+                        if external {
+                            manager().request_refresh();
+                        } else if connected {
                             s.stop_vpn(&p, win, cx)
                         } else {
                             vpn::connect_profile(p.clone(), win, cx)
@@ -171,7 +163,7 @@ impl VpnTab {
                     .ghost()
                     .icon(IconName::Delete)
                     .tooltip("Remove VPN")
-                    .disabled(self.state.state(id).busy())
+                    .disabled(count > 0 || (!external && connected))
                     .on_click(cx.listener(move |s, _, w, cx| s.remove_vpn(&delete, w, cx))),
             );
         row(i, cx).child(line).when_some(

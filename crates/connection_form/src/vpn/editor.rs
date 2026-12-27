@@ -2,7 +2,10 @@ use super::*;
 use gpui::PathPromptOptions;
 use gpui_component::notification::Notification;
 
+mod auth;
+mod options;
 mod view;
+use options::{protocols, sources};
 
 pub fn open_editor(
     profile: Option<Profile>,
@@ -43,51 +46,10 @@ struct Editor {
     auth: Choices,
     key: Choices,
     extra: Choices,
+    has_keys: bool,
     issue: Option<String>,
     busy: bool,
     checked: bool,
-}
-
-fn sources(kind: Kind, selected: Option<Uuid>) -> (Vec<Item>, String) {
-    let mut items = vec![Item::new("Define in Optinel", "native")];
-    let mut key = "native".to_owned();
-    for link in manager()
-        .snapshot()
-        .existing
-        .iter()
-        .filter(|l| l.provider == kind.provider())
-    {
-        items.push(Item::new(format!("Link · {}", link.name), link.uuid));
-    }
-    if let Some(id) = selected {
-        key = id.to_string();
-        if !items.iter().any(|item| item.1 == key) {
-            items.push(Item::new("Missing system VPN", id));
-        }
-    }
-    (items, key)
-}
-
-fn protocols(kind: Kind, selected: &str, window: &mut Window, cx: &mut App) -> Choices {
-    let names = if kind == Kind::OpenConnect {
-        &["anyconnect", "gp", "pulse", "nc", "f5", "array", "fortinet"][..]
-    } else {
-        &["udp", "tcp"][..]
-    };
-    let items = names
-        .iter()
-        .map(|n| Item::new(n.to_uppercase(), n))
-        .collect();
-    choices(
-        items,
-        if names.contains(&selected) {
-            selected
-        } else {
-            names[0]
-        },
-        window,
-        cx,
-    )
 }
 
 impl Editor {
@@ -116,7 +78,7 @@ impl Editor {
                             let p = view.profile(cx);
                             let (items, key) = sources(p.kind, p.external);
                             view.source.update(cx, |state, cx| {
-                                state.set_items(items, window, cx);
+                                state.set_items(MenuItems::new(items), window, cx);
                                 state.set_selected_value(&key, window, cx);
                             });
                             cx.notify();
@@ -127,28 +89,16 @@ impl Editor {
             })
             .detach();
         }
-        let auth = choices(
-            vec![
-                Item::new("Ask when connecting", "ask"),
-                Item::new("Keychain", "vault"),
-            ],
-            if draft.auth == Auth::Keychain {
-                "vault"
-            } else {
-                "ask"
-            },
-            window,
-            cx,
-        );
-        let keys: Vec<_> = cx
-            .try_global::<GlobalStorageState>()
-            .and_then(|s| s.storage.get::<CredentialRepository>())
-            .and_then(|r| r.list_summaries().ok())
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|s| s.has_password)
-            .map(|s| Item::new(s.name, s.id))
-            .collect();
+        let mut methods = vec![
+            Item::new("Ask when connecting", "ask"),
+            Item::new("Keychain", "vault"),
+        ];
+        if draft.kind.enterprise() {
+            methods.push(Item::new("Desktop sign-in", "provider"));
+        }
+        let auth = choices(methods, auth::selected_auth(&draft), window, cx);
+        let keys = options::passwords(cx);
+        let has_keys = !keys.is_empty();
         let key = choices(
             keys.clone(),
             &draft.credential.unwrap_or(0).to_string(),
@@ -159,7 +109,7 @@ impl Editor {
         cx.subscribe_in(
             &kind,
             window,
-            |this, _, event: &SelectEvent<Vec<Item>>, window, cx| {
+            |this, _, event: &SelectEvent<MenuItems>, window, cx| {
                 let SelectEvent::Confirm(Some(label)) = event else {
                     return;
                 };
@@ -182,20 +132,22 @@ impl Editor {
             },
         )
         .detach();
-        for select in [&auth, &source] {
-            cx.subscribe(select, |this, _, _: &SelectEvent<Vec<Item>>, cx| {
+        let protocol = protocols(draft.kind, &draft.protocol, window, cx);
+        for select in [&auth, &source, &key, &extra, &protocol] {
+            cx.subscribe(select, |this, _, _: &SelectEvent<MenuItems>, cx| {
                 this.issue = None;
                 this.checked = false;
                 cx.notify();
             })
             .detach();
         }
-        Self {
+        let editor = Self {
             name: input(&draft.name, "Office", false, window, cx),
             gateway: input(
                 &draft.gateway,
                 match draft.kind {
                     Kind::WireGuard => "vpn.example.org:51820",
+                    Kind::Fortinet => "vpn.example.org:10443",
                     Kind::ZeroTier => "16 hexadecimal digits",
                     Kind::Tailscale => "example.ts.net",
                     _ => "vpn.example.org",
@@ -206,10 +158,10 @@ impl Editor {
             ),
             identity: input(
                 &draft.identity,
-                if draft.kind == Kind::WireGuard {
-                    "Peer public key"
-                } else {
-                    "Optional"
+                match draft.kind {
+                    Kind::WireGuard => "Peer public key",
+                    Kind::ZeroTier => "10 hexadecimal digits",
+                    _ => "Optional",
                 },
                 false,
                 window,
@@ -226,17 +178,43 @@ impl Editor {
                 cx,
             ),
             dns: input(&draft.dns, "10.20.0.53", false, window, cx),
-            protocol: protocols(draft.kind, &draft.protocol, window, cx),
+            protocol,
             kind,
             source,
             auth,
             key,
             extra,
+            has_keys,
             draft,
             saved,
             issue: None,
             busy: false,
             checked: false,
+        };
+        editor.watch_fields(cx);
+        editor
+    }
+
+    fn watch_fields(&self, cx: &mut Context<Self>) {
+        use gpui_component::input::InputEvent;
+        for field in [
+            &self.name,
+            &self.gateway,
+            &self.identity,
+            &self.address,
+            &self.username,
+            &self.ca,
+            &self.networks,
+            &self.dns,
+        ] {
+            cx.subscribe(field, |this, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.checked = false;
+                    this.issue = None;
+                    cx.notify();
+                }
+            })
+            .detach();
         }
     }
 
@@ -253,8 +231,6 @@ impl Editor {
         p.dns = val(&self.dns);
         p.protocol = selection(&self.protocol, cx);
         p.external = selection(&self.source, cx).parse().ok();
-        p.credential = None;
-        p.secondary = None;
         if p.external.is_some() {
             p.imported = None;
             p.gateway.clear();
@@ -263,21 +239,11 @@ impl Editor {
             p.address.clear();
             p.ca.clear();
         }
-        p.auth = if p.external.is_some() || p.kind.enterprise() || p.kind.managed() {
-            Auth::Provider
-        } else if p.primary_label().is_none() && p.secondary_label().is_none() {
-            Auth::File
-        } else if selection(&self.auth, cx) == "vault" {
-            if p.primary_label().is_some() {
-                p.credential = selection(&self.key, cx).parse().ok();
-            }
-            if p.secondary_label().is_some() {
-                p.secondary = selection(&self.extra, cx).parse().ok();
-            }
-            Auth::Keychain
-        } else {
-            Auth::Ask
-        };
+        let keys = (
+            selection(&self.key, cx).parse().ok(),
+            selection(&self.extra, cx).parse().ok(),
+        );
+        auth::set_auth(&mut p, &selection(&self.auth, cx), keys);
         p
     }
 
