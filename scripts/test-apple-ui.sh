@@ -83,7 +83,7 @@ case ${binary##*/} in
             tab_title_uses_connection_name_and_duplicate_index)
         ;;
     terminal_view-*)
-        filters=(workspace:: view::tests::capabilities:: view::tests::core::
+        filters=(workspace:: view::tests::capabilities:: view::tests::core:: view::tests::connection_status::
             sidebar::file_manager_panel::tests:: sidebar::server_monitor_panel::tests::
             terminal_settings_reads_font_family terminal_font_size_is_independent_of_interface_zoom)
         ;;

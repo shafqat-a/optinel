@@ -239,7 +239,9 @@ impl TerminalView {
             return;
         }
         match current {
-            Some(TabConnectionStatus::Connecting) if should_emit_connecting_notice(previous) => {
+            Some(TabConnectionStatus::Connecting)
+                if should_emit_connecting_notice(previous, self.credential_capture.is_some()) =>
+            {
                 self.inject_terminal_notice(
                     &connection_notice_text(&ConnectionState::Connecting),
                     cx,

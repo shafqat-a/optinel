@@ -43,11 +43,12 @@ pub(super) fn sanitize_notice_text(text: &str) -> String {
     out
 }
 
-/// “连接中”提示只在重连时注入；首次连接保持终端画面干净。
+/// Inline sign-in prompts own the cursor until the user submits them.
 pub(super) fn should_emit_connecting_notice(
     previous: Option<one_core::tab_container::TabConnectionStatus>,
+    prompt_active: bool,
 ) -> bool {
-    previous == Some(one_core::tab_container::TabConnectionStatus::Disconnected)
+    !prompt_active && previous == Some(one_core::tab_container::TabConnectionStatus::Disconnected)
 }
 
 /// Connecting/Disconnected 状态写入终端网格的内联提示文本。

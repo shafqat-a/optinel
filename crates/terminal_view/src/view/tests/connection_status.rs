@@ -48,13 +48,26 @@ fn connecting_notice_is_injected_only_for_reconnects() {
     use one_core::tab_container::TabConnectionStatus;
 
     assert!(
-        !should_emit_connecting_notice(None),
+        !should_emit_connecting_notice(None, false),
         "first-time connections must keep the terminal screen clean"
     );
-    assert!(!should_emit_connecting_notice(Some(
-        TabConnectionStatus::Connected
-    )));
-    assert!(should_emit_connecting_notice(Some(
-        TabConnectionStatus::Disconnected
-    )));
+    assert!(!should_emit_connecting_notice(
+        Some(TabConnectionStatus::Connected),
+        false
+    ));
+    assert!(should_emit_connecting_notice(
+        Some(TabConnectionStatus::Disconnected),
+        false
+    ));
+}
+
+#[test]
+fn reconnect_keeps_the_cursor_on_the_active_login_prompt() {
+    use super::super::credential_capture::should_emit_connecting_notice;
+    use one_core::tab_container::TabConnectionStatus;
+
+    assert!(!should_emit_connecting_notice(
+        Some(TabConnectionStatus::Disconnected),
+        true,
+    ));
 }
