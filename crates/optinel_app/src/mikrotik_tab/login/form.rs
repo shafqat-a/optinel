@@ -68,7 +68,7 @@ impl RouterTab {
         row
     }
 
-    fn credentials(&self, cx: &mut Context<Self>) -> Div {
+    fn credentials(&self) -> Div {
         let l = &self.login;
         let saved = l.remember && l.current.as_ref().is_some_and(|s| s.has_password);
         let pw_title = if saved {
@@ -128,7 +128,7 @@ impl RouterTab {
             .bg(cx.theme().background)
             .child(self.services(cx))
             .child(div().text_sm().text_color(muted).child(service))
-            .child(self.credentials(cx))
+            .child(self.credentials())
             .child(self.network_field(selected.as_ref(), cx))
             .child(item("Profile name", &l.name, self.busy))
             .child(
