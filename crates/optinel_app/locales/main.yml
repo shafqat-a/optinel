@@ -3369,9 +3369,9 @@ Settings:
         zh-CN: 不自动恢复主密钥；解锁前无法使用已保存的连接。
         zh-HK: 不自動恢復主密鑰；解鎖前無法使用已保存的連線。
       system_key_storage_unavailable:
-        en: This platform has no system credential store; the master key can only be kept in the local file option below.
-        zh-CN: 当前平台没有可用的系统凭据库，主密钥只能保存到下面的「本机文件」。
-        zh-HK: 目前平台沒有可用的系統憑證儲存庫，主密鑰只能儲存到下方的「本機檔案」。
+        en: If the system credential store is unavailable, unlock the vault manually.
+        zh-CN: 系统凭据库不可用时，请手动解锁。
+        zh-HK: 系統憑證儲存庫無法使用時，請手動解鎖。
       master_key_storage:
         en: Master key storage
         zh-CN: 主密钥保存位置
@@ -3397,9 +3397,9 @@ Settings:
         zh-CN: 本机文件（数据目录）
         zh-HK: 本機檔案（資料目錄）
       master_key_storage_local_risk:
-        en: "Security risk: the local file is encrypted with a key embedded in the application, so anyone with both the app and the data directory can recover the master key."
-        zh-CN: "安全风险：本机文件使用程序内置密钥加密，任何同时拿到程序和数据目录的人都能恢复主密钥。"
-        zh-HK: "安全風險：本機檔案使用程式內建密鑰加密，任何同時取得程式和資料目錄的人都能復原主密鑰。"
+        en: A Cascade unlock file needs the matching key in the system credential store. On another computer, enter your master key.
+        zh-CN: 本机文件需要系统凭据库中对应的密钥。换机后，请输入主密钥。
+        zh-HK: 本機檔案需要系統憑證儲存庫中的對應密鑰。更換電腦後，請輸入主密鑰。
       remember_portable_master_key:
         en: Remember master key in portable data
         zh-CN: 在便携数据目录中记住主密钥
@@ -6861,9 +6861,9 @@ CredentialVault:
     zh-CN: 已锁定
     zh-HK: 已鎖定
   security_unlocked:
-    en: Your master key protects saved credentials. 1Password links keep the original secrets in your vault.
-    zh-CN: 主密钥保护已保存的凭据。使用 1Password 链接时，原始密码和密钥保留在你的保险库中。
-    zh-HK: 主密鑰保護已儲存的憑證。使用 1Password 連結時，原始密碼和金鑰保留在你的保險庫中。
+    en: Cascade v1 protects new secrets. Linked passwords stay in 1Password or LastPass.
+    zh-CN: 新凭据由 Cascade v1 保护。链接的密码保留在 1Password 或 LastPass 中。
+    zh-HK: 新憑證由 Cascade v1 保護。連結的密碼保留在 1Password 或 LastPass 中。
   security_locked:
     en: Summaries remain visible. Unlock the master key before editing credentials that contain passwords or private keys.
     zh-CN: 摘要仍可查看；编辑包含密码或私钥的凭据前，需要先解锁主密钥。

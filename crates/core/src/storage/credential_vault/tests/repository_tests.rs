@@ -5,6 +5,25 @@ use crate::storage::{CredentialEntry, CredentialSummary};
 use super::{crypto_guard, test_repository, with_master_key};
 
 #[test]
+fn swapping_ciphertext_between_keychain_fields_is_rejected() {
+    with_master_key(|| {
+        let (_temp, connection, repo) = test_repository();
+        let mut entry = CredentialEntry::new("Field binding");
+        entry.password = Some("synthetic login".into());
+        entry.passphrase = Some("synthetic keyphrase".into());
+        let id = repo.insert(&mut entry).unwrap();
+        connection.with_connection(|db| {
+            db.execute(
+                "UPDATE credential_entries SET passphrase=password, password=passphrase WHERE id=?1",
+                [id],
+            )?;
+            Ok(())
+        }).unwrap();
+        assert!(repo.get(id).is_err());
+    });
+}
+
+#[test]
 fn repository_encrypts_secrets_at_rest_and_decrypts_on_read() {
     with_master_key(|| {
         let (_temp, connection, repository) = test_repository();

@@ -57,9 +57,9 @@ cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
 
 详见 [本地构建说明](APPLE-UI.md) 和 [开发指南](CONTRIBUTING.md)。此分支通过本地构建更新。上游的安装包和更新源仍属于原项目。
 
-## 评估 cascade-v1
+## 密钥库安全
 
-[独立加密模块](crates/optinel_cascade/README.md) 包含互操作性测试和与 AES-256-GCM 的 100 次性能对比。测试使用合成数据，保留桌面端现有的密钥库格式。
+新写入的本地凭据和受密码保护的导出文件使用 [Cascade v1](crates/optinel_cascade/README.md)。旧版 AES-GCM 记录仍可读取。在 **钥匙串 → Security → Upgrade and verify** 中手动升级之前，请备份整个配置目录。旧版本无法读取转换后的记录。详见[存储和恢复说明](docs/vault-security.md)。编译需要 OpenSSL 3 开发头文件。
 
 ## Public MCP 和上游 CLI
 

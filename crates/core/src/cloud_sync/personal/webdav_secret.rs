@@ -1,82 +1,57 @@
-//! WebDAV 密码的落盘加密。
-//!
-//! 目标：让 `settings.json` 里不出现明文密码。
-//!
-//! 采用两级策略：
-//! 1. 已解锁主密钥时，复用仓库现有的 `crypto::encrypt_password`（AES-256-GCM，密钥是主密钥派生值）。
-//! 2. 未解锁主密钥时，退化为用一个内置的本地固定密钥加密，密文格式同样是 `ENC:base64(nonce + ciphertext)`。
-//!    这与 `crate::key_storage` 保存主密钥文件时的做法同级——能挡住「打开配置文件直接抄走密码」，
-//!    但挡不住能读本机文件又能读本程序二进制的攻击者。真正的强度依赖第 1 级主密钥。
-//!
-//! 读取时两种密文都能解开：先按主密钥试，失败再按本地固定密钥试，最后是历史遗留的明文（自动升级）。
+//! WebDAV settings are a separate local Cascade v1 role. Accept the old
+//! application key for reading historical AES records only.
+use crate::crypto::{
+    self, CryptoError,
+    cascade::{self, Field},
+};
+use zeroize::Zeroizing;
 
-use crate::crypto;
-
-/// 主密钥不可用时的兜底密钥。
-///
-/// 刻意与 `key_storage::LOCAL_STORAGE_FIXED_KEY` 取值不同：即便本地密钥文件被读取，
-/// 也不至于直接得到解 WebDAV 密码的同一把钥匙。
 const LOCAL_FALLBACK_KEY: &[u8; 32] = b"navop-webdav-local-fallback-key!";
 
-/// 加密 WebDAV 密码以便持久化。
-///
-/// 空串与已经是 `ENC:` 密文的值原样返回，避免重复加密。
-pub fn seal(password: &str) -> String {
-    if password.is_empty() || crypto::is_encrypted(password) {
-        return password.to_string();
+/// The settings input is plain text, even for a password starting with "ENC:".
+pub fn seal(password: &str) -> Result<String, CryptoError> {
+    if password.is_empty() {
+        return Ok(String::new());
     }
-
-    if crypto::has_master_key() {
-        let sealed = crypto::encrypt_password(password);
-        if crypto::is_encrypted(&sealed) {
-            return sealed;
-        }
-    }
-
-    crypto::encrypt_with_key(password, local_fallback_key())
+    cascade::encrypt_field(password, Field::WebDav)
 }
 
-/// 还原由 [`seal`] 加密的 WebDAV 密码。
-///
-/// 返回值为空串时按「未配置密码」处理。
+fn legacy(stored: &str) -> Result<String, CryptoError> {
+    if stored.starts_with(cascade::LOCAL) {
+        return Err(CryptoError::DecryptionFailed);
+    }
+    crypto::decrypt_with_key(stored, local_fallback_key())
+}
+
 pub fn open(stored: &str) -> String {
-    if stored.is_empty() {
-        return String::new();
-    }
-
-    // 历史遗留的明文 settings.json：直接放行，下次保存时会被 seal 升级为密文。
     if !crypto::is_encrypted(stored) {
-        return stored.to_string();
+        return stored.to_owned();
     }
-
-    if crypto::has_master_key() {
-        let plaintext = crypto::decrypt_password(stored);
-        if !plaintext.is_empty() {
-            return plaintext;
-        }
-    }
-
-    crypto::decrypt_with_key(stored, local_fallback_key()).unwrap_or_default()
+    cascade::decrypt_field(stored, Field::WebDav)
+        .or_else(|_| legacy(stored))
+        .unwrap_or_default()
 }
 
-/// 主密钥变更时，把用旧主密钥封存的 WebDAV 密码改封为新主密钥。
-///
-/// 只处理「确实是主密钥密文」的值：本地 fallback 密文与主密钥无关（旧主密钥解
-/// 不开），保持原样；历史明文同样原样返回，下次保存时自然升级为密文。
-pub fn reseal_with_keys(stored: &str, old_key: &str, new_key: &str) -> String {
-    if stored.is_empty() || !crypto::is_encrypted(stored) {
-        return stored.to_string();
+/// Check the old record before changing any settings. An unavailable key or
+/// corrupt record must not become an empty password on disk.
+pub fn reseal_with_keys(stored: &str, old_key: &str, new_key: &str) -> Result<String, CryptoError> {
+    if stored.is_empty() {
+        return Ok(String::new());
     }
-
-    // 旧主密钥解不开 ⇒ 这是 fallback 密文，不随主密钥变化，原样保留
-    let Ok(plaintext) = crypto::decrypt_with_key(stored, old_key) else {
-        return stored.to_string();
-    };
-    if plaintext.is_empty() {
-        return stored.to_string();
+    let plain = Zeroizing::new(if crypto::is_encrypted(stored) {
+        cascade::decrypt_as(old_key, stored, Field::WebDav).or_else(|_| legacy(stored))?
+    } else {
+        stored.to_owned()
+    });
+    if old_key == new_key && stored.starts_with(cascade::LOCAL) {
+        return Ok(stored.to_owned());
     }
-
-    crypto::encrypt_with_key(&plaintext, new_key)
+    let encoded = cascade::encrypt_local(new_key, &plain, Field::WebDav)?;
+    let test = Zeroizing::new(cascade::decrypt_as(new_key, &encoded, Field::WebDav)?);
+    if test.as_bytes() != plain.as_bytes() {
+        return Err(CryptoError::EncryptionFailed);
+    }
+    Ok(encoded)
 }
 
 fn local_fallback_key() -> &'static str {
@@ -85,49 +60,53 @@ fn local_fallback_key() -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    use super::{LOCAL_FALLBACK_KEY, open, seal};
+    use super::*;
 
     #[test]
-    fn empty_password_round_trips_as_empty() {
-        assert_eq!("", seal(""));
-        assert_eq!("", open(""));
-    }
-
-    #[test]
-    fn sealed_password_is_never_stored_in_plaintext() {
-        let sealed = seal("super-secret-password");
-
-        assert!(sealed.starts_with("ENC:"));
-        assert!(!sealed.contains("super-secret-password"));
-    }
-
-    #[test]
-    fn sealing_twice_is_idempotent() {
-        let once = seal("super-secret-password");
-        let twice = seal(&once);
-
-        assert_eq!(once, twice);
-    }
-
-    #[test]
-    fn rounds_trip_through_the_fallback_key_when_no_master_key() {
-        let sealed = seal("super-secret-password");
-
-        assert_eq!("super-secret-password", open(&sealed));
-    }
-
-    #[test]
-    fn legacy_plaintext_passwords_are_read_back_as_is() {
+    fn legacy_webdav_secret_stays_readable_but_locked_writes_fail() {
+        let _lock = crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crypto::clear_in_memory_master_key_for_tests();
+        let old = crypto::encrypt_with_key("legacy-demo", local_fallback_key());
+        assert_eq!("legacy-demo", open(&old));
         assert_eq!("legacy-plain", open("legacy-plain"));
-    }
-
-    #[test]
-    fn corrupted_ciphertext_yields_empty_password() {
         assert_eq!("", open("ENC:not-valid-base64!!"));
+        assert!(seal("new-demo").is_err());
+        assert!(seal("").unwrap().is_empty());
+        assert_eq!("", open(""));
+        let new = reseal_with_keys(&old, "old-pass", "new-pass").unwrap();
+        assert!(new.starts_with("ENC:C1:"));
+        assert_eq!(
+            "legacy-demo",
+            crypto::decrypt_with_key(&new, "new-pass").unwrap()
+        );
     }
 
     #[test]
-    fn fallback_key_has_expected_length() {
-        assert_eq!(32, LOCAL_FALLBACK_KEY.len());
+    fn webdav_credentials_are_purpose_bound_and_rotate_safely() {
+        let _lock = crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crypto::set_master_key_for_session("session-one").unwrap();
+        for input in ["example-private", "ENC:literal-not-a-header"] {
+            let encoded = seal(input).unwrap();
+            assert!(encoded.starts_with("ENC:C1:"));
+            assert!(!encoded.contains(input));
+            assert_eq!(input, open(&encoded));
+            assert!(reseal_with_keys(&encoded, "wrong", "two").is_err());
+            assert_eq!(
+                encoded,
+                reseal_with_keys(&encoded, "session-one", "session-one").unwrap()
+            );
+            let changed = reseal_with_keys(&encoded, "session-one", "two").unwrap();
+            assert_eq!(input, crypto::decrypt_with_key(&changed, "two").unwrap());
+            assert_eq!("", open(&changed));
+            assert_eq!(
+                "",
+                open(&crypto::encrypt_password(input.trim_start_matches("ENC:")))
+            );
+        }
+        crypto::clear_in_memory_master_key_for_tests();
     }
 }

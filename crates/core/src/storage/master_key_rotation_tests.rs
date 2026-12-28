@@ -63,6 +63,33 @@ fn rotation_re_encrypts_connection_and_credential_secrets_without_metadata_chang
 }
 
 #[test]
+fn a_second_upgrade_authenticates_current_records_without_rewriting_them() {
+    let (_temp, db) = test_connection();
+    insert_connection(&db, &connection_params(OLD_KEY));
+    insert_credential(&db, "first", &credential_values(OLD_KEY));
+    re_encrypt_secrets(&db, OLD_KEY, OLD_KEY).unwrap();
+    let converted = raw_credential(&db, "first");
+    let params = raw_connection_params(&db);
+    assert!(converted.password.as_ref().unwrap().starts_with("ENC:C1:"));
+    assert!(params.contains("ENC:C1:"));
+    re_encrypt_secrets(&db, OLD_KEY, OLD_KEY).unwrap();
+    assert_eq!(params, raw_connection_params(&db));
+    assert_eq!(converted, raw_credential(&db, "first"));
+    assert!(re_encrypt_secrets(&db, NEW_KEY, NEW_KEY).is_err());
+    assert_eq!(converted, raw_credential(&db, "first"));
+}
+
+#[test]
+fn an_unauthenticated_credential_must_not_become_trusted_during_conversion() {
+    let (_temp, db) = test_connection();
+    let mut broken = credential_values(OLD_KEY);
+    broken.passphrase = Some("damaged header".into());
+    insert_credential(&db, "damaged", &broken);
+    assert!(re_encrypt_secrets(&db, OLD_KEY, OLD_KEY).is_err());
+    assert_eq!(raw_credential(&db, "damaged"), broken);
+}
+
+#[test]
 fn rotation_rolls_back_every_change_when_a_later_secret_is_invalid() {
     let (_temp, connection) = test_connection();
     let original_params = connection_params(OLD_KEY);
@@ -91,7 +118,9 @@ fn rotation_re_encrypts_extension_secret_map_without_touching_public_config() {
         "schema_version": 1,
         "extension_id": "com.example.search",
         "contribution_id": "search",
-        "config": {"url": "https://example.test"},
+        "config": {"url": "https://example.test", "ssh_tunnel": {
+            "password": crypto::encrypt_with_key("nested-tunnel", OLD_KEY)
+        }},
         "secrets": {"api_key": crypto::encrypt_with_key("extension-secret", OLD_KEY)}
     })
     .to_string();
@@ -103,6 +132,11 @@ fn rotation_re_encrypts_extension_secret_map_without_touching_public_config() {
     let rotated: Value = serde_json::from_str(&raw_connection_params(&connection)).unwrap();
     assert_eq!("https://example.test", rotated["config"]["url"]);
     assert_decrypts_to(&rotated["secrets"]["api_key"], NEW_KEY, "extension-secret");
+    assert_decrypts_to(
+        &rotated["config"]["ssh_tunnel"]["password"],
+        NEW_KEY,
+        "nested-tunnel",
+    );
     assert!(
         crypto::decrypt_with_key(rotated["secrets"]["api_key"].as_str().unwrap(), OLD_KEY).is_err()
     );
@@ -287,4 +321,84 @@ fn assert_secret(value: Option<&str>, key: &str, expected: &str) {
         crypto::decrypt_with_key(value.expect("encrypted value"), key).expect("decrypt value"),
         expected
     );
+}
+
+fn with_legacy_vault(test: impl FnOnce(&SqliteConnection, &str)) {
+    let _lock = crypto::crypto_test_lock()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    crate::key_storage::with_test_data_dir(|_| {
+        crypto::clear_in_memory_master_key_for_tests();
+        let verifier = crypto::generate_key_verification(OLD_KEY);
+        assert!(crypto::save_verification(&verifier));
+        crypto::verify_and_set_master_key_for_session(OLD_KEY).unwrap();
+        let (_temp, db) = test_connection();
+        insert_connection(&db, &connection_params(OLD_KEY));
+        insert_credential(&db, "original", &credential_values(OLD_KEY));
+        test(&db, &verifier);
+        crypto::clear_in_memory_master_key_for_tests();
+    });
+}
+
+#[test]
+fn explicit_upgrade_reauthenticates_reopens_and_preserves_record_identity() {
+    use crate::storage::upgrade_local_vault;
+    with_legacy_vault(|db, verifier| {
+        let params = raw_connection_params(db);
+        let credential = raw_credential(db, "original");
+        let webdav = crypto::encrypt_with_key("webdav-example", OLD_KEY);
+        assert!(upgrade_local_vault(db, "wrong", &webdav, "").is_err());
+        assert_eq!(raw_connection_params(db), params);
+        assert_eq!(raw_credential(db, "original"), credential);
+        assert_eq!(
+            crypto::get_current_verification_data().as_deref(),
+            Some(verifier)
+        );
+        let upgraded = upgrade_local_vault(db, OLD_KEY, &webdav, "").unwrap();
+        assert_eq!(upgraded.stats.changed, 2);
+        assert!(upgraded.webdav.starts_with("ENC:C1:"));
+        let updated = crypto::get_current_verification_data().unwrap();
+        assert!(updated.starts_with("OPTINELKDF3:"));
+        crypto::clear_in_memory_master_key_for_tests();
+        assert!(upgrade_local_vault(db, OLD_KEY, "", "").is_err());
+        crypto::verify_and_set_master_key_for_session(OLD_KEY).unwrap();
+        assert_eq!(
+            crate::cloud_sync::personal::open_webdav_password(&upgraded.webdav),
+            "webdav-example"
+        );
+        assert_credential_secrets(&raw_credential(db, "original"), OLD_KEY);
+        assert_connection_secrets(&raw_connection_params(db), OLD_KEY);
+        assert_connection_metadata(db);
+        let repeat = upgrade_local_vault(db, OLD_KEY, &upgraded.webdav, "").unwrap();
+        assert_eq!(repeat.stats.changed, 0);
+        assert_eq!(
+            crypto::get_current_verification_data().as_deref(),
+            Some(updated.as_str())
+        );
+        assert_eq!(upgraded.webdav, repeat.webdav);
+    });
+}
+
+#[test]
+fn explicit_upgrade_rolls_back_on_corrupt_data_or_conflicting_operation() {
+    use crate::storage::{begin_vault_maintenance, upgrade_local_vault};
+    with_legacy_vault(|db, verifier| {
+        let params = raw_connection_params(db);
+        let cred = raw_credential(db, "original");
+        let guard = begin_vault_maintenance().unwrap();
+        assert!(upgrade_local_vault(db, OLD_KEY, "", "").is_err());
+        drop(guard);
+        assert!(upgrade_local_vault(db, OLD_KEY, "ENC:C1:broken", "").is_err());
+        let mut invalid = credential_values(OLD_KEY);
+        invalid.ssh_expect = Some("ENC:C1:broken".into());
+        insert_credential(db, "damaged", &invalid);
+        assert!(upgrade_local_vault(db, OLD_KEY, "", "").is_err());
+        assert_eq!(raw_connection_params(db), params);
+        assert_eq!(raw_credential(db, "original"), cred);
+        assert_eq!(raw_credential(db, "damaged"), invalid);
+        assert_eq!(
+            crypto::get_current_verification_data().as_deref(),
+            Some(verifier)
+        );
+    });
 }

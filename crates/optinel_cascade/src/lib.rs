@@ -1,4 +1,4 @@
-//! Optinel cascade-v1. Experimental, independent of the saved vault.
+//! Optinel Cascade v1. Authenticated record encryption for the desktop vault.
 //!
 //! Use a high-entropy 32-byte master key. The caller owns the original key,
 //! plaintext and AAD. Keep secret caller buffers in zeroizing storage too.

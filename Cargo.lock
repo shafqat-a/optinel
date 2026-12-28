@@ -9442,6 +9442,8 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "one-assets",
  "one-ui",
+ "oo7",
+ "optinel-cascade",
  "optinel_passwords",
  "optinel_vpn",
  "otp",
@@ -9457,6 +9459,7 @@ dependencies = [
  "serde_yaml",
  "sha2 0.10.9",
  "smallvec",
+ "smol",
  "ssh-key",
  "sys-locale",
  "tempfile",
@@ -9595,6 +9598,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "optinel-cascade"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "chacha20",
+ "cipher 0.5.2",
+ "getrandom 0.4.3",
+ "pkg-config",
+ "zeroize",
+]
+
+[[package]]
 name = "optinel-data"
 version = "0.28.2"
 dependencies = [
@@ -9616,18 +9631,6 @@ dependencies = [
  "optinel_app",
  "shell_domain",
  "winresource",
-]
-
-[[package]]
-name = "optinel_passwords"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "ssh-key",
- "tempfile",
- "thiserror 2.0.21",
- "zeroize",
 ]
 
 [[package]]
@@ -9709,6 +9712,18 @@ dependencies = [
  "workspace_explorer",
  "x11rb",
  "zed-font-kit 0.14.1-zed (git+https://github.com/zed-industries/font-kit?rev=110523127440aefb11ce0cf280ae7c5071337ec5)",
+ "zeroize",
+]
+
+[[package]]
+name = "optinel_passwords"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "ssh-key",
+ "tempfile",
+ "thiserror 2.0.21",
  "zeroize",
 ]
 

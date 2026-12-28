@@ -1511,7 +1511,7 @@ fn mqtt_params_to_extension(params: MqttParams) -> Option<ExtensionConnectionPar
             config.insert("credential_reference".into(), value);
         }
     }
-    insert_lazy_ssh_tunnel(&mut config, params.ssh_tunnel);
+    insert_lazy_ssh_tunnel(&mut config, params.ssh_tunnel)?;
 
     let mut secrets = BTreeMap::new();
     if let Some(password) = params.password.filter(|value| !value.is_empty()) {
@@ -1530,22 +1530,21 @@ fn mqtt_params_to_extension(params: MqttParams) -> Option<ExtensionConnectionPar
 fn insert_lazy_ssh_tunnel(
     config: &mut serde_json::Map<String, Value>,
     tunnel: Option<SshTunnelConfig>,
-) {
+) -> Option<()> {
     let Some(mut tunnel) = tunnel else {
-        return;
+        return Some(());
     };
     if let Some(password) = tunnel.password.take() {
-        tunnel.password = Some(crypto::encrypt_password(&password));
+        tunnel.password = Some(crypto::try_encrypt_password(&password).ok()?);
     }
     if let Some(content) = tunnel.private_key_content.take() {
-        tunnel.private_key_content = Some(crypto::encrypt_password(&content));
+        tunnel.private_key_content = Some(crypto::try_encrypt_password(&content).ok()?);
     }
     if let Some(passphrase) = tunnel.private_key_passphrase.take() {
-        tunnel.private_key_passphrase = Some(crypto::encrypt_password(&passphrase));
+        tunnel.private_key_passphrase = Some(crypto::try_encrypt_password(&passphrase).ok()?);
     }
-    if let Ok(value) = serde_json::to_value(tunnel) {
-        config.insert("ssh_tunnel".into(), value);
-    }
+    config.insert("ssh_tunnel".into(), serde_json::to_value(tunnel).ok()?);
+    Some(())
 }
 
 /// 串口校验位
@@ -3125,23 +3124,14 @@ impl StoredConnection {
     /// Telnet 登录脚本的 send 值，以及嵌套结构中的同类字段。
     pub fn try_encrypt_params(&self) -> anyhow::Result<String> {
         if self.connection_type != ConnectionType::Extension {
-            return Ok(encrypt_json_passwords(&self.params_for_storage()));
+            return encrypt_json_passwords(&self.params_for_storage());
         }
         let mut params = self.to_extension_params()?;
         for secret in params.secrets.values_mut() {
-            if secret.is_empty() || crypto::is_encrypted(secret) {
-                continue;
-            }
-            anyhow::ensure!(
-                crypto::has_master_key(),
-                "Cannot persist extension connection secrets without a master key"
-            );
-            let encrypted = crypto::encrypt_password(secret);
-            anyhow::ensure!(
-                encrypted != *secret && crypto::is_encrypted(&encrypted),
-                "extension connection secret encryption failed"
-            );
-            *secret = encrypted;
+            *secret = crypto::try_encrypt_password(secret)?;
+        }
+        if let Some(tunnel) = params.config.get_mut("ssh_tunnel") {
+            encrypt_value(tunnel)?;
         }
         Ok(serde_json::to_string(&params)?)
     }
@@ -4014,14 +4004,10 @@ mod tests {
 }
 
 /// 递归加密 JSON 中所有敏感字符串字段
-fn encrypt_json_passwords(json_str: &str) -> String {
-    match serde_json::from_str::<Value>(json_str) {
-        Ok(mut value) => {
-            encrypt_value(&mut value);
-            serde_json::to_string(&value).unwrap_or_else(|_| json_str.to_string())
-        }
-        Err(_) => json_str.to_string(),
-    }
+fn encrypt_json_passwords(json_str: &str) -> anyhow::Result<String> {
+    let mut value: Value = serde_json::from_str(json_str)?;
+    encrypt_value(&mut value)?;
+    Ok(serde_json::to_string(&value)?)
 }
 
 /// 递归解密 JSON 中所有敏感字符串字段
@@ -4055,10 +4041,8 @@ fn redact_sensitive_value(value: &mut Value) {
     match value {
         Value::Object(map) => {
             for (key, val) in map.iter_mut() {
-                if is_sensitive_field(key) {
-                    if matches!(val, Value::String(_)) {
-                        *val = Value::String(String::new());
-                    }
+                if is_sensitive_field(key) && val.is_string() {
+                    *val = Value::String(String::new());
                 } else if key == "secrets" && val.is_object() {
                     if let Value::Object(secrets) = val {
                         for secret in secrets.values_mut() {
@@ -4099,7 +4083,7 @@ fn encrypted_sensitive_value(value: &Value) -> bool {
                 value
                     .as_object()
                     .is_some_and(|secrets| secrets.values().any(encrypted_sensitive_string))
-            } else if is_sensitive_field(key) {
+            } else if is_sensitive_field(key) && value.is_string() {
                 encrypted_sensitive_string(value)
             } else {
                 encrypted_sensitive_value(value)
@@ -4137,7 +4121,7 @@ fn decrypt_sensitive_value_with_key(value: &mut Value, master_key: &str) -> anyh
                             decrypt_sensitive_string_with_key(secret, master_key)?;
                         }
                     }
-                } else if is_sensitive_field(key) {
+                } else if is_sensitive_field(key) && value.is_string() {
                     decrypt_sensitive_string_with_key(value, master_key)?;
                 } else {
                     decrypt_sensitive_value_with_key(value, master_key)?;
@@ -4161,7 +4145,7 @@ fn decrypt_sensitive_string_with_key(value: &mut Value, master_key: &str) -> any
     if !secret.starts_with("ENC:") {
         return Ok(());
     }
-    *secret = crypto::decrypt_with_key(secret, master_key)
+    *secret = crypto::cascade::decrypt_as(master_key, secret, crypto::cascade::Field::Local)
         .map_err(|error| anyhow::anyhow!("Decryption failed for a sensitive field: {error}"))?;
     Ok(())
 }
@@ -4172,6 +4156,7 @@ pub(crate) fn re_encrypt_sensitive_json(
     new_key: &str,
 ) -> anyhow::Result<String> {
     let mut value: Value = serde_json::from_str(json_str)?;
+    let mut changed = false;
     if value.get("schema_version").and_then(Value::as_u64)
         == Some(u64::from(EXTENSION_CONNECTION_SCHEMA_VERSION))
         && value.get("extension_id").is_some()
@@ -4179,19 +4164,30 @@ pub(crate) fn re_encrypt_sensitive_json(
     {
         if let Some(secrets) = value.get_mut("secrets").and_then(Value::as_object_mut) {
             for secret in secrets.values_mut() {
-                re_encrypt_string(secret, old_key, new_key)?;
+                changed |= re_encrypt_string(secret, old_key, new_key)?;
             }
         }
+        if let Some(tunnel) = value.pointer_mut("/config/ssh_tunnel") {
+            changed |= re_encrypt_value(tunnel, old_key, new_key)?;
+        }
     } else {
-        re_encrypt_value(&mut value, old_key, new_key)?;
+        changed |= re_encrypt_value(&mut value, old_key, new_key)?;
     }
-    Ok(serde_json::to_string(&value)?)
+    if changed {
+        Ok(serde_json::to_string(&value)?)
+    } else {
+        Ok(json_str.to_owned())
+    }
 }
 
 /// 判断字段名是否为敏感字段
 fn is_sensitive_field(key: &str) -> bool {
     key == "password"
         || key == "passphrase"
+        || matches!(key, "secret" | "token" | "api_key" | "preshared_key")
+        || key.ends_with("_secret")
+        || key.ends_with("_api_key")
+        || key.ends_with("_token")
         || key == "private_key"
         || key == "private_key_content"
         // Telnet 登录脚本的自动发送内容通常包含密码/enable 密码/token。
@@ -4206,62 +4202,73 @@ fn re_encrypt_value(
     value: &mut Value,
     old_key: &str,
     new_key: &str,
-) -> Result<(), crypto::CryptoError> {
+) -> Result<bool, crypto::CryptoError> {
+    let mut changed = false;
     match value {
         Value::Object(map) => {
             for (key, value) in map {
-                if is_sensitive_field(key) {
-                    re_encrypt_string(value, old_key, new_key)?;
+                if is_sensitive_field(key) && value.is_string() {
+                    changed |= re_encrypt_string(value, old_key, new_key)?;
                 } else {
-                    re_encrypt_value(value, old_key, new_key)?;
+                    changed |= re_encrypt_value(value, old_key, new_key)?;
                 }
             }
         }
         Value::Array(values) => {
             for value in values {
-                re_encrypt_value(value, old_key, new_key)?;
+                changed |= re_encrypt_value(value, old_key, new_key)?;
             }
         }
         _ => {}
     }
-    Ok(())
+    Ok(changed)
 }
 
 fn re_encrypt_string(
     value: &mut Value,
     old_key: &str,
     new_key: &str,
-) -> Result<(), crypto::CryptoError> {
+) -> Result<bool, crypto::CryptoError> {
     let Value::String(secret) = value else {
-        return Ok(());
+        return Ok(false);
     };
-    if !secret.is_empty() {
-        *secret = crypto::re_encrypt_data(secret, old_key, new_key)?;
+    if secret.is_empty() {
+        return Ok(false);
     }
-    Ok(())
+    let rotated = crypto::cascade::rotate(
+        secret,
+        (old_key, new_key),
+        Some(crypto::cascade::Field::Local),
+    )?;
+    if rotated == *secret {
+        return Ok(false);
+    }
+    *secret = rotated;
+    Ok(true)
 }
 
 /// 递归遍历 JSON Value，加密敏感字段
-fn encrypt_value(value: &mut Value) {
+fn encrypt_value(value: &mut Value) -> Result<(), crypto::CryptoError> {
     match value {
         Value::Object(map) => {
             for (key, val) in map.iter_mut() {
-                if is_sensitive_field(key) {
+                if is_sensitive_field(key) && val.is_string() {
                     if let Value::String(s) = val {
-                        *s = crypto::encrypt_password(s);
+                        *s = crypto::try_encrypt_password(s)?;
                     }
                 } else {
-                    encrypt_value(val);
+                    encrypt_value(val)?;
                 }
             }
         }
         Value::Array(arr) => {
             for item in arr.iter_mut() {
-                encrypt_value(item);
+                encrypt_value(item)?;
             }
         }
         _ => {}
     }
+    Ok(())
 }
 
 /// 递归遍历 JSON Value，解密敏感字段
@@ -4269,7 +4276,7 @@ fn decrypt_value(value: &mut Value) {
     match value {
         Value::Object(map) => {
             for (key, val) in map.iter_mut() {
-                if is_sensitive_field(key) {
+                if is_sensitive_field(key) && val.is_string() {
                     if let Value::String(s) = val {
                         *s = crypto::decrypt_password(s);
                     }
@@ -4300,7 +4307,7 @@ pub fn has_decrypt_failure_in_sensitive_fields(json_str: &str) -> bool {
 fn has_decrypt_failure_in_value(value: &Value) -> bool {
     match value {
         Value::Object(map) => map.iter().any(|(key, val)| {
-            if is_sensitive_field(key) {
+            if is_sensitive_field(key) && val.is_string() {
                 if let Value::String(s) = val {
                     return crypto::is_encrypted(s) && crypto::decrypt_password(s).is_empty();
                 }
@@ -5699,6 +5706,59 @@ mod serial_tests {
         let params: FtpParams = serde_json::from_str(&connection.params_for_storage()).unwrap();
         assert_eq!(params.username, "ftp-user", "未启用 prompt 的字段保留");
         assert_eq!(params.password, "", "启用了 prompt 的密码应被清除");
+    }
+
+    #[test]
+    fn nested_login_scripts_and_otp_seeds_follow_every_secret_path() {
+        let _guard = crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crypto::set_master_key_for_session("synthetic-key").unwrap();
+        let original = serde_json::json!({
+            "otp": {"secret": "JBSWY3DPEHPK3PXP", "period": 30},
+            "login": {"password": {"expect": "Password:", "send": "nested-secret"}},
+            "steps": [{"send": "step-secret"}]
+        });
+        let plain = original.to_string();
+        let encrypted = encrypt_json_passwords(&plain).unwrap();
+        let redacted = redact_sensitive_params(&plain);
+        let rotated = re_encrypt_sensitive_json(&plain, "synthetic-key", "second-key").unwrap();
+        for text in [&encrypted, &redacted, &rotated] {
+            assert!(!text.contains("JBSWY3DPEHPK3PXP"));
+            assert!(!text.contains("nested-secret"));
+            assert!(!text.contains("step-secret"));
+            assert!(text.contains("Password:"));
+        }
+        assert_eq!(encrypted.matches("ENC:C1:").count(), 3);
+        assert_eq!(plain, decrypt_json_passwords(&encrypted));
+        assert!(has_encrypted_sensitive_fields(&encrypted));
+        assert!(!has_decrypt_failure_in_sensitive_fields(&encrypted));
+        assert_eq!(
+            decrypt_sensitive_params_with_key(&rotated, "second-key").unwrap(),
+            plain
+        );
+        crypto::clear_in_memory_master_key_for_tests();
+        assert!(has_decrypt_failure_in_sensitive_fields(&encrypted));
+        assert!(encrypt_json_passwords(&plain).is_err());
+    }
+
+    #[test]
+    fn locked_vault_rejects_saving_a_password_instead_of_dropping_it() {
+        let _guard = crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        crypto::clear_in_memory_master_key_for_tests();
+        let mut ftp = ftp_params_for_storage_tests();
+        let connection = StoredConnection::new_ftp("Locked".into(), ftp.clone(), None);
+        assert!(connection.try_encrypt_params().is_err());
+        ftp.prompt_password = Some(true);
+        let prompted = StoredConnection::new_ftp("Prompt".into(), ftp, None);
+        assert!(
+            !prompted
+                .try_encrypt_params()
+                .unwrap()
+                .contains("ftp-secret")
+        );
     }
 
     #[test]

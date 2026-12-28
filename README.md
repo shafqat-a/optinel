@@ -57,9 +57,9 @@ cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
 
 See [the local build notes](APPLE-UI.md) for the laptop toolchain and install paths, and [CONTRIBUTING.md](CONTRIBUTING.md) for platform dependencies. Update this fork by building from source. Public release links and package managers for Navop distribute the original project.
 
-## Evaluate cascade-v1
+## Vault security
 
-The [standalone encryption module](crates/optinel_cascade/README.md) includes interoperability tests and a 100-iteration comparison with AES-256-GCM. It uses synthetic data and leaves the desktop vault format unchanged.
+New local secrets and password-protected exports use [Cascade v1](crates/optinel_cascade/README.md). Existing AES-GCM records remain readable. Back up your profile before selecting **Keychain → Security → Upgrade and verify**. Older builds cannot read converted records. See [storage and recovery](docs/vault-security.md). Building requires OpenSSL 3 development headers.
 
 ## Public MCP and upstream CLI
 

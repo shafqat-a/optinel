@@ -239,12 +239,21 @@ fn unrelated_json_numbers_do_not_create_references() {
 
 #[test]
 fn malformed_serial_params_are_ignored() {
-    let (_temp, _connection, repository) = repositories();
+    let (_temp, db, repository) = repositories();
     let credential_id = insert_credential(&repository);
     let mut connection = database_connection(i64::MAX);
     connection.connection_type = ConnectionType::Serial;
     connection.params = "{".to_string();
-    insert_connection(&repository, connection);
+    assert!(repository.insert(&mut connection).is_err());
+    // Simulate malformed data written by a previous build. New saves must
+    // reject unparseable parameters before any unencrypted text reaches disk.
+    connection.params = "{}".to_string();
+    let id = insert_connection(&repository, connection);
+    db.with_connection(|db| {
+        db.execute("UPDATE connections SET params = '{' WHERE id = ?1", [id])?;
+        Ok(())
+    })
+    .unwrap();
 
     let hits = repository
         .credential_repository()

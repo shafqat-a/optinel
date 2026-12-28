@@ -186,7 +186,7 @@ impl ApiMode {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct ProviderConfig {
     pub id: i64,
     pub name: String,
@@ -214,6 +214,16 @@ pub struct ProviderConfig {
     pub is_default: bool,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+impl std::fmt::Debug for ProviderConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ProviderConfig")
+            .field("id", &self.id)
+            .field("provider_type", &self.provider_type)
+            .field("enabled", &self.enabled)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Default for ProviderConfig {

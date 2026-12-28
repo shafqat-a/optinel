@@ -95,7 +95,11 @@ impl TeamKeyManager {
         personal_key: &str,
     ) -> Result<TeamKeyLoadStatus, TeamKeyError> {
         let unlocked = self.unlock_team_key(team, team_key)?;
-        let encrypted = crypto::encrypt_with_key(team_key, personal_key);
+        let encrypted =
+            crypto::cascade::encrypt_local(personal_key, team_key, crypto::cascade::Field::TeamKey)
+                .map_err(|_| {
+                    TeamKeyError::Storage("Could not encrypt the local team key.".into())
+                })?;
         let cache = self.cache_for_team(team, Some(encrypted), Some(now()))?;
         self.repo
             .upsert(&cache)
@@ -155,7 +159,11 @@ impl TeamKeyManager {
             self.clear_runtime_team_key(&team.id)?;
             return Ok(TeamKeyLoadStatus::VersionMismatch);
         }
-        let team_key = match crypto::decrypt_with_key(encrypted, personal_key) {
+        let team_key = match crypto::cascade::decrypt_as(
+            personal_key,
+            encrypted,
+            crypto::cascade::Field::TeamKey,
+        ) {
             Ok(team_key) => team_key,
             Err(_) => {
                 self.clear_runtime_team_key(&team.id)?;

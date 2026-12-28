@@ -3,6 +3,7 @@ use super::{
     repository::{encrypt_secret, decrypt_secret},
 };
 use crate::storage::manager::now;
+use crate::crypto::cascade::Field;
 use anyhow::{Result, ensure};
 use optinel_passwords::{Link, Mode, Provider};
 use rusqlite::{OptionalExtension, params};
@@ -118,7 +119,7 @@ impl CredentialRepository {
             "Enter a short name for this Keychain link."
         );
         let encoded = Zeroizing::new(link.encode_for_encryption()?);
-        let encrypted = encrypt_secret(Some(&encoded))?;
+        let encrypted = encrypt_secret(Some(&encoded), Field::Manager)?;
         let mode = mode_id(link.mode());
         let prefix = prefix(link.provider());
         let time = now();
@@ -169,7 +170,9 @@ impl CredentialRepository {
         let Some((name, identity, version, mode)) = row else {
             return Ok(None);
         };
-        let decoded = Zeroizing::new(decrypt_secret(Some(version.clone()))?.unwrap_or_default());
+        let decoded = Zeroizing::new(
+            decrypt_secret(Some(version.clone()), Field::Manager)?.unwrap_or_default(),
+        );
         let link = Link::decode(&decoded)?;
         ensure!(
             provider_from_id(&identity) == Some(link.provider())

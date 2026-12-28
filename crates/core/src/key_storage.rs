@@ -1,25 +1,13 @@
-//! 密钥存储模块
-//!
-//! 提供统一的密钥持久化接口，用于「记住主密码」功能。
-//!
-//! 支持两种后端，由设置项 `master_key_storage` 选择：
-//!
-//! - 系统凭据库（默认）：macOS 钥匙串 / Windows 凭据管理器，由操作系统按当前
-//!   用户隔离，Optinel 不自己保管解密密钥。升级前写入的 `key_storage` 文件使用
-//!   程序内置固定密钥加密，等效于明文保存；读取到旧文件后会迁移到系统凭据库并
-//!   删除旧文件。
-//! - 本机文件：写在数据目录的 `key_storage` 里，沿用旧格式（程序内置固定密钥 +
-//!   AES-256-GCM）。它随数据目录一起被复制或备份，任何同时拿到程序和数据目录
-//!   的人都能恢复主密钥，因此只在用户显式选择时使用，UI 会给出风险提示。
-//!
-//! 系统凭据库不可用的平台只提供本机文件后端，不会静默改变用户的选择。
+//! Remembered unlock uses a native credential store or a Cascade v1 file
+//! whose independent random wrapping key lives in the system credential store.
+//! Old files protected by the embedded AES key are read-only compatibility data.
+//! Linux uses Secret Service exclusively for new wrapping keys.
+mod remembered;
 
 use aes_gcm::{
     Aes256Gcm, Nonce,
     aead::{Aead, KeyInit},
 };
-use rand::RngCore;
-use rand::rngs::OsRng;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -48,14 +36,14 @@ const MIN_ENCRYPTED_LENGTH: usize = NONCE_LENGTH + AUTH_TAG_LENGTH;
 const LOCAL_STORAGE_FIXED_KEY: &[u8; 32] = b"onehub-local-dev-key-2025-fixed!";
 
 /// 系统凭据库中的服务名与账户名
-#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 const KEYRING_SERVICE: &str = "com.navop.desktop";
 /// 开发 / 便携运行模式使用的独立服务名。
 ///
 /// 正式版与开发版共用一条钥匙串记录时，开发版保存的主密钥会覆盖正式版的那条，
 /// 正式版下次启动就会拿着错误的密钥去校验（2026-10-26 主密钥事故与 2026-10-28
 /// 的配置串台都出在这条记录上）。只要不是正式安装态，就换用这个后缀。
-#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 const DEVELOPMENT_KEYRING_SERVICE: &str = "com.navop.desktop.dev";
 #[cfg(all(not(test), any(target_os = "macos", target_os = "windows")))]
 const KEYRING_USER: &str = "master-key";
@@ -63,7 +51,7 @@ const KEYRING_USER: &str = "master-key";
 #[derive(Clone, Copy, Debug)]
 // 只在提供系统凭据库的平台上被读取；其余平台保留结构以免配置接口分叉。
 #[cfg_attr(
-    not(any(test, target_os = "macos", target_os = "windows")),
+    not(any(test, target_os = "linux", target_os = "macos", target_os = "windows")),
     allow(dead_code)
 )]
 struct KeyringServices {
@@ -84,7 +72,7 @@ pub fn configure_keyring_services(installed: &'static str, development: &'static
     });
 }
 
-#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn keyring_services() -> KeyringServices {
     KEYRING_SERVICES.get().copied().unwrap_or(KeyringServices {
         installed: KEYRING_SERVICE,
@@ -93,7 +81,7 @@ fn keyring_services() -> KeyringServices {
 }
 
 /// 按运行模式挑选系统凭据库服务名。
-#[cfg(any(test, target_os = "macos", target_os = "windows"))]
+#[cfg(any(test, target_os = "linux", target_os = "macos", target_os = "windows"))]
 fn keyring_service_for(installed: bool) -> &'static str {
     let services = keyring_services();
     if installed {
@@ -104,7 +92,10 @@ fn keyring_service_for(installed: bool) -> &'static str {
 }
 
 /// 当前进程应使用的系统凭据库服务名。
-#[cfg(all(not(test), any(target_os = "macos", target_os = "windows")))]
+#[cfg(all(
+    not(test),
+    any(target_os = "linux", target_os = "macos", target_os = "windows")
+))]
 fn keyring_service() -> &'static str {
     keyring_service_for(crate::app_paths::is_installed())
 }
@@ -138,16 +129,13 @@ pub trait KeyStorage: Send + Sync {
 // LocalFileStorage 实现
 // ============================================================================
 
-/// 本机文件存储实现
-///
-/// 沿用旧版 `key_storage` 文件格式（内置固定密钥 + AES-256-GCM），写入数据目录。
-/// 由于固定密钥随程序分发，任何同时拿到程序和数据目录的攻击者都能解密，
-/// 只有在用户在设置里显式选择「本机文件」时才会写入。
+/// Cascade file backed by a per-file key kept in the OS credential service.
+/// The embedded key is used only to open files written before Cascade.
 pub struct LocalFileStorage;
 
 impl KeyStorage for LocalFileStorage {
     fn name(&self) -> &'static str {
-        "Local file"
+        "Cascade protected file"
     }
 
     fn save(&self, master_key: &str) -> Result<(), String> {
@@ -185,9 +173,8 @@ impl KeyStorage for LocalFileStorage {
 // SystemKeyStorage 实现（macOS 钥匙串 / Windows 凭据管理器）
 // ============================================================================
 
-/// 系统凭据库是否可用
-///
-/// Linux 等未接入系统凭据库的平台返回 false：设置页只提供「本机文件」选项。
+/// Whether a separate native password-only backend is available. Linux uses
+/// a Cascade envelope together with Secret Service for both preference values.
 pub fn system_storage_supported() -> bool {
     cfg!(any(test, target_os = "macos", target_os = "windows"))
 }
@@ -416,7 +403,6 @@ pub fn storage_for(backend: MasterKeyStorage) -> Arc<dyn KeyStorage> {
         MasterKeyStorage::SystemCredentialStore => Arc::new(SystemKeyStorage),
         #[cfg(not(any(test, target_os = "macos", target_os = "windows")))]
         MasterKeyStorage::SystemCredentialStore => {
-            tracing::warn!("当前平台未接入系统凭据库，改用本机文件保存主密钥");
             Arc::new(LocalFileStorage)
         }
         MasterKeyStorage::LocalFile => Arc::new(LocalFileStorage),
@@ -494,28 +480,15 @@ pub(crate) fn key_storage_path_for_data_dir(data_dir: &Path) -> PathBuf {
     data_dir.join(KEY_STORAGE_FILE)
 }
 
-/// 本机文件格式写入（含旧版兼容读取的同一格式）
 fn save_master_key_to_path(path: &Path, master_key: &str) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| format!("Could not create the key directory: {e}"))?;
-    }
-
-    let cipher = Aes256Gcm::new_from_slice(LOCAL_STORAGE_FIXED_KEY)
-        .map_err(|e| format!("Could not initialize encryption: {e}"))?;
-    let mut nonce_bytes = [0u8; NONCE_LENGTH];
-    OsRng.fill_bytes(&mut nonce_bytes);
-    let ciphertext = cipher
-        .encrypt(Nonce::from_slice(&nonce_bytes), master_key.as_bytes())
-        .map_err(|e| format!("Could not encrypt the key: {e}"))?;
-    let data = [nonce_bytes.as_slice(), ciphertext.as_slice()].concat();
-
-    atomic_write_file(path, &data).map_err(|e| format!("Could not write the key file: {e}"))?;
-    tracing::info!("[本地文件] 主密钥已保存");
-    Ok(())
+    remembered::save(path, master_key)
 }
 
 fn load_master_key_from_path(path: &Path) -> Option<String> {
     let data = fs::read(path).ok()?;
+    if remembered::is_wrapped(&data) {
+        return remembered::load(&data);
+    }
     if data.len() < MIN_ENCRYPTED_LENGTH {
         tracing::warn!("[本地文件] 密钥文件格式无效");
         return None;
@@ -629,10 +602,110 @@ fn sync_parent_directory(_path: &Path) -> std::io::Result<()> {
 }
 
 fn delete_master_key_at_path(path: &Path) -> Result<(), String> {
-    if path.exists() {
+    if path.try_exists().map_err(|e| e.to_string())? {
+        let previous = fs::read(path).ok();
         fs::remove_file(path).map_err(|e| format!("Could not delete the key file: {e}"))?;
+        if let Some(data) = previous {
+            remembered::retire(&data);
+        }
     }
     Ok(())
+}
+
+// Login can precede vault unlock. Protect tokens using another authenticated
+// domain and an independent OS-held key. Never persist tokens in plaintext.
+static ACCOUNT_STORAGE: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+
+fn account_path() -> Result<PathBuf, String> {
+    get_data_dir()
+        .map(|d| d.join("auth.json"))
+        .ok_or_else(|| "Account data directory unavailable.".to_owned())
+}
+
+pub fn save_account_session(json: &str) -> Result<(), String> {
+    let _lock = ACCOUNT_STORAGE.lock();
+    remembered::save_session(&account_path()?, json)
+}
+
+pub fn load_account_session() -> Option<Zeroizing<String>> {
+    let _lock = ACCOUNT_STORAGE.lock();
+    let data = Zeroizing::new(fs::read(account_path().ok()?).ok()?);
+    if remembered::is_wrapped(&data) {
+        return None;
+    }
+    let mut bytes = if remembered::is_session(&data) {
+        remembered::load_session(&data)?
+    } else {
+        data
+    };
+    std::str::from_utf8(&bytes).ok()?;
+    String::from_utf8(std::mem::take(&mut *bytes))
+        .ok()
+        .map(Zeroizing::new)
+}
+
+pub fn clear_account_session() -> Result<(), String> {
+    let _lock = ACCOUNT_STORAGE.lock();
+    let path = account_path()?;
+    if path.try_exists().map_err(|e| e.to_string())? {
+        let previous = fs::read(&path).ok().map(Zeroizing::new);
+        fs::remove_file(path).map_err(|e| e.to_string())?;
+        if let Some(data) = previous {
+            remembered::retire_session(&data);
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn protect_legacy_session() -> Result<(), String> {
+    let _lock = ACCOUNT_STORAGE.lock();
+    let path = account_path()?;
+    if !path.try_exists().map_err(|e| e.to_string())? {
+        return Ok(());
+    }
+    let data = Zeroizing::new(fs::read(&path).map_err(|e| e.to_string())?);
+    if remembered::is_session(&data) {
+        return Ok(());
+    }
+    let json = std::str::from_utf8(&data).map_err(|_| "Invalid login record")?;
+    #[derive(serde::Deserialize)]
+    struct TokenFields<'a> {
+        access_token: &'a str,
+        refresh_token: &'a str,
+        user_id: &'a str,
+    }
+    let tokens: TokenFields<'_> = serde_json::from_str(json).map_err(|_| "Invalid login record")?;
+    if tokens.access_token.is_empty()
+        || tokens.refresh_token.is_empty()
+        || tokens.user_id.is_empty()
+    {
+        return Err("Invalid login record".into());
+    }
+    remembered::save_session(&path, json)
+}
+
+/// Convert an existing legacy remembered copy only after explicit approval.
+/// An unavailable OS service must leave the original file untouched.
+pub(crate) fn protect_legacy_unlock(master: &str) -> Result<(), String> {
+    if !persistent_storage_allowed() {
+        return Ok(());
+    }
+    let Some(path) = get_key_storage_path() else {
+        return Ok(());
+    };
+    let data = match fs::read(&path) {
+        Ok(data) => data,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(_) => return Err("Could not read the previous unlock file.".into()),
+    };
+    if remembered::is_wrapped(&data) {
+        return Ok(());
+    }
+    let previous = load_master_key_from_path(&path).map(Zeroizing::new);
+    if previous.as_ref().map(|value| value.as_str()) != Some(master) {
+        return Err("The previous unlock key could not be verified.".into());
+    }
+    get_key_storage().save(master)
 }
 
 fn persistent_storage_allowed() -> bool {
@@ -673,6 +746,86 @@ mod tests {
             Some(master_key.to_string()),
             load_master_key_from_path(&path)
         );
+    }
+
+    #[test]
+    fn account_login_is_protected_separately_from_vault_unlock() {
+        with_test_data_dir(|dir| {
+            let login = r#"{"access_token":"example-private","refresh_token":"refresh-private","user_id":"1"}"#;
+            let path = dir.join("auth.json");
+            std::fs::write(&path, login).unwrap();
+            assert_eq!(super::load_account_session().unwrap().as_str(), login);
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), login);
+            super::protect_legacy_session().unwrap();
+            let protected = std::fs::read(&path).unwrap();
+            assert!(protected.starts_with(b"OPTINELACC1:"));
+            assert!(!String::from_utf8_lossy(&protected).contains("example-private"));
+            assert_eq!(super::load_account_session().unwrap().as_str(), login);
+            let master_path = dir.join("key_storage");
+            std::fs::write(&master_path, &protected).unwrap();
+            assert!(load_master_key_from_path(&master_path).is_none());
+            save_master_key_to_path(&master_path, "vault-only").unwrap();
+            std::fs::copy(&master_path, &path).unwrap();
+            assert!(super::load_account_session().is_none());
+            std::fs::write(&path, &protected).unwrap();
+            super::clear_account_session().unwrap();
+            assert!(!path.exists());
+            std::fs::write(&path, &protected).unwrap();
+            assert!(super::load_account_session().is_none());
+        });
+    }
+
+    #[test]
+    fn remembered_file_requires_its_individual_system_key() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("key_storage");
+        save_master_key_to_path(&path, "test-remember-one").unwrap();
+        let first = std::fs::read(&path).unwrap();
+        assert!(first.starts_with(b"OPTINELREM1:"));
+        assert_eq!(
+            load_master_key_from_path(&path).as_deref(),
+            Some("test-remember-one")
+        );
+        let mut corrupt = first.clone();
+        *corrupt.last_mut().unwrap() ^= 1;
+        std::fs::write(&path, &corrupt).unwrap();
+        assert!(load_master_key_from_path(&path).is_none());
+        std::fs::write(&path, &first).unwrap();
+        save_master_key_to_path(&path, "test-remember-two").unwrap();
+        let second = std::fs::read(&path).unwrap();
+        assert_ne!(&first[..28], &second[..28]);
+        std::fs::write(&path, &first).unwrap();
+        assert!(load_master_key_from_path(&path).is_none());
+        std::fs::write(&path, &second).unwrap();
+        assert_eq!(
+            load_master_key_from_path(&path).as_deref(),
+            Some("test-remember-two")
+        );
+        delete_master_key_at_path(&path).unwrap();
+        std::fs::write(&path, &second).unwrap();
+        assert!(load_master_key_from_path(&path).is_none());
+    }
+
+    #[test]
+    fn opening_an_old_remembered_key_does_not_rewrite_it() {
+        use aes_gcm::{
+            Aes256Gcm, Nonce,
+            aead::{Aead, KeyInit},
+        };
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("key_storage");
+        let nonce = [61; 12];
+        let aes = Aes256Gcm::new_from_slice(super::LOCAL_STORAGE_FIXED_KEY).unwrap();
+        let old = aes
+            .encrypt(Nonce::from_slice(&nonce), b"existing".as_slice())
+            .unwrap();
+        let bytes = [nonce.as_slice(), &old].concat();
+        std::fs::write(&path, &bytes).unwrap();
+        assert_eq!(
+            load_master_key_from_path(&path).as_deref(),
+            Some("existing")
+        );
+        assert_eq!(bytes, std::fs::read(&path).unwrap());
     }
 
     #[test]
@@ -760,7 +913,7 @@ mod tests {
     #[test]
     fn storage_for_resolves_the_selected_backend() {
         assert_eq!(
-            "Local file",
+            "Cascade protected file",
             super::storage_for(crate::settings::MasterKeyStorage::LocalFile).name()
         );
         #[cfg(any(test, target_os = "macos", target_os = "windows"))]

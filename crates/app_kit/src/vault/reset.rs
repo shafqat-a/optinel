@@ -94,6 +94,7 @@ pub struct ResetOutcome {
 
 /// 执行重置：清本地（按勾选）→ 清密钥文件 → 清笔记 / 云端。
 pub fn reset_master_key_data(scope: ResetScope, cx: &mut App) -> Result<ResetOutcome, String> {
+    let _operation = one_core::storage::begin_vault_maintenance()?;
     let storage = cx.global::<GlobalStorageState>().storage.clone();
     let connection = storage.connection();
     let mut deleted = Vec::new();
@@ -118,6 +119,21 @@ pub fn reset_master_key_data(scope: ResetScope, cx: &mut App) -> Result<ResetOut
         clear_table("quick_commands");
     }
 
+    // A vault reset also clears the encrypted parts of provider profiles.
+    // Preserve model choices and other non-secret configuration.
+    if connection
+        .with_connection(|conn| {
+            conn.execute(
+                "UPDATE llm_providers SET api_key=NULL, extra_headers='[]', proxy=NULL",
+                [],
+            )?;
+            Ok(())
+        })
+        .is_err()
+    {
+        failed.push("AI provider credentials".to_string());
+    }
+
     // 密钥相关文件：主密钥本体、验证数据与版本信息。
     // 顺序要紧：先清 pending 标记再删元信息文件，否则删完之后再写标记会凭空
     // 生成一个版本为 1 的元信息文件，重置就不算"等同全新安装"了。
@@ -126,7 +142,8 @@ pub fn reset_master_key_data(scope: ResetScope, cx: &mut App) -> Result<ResetOut
     master_key_meta::set_pending_cloud_wipe(false);
     master_key_meta::clear();
     AppSettings::update_and_save(cx, |settings| {
-        settings.personal_sync.webdav.password = String::new();
+        settings.personal_sync.webdav.password.clear();
+        settings.global_proxy.password.clear();
     });
 
     let mut outcome = ResetOutcome { deleted, failed };

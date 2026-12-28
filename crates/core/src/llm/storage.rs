@@ -1,4 +1,6 @@
-use anyhow::Result;
+use anyhow::{Context, Result};
+use crate::crypto::cascade::{self, Field};
+use zeroize::Zeroizing;
 use gpui::{App, SharedString};
 use rusqlite::params;
 
@@ -9,6 +11,20 @@ use crate::storage::traits::{Entity, Repository};
 use crate::storage::{GlobalStorageState, now};
 
 use super::types::{ApiMode, ProviderConfig, ProviderType, ReasoningEffort};
+
+fn read_optional(stored: Option<String>, field: Field) -> Result<Option<String>> {
+    stored
+        .map(|value| cascade::read_setting(&value, field))
+        .transpose()
+        .context("Unlock the vault to open this provider or check its saved credentials.")
+}
+
+fn protect_optional(value: Option<&str>, field: Field) -> Result<Option<String>> {
+    value
+        .map(|s| cascade::seal_setting(s, field))
+        .transpose()
+        .context("Unlock the vault before saving provider credentials.")
+}
 
 struct ProviderConfigRow {
     id: i64,
@@ -67,7 +83,8 @@ impl TryFrom<ProviderConfigRow> for ProviderConfig {
             Some(json) => serde_json::from_str::<Vec<String>>(json).unwrap_or_default(),
             None => Vec::new(),
         };
-        let extra_headers = match row.extra_headers.as_deref() {
+        let headers = read_optional(row.extra_headers, Field::ProviderHeaders)?.map(Zeroizing::new);
+        let extra_headers = match headers.as_ref() {
             Some(json) => serde_json::from_str::<Vec<(String, String)>>(json).unwrap_or_default(),
             None => Vec::new(),
         };
@@ -81,8 +98,7 @@ impl TryFrom<ProviderConfigRow> for ProviderConfig {
             .as_deref()
             .and_then(ApiMode::from_str)
             .unwrap_or_default();
-        let proxy = row
-            .proxy
+        let proxy = read_optional(row.proxy, Field::ProviderProxy)?
             .map(|value| value.trim().to_string())
             .filter(|value| !value.is_empty());
         let mut models = models;
@@ -98,7 +114,7 @@ impl TryFrom<ProviderConfigRow> for ProviderConfig {
             id: row.id,
             name: row.name,
             provider_type,
-            api_key: row.api_key,
+            api_key: read_optional(row.api_key, Field::ProviderKey)?,
             api_base: row.api_base,
             api_version: row.api_version,
             extra_headers,
@@ -153,17 +169,22 @@ impl Repository for ProviderRepository {
         let id = item.id;
         let name = item.name.clone();
         let provider_type = item.provider_type.as_str().to_string();
-        let api_key = item.api_key.clone();
+        let api_key = protect_optional(item.api_key.as_deref(), Field::ProviderKey)?;
         let api_base = item.api_base.clone();
         let api_version = item.api_version.clone();
-        let extra_headers =
-            serde_json::to_string(&item.extra_headers).unwrap_or_else(|_| "[]".to_string());
+        let extra_headers = if item.extra_headers.is_empty() {
+            "[]".to_owned()
+        } else {
+            let headers = Zeroizing::new(serde_json::to_string(&item.extra_headers)?);
+            cascade::seal_setting(&headers, Field::ProviderHeaders)
+                .context("Unlock the vault before saving provider headers.")?
+        };
         let proxy = item
             .proxy
             .as_deref()
             .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string);
+            .filter(|value| !value.is_empty());
+        let proxy = protect_optional(proxy, Field::ProviderProxy)?;
         let reasoning_effort = item
             .reasoning_effort
             .map(|effort| effort.as_str().to_string());
@@ -198,17 +219,22 @@ impl Repository for ProviderRepository {
         let id = item.id;
         let name = item.name.clone();
         let provider_type = item.provider_type.as_str().to_string();
-        let api_key = item.api_key.clone();
+        let api_key = protect_optional(item.api_key.as_deref(), Field::ProviderKey)?;
         let api_base = item.api_base.clone();
         let api_version = item.api_version.clone();
-        let extra_headers =
-            serde_json::to_string(&item.extra_headers).unwrap_or_else(|_| "[]".to_string());
+        let extra_headers = if item.extra_headers.is_empty() {
+            "[]".to_owned()
+        } else {
+            let headers = Zeroizing::new(serde_json::to_string(&item.extra_headers)?);
+            cascade::seal_setting(&headers, Field::ProviderHeaders)
+                .context("Unlock the vault before saving provider headers.")?
+        };
         let proxy = item
             .proxy
             .as_deref()
             .map(str::trim)
-            .filter(|value| !value.is_empty())
-            .map(str::to_string);
+            .filter(|value| !value.is_empty());
+        let proxy = protect_optional(proxy, Field::ProviderProxy)?;
         let reasoning_effort = item
             .reasoning_effort
             .map(|effort| effort.as_str().to_string());
@@ -430,7 +456,72 @@ mod tests {
     }
 
     #[test]
+    fn provider_secrets_require_an_unlocked_vault_and_rotate_together() {
+        use crate::crypto;
+        let _guard = crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|p| p.into_inner());
+        crypto::clear_in_memory_master_key_for_tests();
+        let temp = tempfile::tempdir().unwrap();
+        let db = SqliteConnection::open_with_pool_size(temp.path().join("profiles.db"), 1).unwrap();
+        db.with_connection(run_migrations).unwrap();
+        let repository = ProviderRepository::new(db.clone());
+        let mut config = ProviderConfig {
+            id: 721,
+            name: "unit test".to_owned(),
+            provider_type: ProviderType::OpenAI,
+            api_key: Some("demo-provider-key".to_owned()),
+            extra_headers: vec![("X-Test".to_owned(), "header-secret".to_owned())],
+            proxy: Some("http://test:demo-proxy@localhost:8123".to_owned()),
+            ..Default::default()
+        };
+        assert!(repository.insert(&mut config).is_err());
+        assert_eq!(repository.count().unwrap(), 0);
+        crypto::set_master_key_for_session("first-local-key").unwrap();
+        repository.insert(&mut config).unwrap();
+        let stored = || {
+            db.with_connection(|conn| {
+                Ok(conn.query_row(
+                    "SELECT api_key, extra_headers, proxy FROM llm_providers WHERE id = 721",
+                    [],
+                    |row| Ok([row.get::<_, String>(0)?, row.get(1)?, row.get(2)?]),
+                )?)
+            })
+            .unwrap()
+        };
+        assert!(stored().iter().all(|s| s.starts_with("ENC:C1:")));
+        let first = stored();
+        let fetched = repository.get(721).unwrap().unwrap();
+        assert_eq!(fetched.api_key, config.api_key);
+        assert_eq!(fetched.extra_headers, config.extra_headers);
+        assert_eq!(fetched.proxy, config.proxy);
+        crypto::clear_in_memory_master_key_for_tests();
+        assert!(repository.get(721).is_err());
+        assert!(repository.update(&config).is_err());
+        assert_eq!(first, stored());
+        crate::storage::re_encrypt_secrets(&db, "first-local-key", "next-local-key").unwrap();
+        crypto::set_master_key_for_session("next-local-key").unwrap();
+        assert_ne!(first, stored());
+        assert_eq!(
+            repository.get(721).unwrap().unwrap().api_key,
+            config.api_key
+        );
+        db.with_connection(|c| {
+            c.execute("UPDATE llm_providers SET api_key = proxy WHERE id=721", [])?;
+            Ok(())
+        })
+        .unwrap();
+        assert!(repository.get(721).is_err());
+        assert!(crate::storage::re_encrypt_secrets(&db, "next-local-key", "three").is_err());
+        crypto::clear_in_memory_master_key_for_tests();
+    }
+
+    #[test]
     fn provider_repository_round_trips_extra_headers_after_migration() {
+        let _guard = crate::crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::crypto::set_master_key_for_session("example-profile-key").unwrap();
         let temp = tempfile::tempdir().expect("temp dir");
         let connection = SqliteConnection::open_with_pool_size(temp.path().join("providers.db"), 1)
             .expect("open sqlite");
@@ -468,6 +559,10 @@ mod tests {
 
     #[test]
     fn provider_repository_round_trips_reasoning_effort_after_migration() {
+        let _guard = crate::crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::crypto::set_master_key_for_session("example-profile-key").unwrap();
         let temp = tempfile::tempdir().expect("temp dir");
         let connection = SqliteConnection::open_with_pool_size(temp.path().join("providers.db"), 1)
             .expect("open sqlite");
@@ -507,6 +602,10 @@ mod tests {
 
     #[test]
     fn provider_repository_round_trips_api_mode_after_migration() {
+        let _guard = crate::crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::crypto::set_master_key_for_session("example-profile-key").unwrap();
         let temp = tempfile::tempdir().expect("temp dir");
         let connection = SqliteConnection::open_with_pool_size(temp.path().join("providers.db"), 1)
             .expect("open sqlite");
@@ -547,6 +646,10 @@ mod tests {
 
     #[test]
     fn provider_repository_round_trips_provider_level_proxy() {
+        let _guard = crate::crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crate::crypto::set_master_key_for_session("example-profile-key").unwrap();
         let temp = tempfile::tempdir().expect("temp dir");
         let connection = SqliteConnection::open_with_pool_size(temp.path().join("providers.db"), 1)
             .expect("open sqlite");

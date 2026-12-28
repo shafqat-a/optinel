@@ -1,3 +1,5 @@
+mod cascade_upgrade;
+pub use cascade_upgrade::*;
 pub mod connection;
 pub mod connection_icon;
 pub mod credential_vault;

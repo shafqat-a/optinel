@@ -44,8 +44,28 @@ pub fn apply_change_master_key(
     notifier: Option<CloudReencryptNotifier>,
     cx: &mut App,
 ) -> Result<ChangeOutcome, String> {
+    let _operation = one_core::storage::begin_vault_maintenance()?;
     crypto::validate_master_key_change(old_key, new_key, new_key)
         .map_err(|error| error.to_string())?;
+
+    let settings = AppSettings::global(cx);
+    let original = (
+        settings.personal_sync.webdav.password.clone(),
+        settings.global_proxy.password.clone(),
+    );
+    let sealed = (
+        reseal_webdav_password_with_keys(&original.0, old_key, new_key).map_err(|_| {
+            "Could not verify the WebDAV password. Check it before changing the master key."
+                .to_owned()
+        })?,
+        settings
+            .global_proxy
+            .rotate_password(old_key, new_key)
+            .map_err(|_| {
+                "Could not verify the proxy password. Check it before changing the master key."
+                    .to_owned()
+            })?,
+    );
 
     // 旧版固定盐安装首次改密码时顺带把 KDF 升到 Argon2id：轮换本来就要把每条
     // 密文解出来再加密，不必在改完密码后再跑一轮全量重加密。
@@ -58,20 +78,33 @@ pub fn apply_change_master_key(
 
     // 启动锁模式下密钥只保存在内存里，不落盘
     let session_only = AppSettings::global(cx).master_key_on_startup_required();
-    let switched = if session_only {
-        crypto::change_master_key_for_session(old_key, new_key, new_key)
-    } else {
-        crypto::change_master_key(old_key, new_key, new_key)
-    };
+    let switched = (|| -> Result<(), String> {
+        if original != sealed {
+            set_settings_passwords(sealed, cx)?;
+        }
+        if session_only {
+            crypto::change_master_key_for_session(old_key, new_key, new_key)
+        } else {
+            crypto::change_master_key(old_key, new_key, new_key)
+        }
+        .map_err(|e| e.to_string())
+    })();
     if let Err(error) = switched {
-        // 密钥切换失败：把数据库密文退回旧密钥，避免本地出现两套密文
+        let current = AppSettings::global(cx);
+        let settings_restored = (current.personal_sync.webdav.password == original.0
+            && current.global_proxy.password == original.1)
+            || set_settings_passwords(original, cx).is_ok();
         return match one_core::storage::re_encrypt_secrets(&connection, new_key, old_key) {
-            Ok(_) => Err(error.to_string()),
-            Err(rollback) => Err(format!("{error}. Database key rollback also failed: {rollback}")),
+            Ok(_) if settings_restored => Err(error),
+            Ok(_) => Err(format!(
+                "{error}. Check the WebDAV and proxy passwords in Settings."
+            )),
+            Err(rollback) => Err(format!(
+                "{error}. Database key rollback also failed: {rollback}"
+            )),
         };
     }
 
-    reseal_webdav_password(old_key, new_key, cx);
     master_key_meta::set_pending_kdf_upgrade(false);
     let key_version = master_key_meta::bump_key_version();
     let cloud_reencrypt_started =
@@ -123,61 +156,23 @@ fn promote_local_kdf(master_key: &str) -> Result<(), String> {
     Err("Could not refresh master key derivation state".to_string())
 }
 
-/// 解锁后检查并完成 KDF 迁移：SHA-256 + 固定盐 → Argon2id + 随机盐。
-///
-/// 顺序：升级并落盘验证信封 → 重加密本地密文 → WebDAV 密码重新封存 →
-/// 清除待办标记 → 版本号递增 → 云端重加密（失败由既有 pending 机制补做）。
-/// 任一步中断，旧密文仍可解，下次解锁凭 `pending_kdf_upgrade` 补做。
-pub fn ensure_kdf_upgraded(
-    notifier: Option<CloudReencryptNotifier>,
-    cx: &mut App,
-) -> Result<bool, String> {
-    if !local_kdf_upgrade_needed() && !master_key_meta::pending_kdf_upgrade() {
-        return Ok(false);
-    }
-    let master_key =
-        crypto::get_raw_master_key().ok_or_else(|| "Unlock the master key before upgrading the KDF".to_string())?;
-
-    promote_local_kdf(&master_key)?;
-
-    let storage = cx.global::<GlobalStorageState>().storage.clone();
-    let connection = storage.connection();
-    // 旧密文用 legacy 派生兜底解密，新密文一律使用 Argon2id
-    one_core::storage::re_encrypt_secrets(&connection, &master_key, &master_key)
-        .map_err(|error| format!("{error:#}"))?;
-    reseal_webdav_password(&master_key, &master_key, cx);
-    master_key_meta::set_pending_kdf_upgrade(false);
-
-    let key_version = master_key_meta::bump_key_version();
-    start_cloud_reencrypt(&master_key, &master_key, key_version, notifier, cx);
-    tracing::info!("主密钥 KDF 已升级到 Argon2id，本地密文已重加密（版本 {key_version}）");
-    Ok(true)
-}
-
-/// 解锁成功后触发 KDF 迁移；失败只记录日志，不阻塞解锁/首次设置。
+/// Opening a vault is read-only with respect to its records. Old formats
+/// are upgraded explicitly from Keychain or during a master key change.
 pub fn run_kdf_upgrade_after_unlock(cx: &mut App) {
-    if let Err(error) = ensure_kdf_upgraded(None, cx) {
-        tracing::warn!("主密钥 KDF 升级未完成（旧数据仍可读，下次解锁重试）: {error}");
+    if let Some(hooks) = host_hooks() {
+        (hooks.after_unlock)(cx);
+    }
+    if local_kdf_upgrade_needed() || master_key_meta::pending_kdf_upgrade() {
+        tracing::info!("A local vault upgrade is available in Keychain");
     }
 }
 
-/// WebDAV 密码在 settings.json 里是用主密钥封存的，主密钥换了就得重新封存。
-fn reseal_webdav_password(old_key: &str, new_key: &str, cx: &mut App) {
-    let current = AppSettings::global(cx)
-        .personal_sync
-        .webdav
-        .password
-        .clone();
-    if current.is_empty() {
-        return;
-    }
-    let resealed = reseal_webdav_password_with_keys(&current, old_key, new_key);
-    if resealed == current {
-        return;
-    }
-    AppSettings::update_and_save(cx, |settings| {
-        settings.personal_sync.webdav.password = resealed;
-    });
+fn set_settings_passwords(encrypted: (String, String), cx: &mut App) -> Result<(), String> {
+    AppSettings::try_update_and_save(cx, |settings| {
+        settings.personal_sync.webdav.password = encrypted.0;
+        settings.global_proxy.password = encrypted.1;
+    })
+    .map_err(|_| "Could not save WebDAV and proxy settings.".to_owned())
 }
 
 /// 把当前主密钥与版本号上报云端（首次设置与修改后都会调用）。

@@ -40,6 +40,7 @@ static HOOKS: OnceLock<()> = OnceLock::new();
 pub(crate) fn register_host_hooks() {
     HOOKS.get_or_init(|| {
         install_host_hooks(VaultHostHooks {
+            after_unlock: Arc::new(crate::setting_tab::refresh_protected_proxy),
             reencrypt_cloud: Arc::new(|old_key, new_key, key_version, notifier, cx| {
                 start_cloud_reencrypt(old_key, new_key, key_version, notifier, cx)
             }),

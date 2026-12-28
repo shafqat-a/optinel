@@ -1,7 +1,7 @@
 use anyhow::Result;
 use rusqlite::{Transaction, TransactionBehavior, params};
 
-use crate::crypto;
+use crate::crypto::{self, cascade::Field};
 
 use super::connection::SqliteConnection;
 use super::models::re_encrypt_sensitive_json;
@@ -14,6 +14,9 @@ pub struct MasterKeyRotationStats {
     pub team_key_caches: usize,
     /// 个人同步冲突快照条数（快照里可能携带云端密文记录）
     pub personal_conflicts: usize,
+    /// Rows actually changed. Reading an authenticated current record is a no-op.
+    pub changed: usize,
+    pub providers: usize,
 }
 
 struct CredentialSecrets {
@@ -56,15 +59,19 @@ pub fn re_encrypt_secrets(
         let credential_count = credentials.len();
         let team_key_count = team_keys.len();
         let conflict_count = conflicts.len();
-        rotate_connections(&transaction, &connections, old_key, new_key)?;
-        rotate_credentials(&transaction, credentials, old_key, new_key)?;
-        rotate_team_key_caches(&transaction, &team_keys, old_key, new_key)?;
-        rotate_personal_conflicts(&transaction, &conflicts, old_key, new_key)?;
+        let mut changed = rotate_connections(&transaction, &connections, old_key, new_key)?;
+        changed += rotate_credentials(&transaction, credentials, old_key, new_key)?;
+        changed += rotate_team_key_caches(&transaction, &team_keys, old_key, new_key)?;
+        changed += rotate_personal_conflicts(&transaction, &conflicts, old_key, new_key)?;
+        let (providers, updated) = rotate_providers(&transaction, (old_key, new_key))?;
+        changed += updated;
         let stats = MasterKeyRotationStats {
+            providers,
             connections: connections.len(),
             credentials: credential_count,
             team_key_caches: team_key_count,
             personal_conflicts: conflict_count,
+            changed,
         };
         transaction.commit()?;
         Ok(stats)
@@ -100,13 +107,16 @@ fn rotate_connections(
     connections: &[(i64, String)],
     old_key: &str,
     new_key: &str,
-) -> Result<()> {
+) -> Result<usize> {
+    let mut changed = 0;
     let mut statement = transaction.prepare("UPDATE connections SET params = ?1 WHERE id = ?2")?;
     for (id, params) in connections {
         let rotated = re_encrypt_sensitive_json(params, old_key, new_key)?;
-        statement.execute(params![rotated, id])?;
+        if &rotated != params {
+            changed += statement.execute(params![rotated, id])?;
+        }
     }
-    Ok(())
+    Ok(changed)
 }
 
 fn rotate_credentials(
@@ -114,39 +124,51 @@ fn rotate_credentials(
     credentials: Vec<CredentialSecrets>,
     old_key: &str,
     new_key: &str,
-) -> Result<()> {
+) -> Result<usize> {
+    let mut changed = 0;
     let mut statement = transaction.prepare(
         "UPDATE credential_entries
          SET password = ?1, private_key_content = ?2, passphrase = ?3, ssh_expect = ?4, onepassword = ?5
          WHERE id = ?6",
     )?;
     for credential in credentials {
-        let password = rotate_optional(credential.password, old_key, new_key)?;
-        let private_key = rotate_optional(credential.private_key_content, old_key, new_key)?;
-        let passphrase = rotate_optional(credential.passphrase, old_key, new_key)?;
-        let ssh_expect = rotate_optional(credential.ssh_expect, old_key, new_key)?;
-        statement.execute(params![
+        let keys = (old_key, new_key);
+        let password = rotate_optional(&credential.password, keys, Field::Password)?;
+        let private_key =
+            rotate_optional(&credential.private_key_content, keys, Field::PrivateKey)?;
+        let passphrase = rotate_optional(&credential.passphrase, keys, Field::Passphrase)?;
+        let ssh_expect = rotate_optional(&credential.ssh_expect, keys, Field::Automation)?;
+        let manager = rotate_optional(&credential.onepassword, keys, Field::Manager)?;
+        if password == credential.password
+            && private_key == credential.private_key_content
+            && passphrase == credential.passphrase
+            && ssh_expect == credential.ssh_expect
+            && manager == credential.onepassword
+        {
+            continue;
+        }
+        changed += statement.execute(params![
             password,
             private_key,
             passphrase,
             ssh_expect,
-            rotate_optional(credential.onepassword, old_key, new_key)?,
+            manager,
             credential.id
         ])?;
     }
-    Ok(())
+    Ok(changed)
 }
 
-fn rotate_optional(value: Option<String>, old_key: &str, new_key: &str) -> Result<Option<String>> {
-    value
-        .map(|value| {
-            if value.is_empty() {
-                Ok(value)
-            } else {
-                Ok(crypto::re_encrypt_data(&value, old_key, new_key)?)
-            }
-        })
-        .transpose()
+fn rotate_optional(
+    value: &Option<String>,
+    keys: (&str, &str),
+    field: Field,
+) -> Result<Option<String>> {
+    match value.as_deref() {
+        None => Ok(None),
+        Some("") => Ok(Some(String::new())),
+        Some(value) => Ok(Some(crypto::cascade::rotate(value, keys, Some(field))?)),
+    }
 }
 
 /// 读取本地团队密钥缓存。
@@ -196,24 +218,32 @@ fn rotate_team_key_caches(
     caches: &[TeamKeySecret],
     old_key: &str,
     new_key: &str,
-) -> Result<()> {
+) -> Result<usize> {
+    let mut changed = 0;
     if caches.is_empty() {
-        return Ok(());
+        return Ok(0);
     }
     let mut statement = transaction.prepare(
         "UPDATE team_key_cache SET encrypted_team_key = ?1
           WHERE cloud_environment = ?2 AND user_id = ?3 AND team_id = ?4",
     )?;
     for cache in caches {
-        let rotated = crypto::re_encrypt_data(&cache.encrypted_team_key, old_key, new_key)?;
-        statement.execute(params![
+        let rotated = crypto::cascade::rotate(
+            &cache.encrypted_team_key,
+            (old_key, new_key),
+            Some(Field::TeamKey),
+        )?;
+        if rotated == cache.encrypted_team_key {
+            continue;
+        }
+        changed += statement.execute(params![
             rotated,
             cache.environment,
             cache.user_id,
             cache.team_id
         ])?;
     }
-    Ok(())
+    Ok(changed)
 }
 
 fn load_personal_conflicts(
@@ -244,9 +274,10 @@ fn rotate_personal_conflicts(
     conflicts: &[PersonalConflictSnapshots],
     old_key: &str,
     new_key: &str,
-) -> Result<()> {
+) -> Result<usize> {
+    let mut changed = 0;
     if conflicts.is_empty() {
-        return Ok(());
+        return Ok(0);
     }
     let mut statement = transaction.prepare(
         "UPDATE personal_sync_conflicts SET local_snapshot = ?1, remote_snapshot = ?2
@@ -255,7 +286,10 @@ fn rotate_personal_conflicts(
     for conflict in conflicts {
         let local = rotate_snapshot(conflict.local_snapshot.as_deref(), old_key, new_key)?;
         let remote = rotate_snapshot(conflict.remote_snapshot.as_deref(), old_key, new_key)?;
-        statement.execute(params![
+        if local == conflict.local_snapshot && remote == conflict.remote_snapshot {
+            continue;
+        }
+        changed += statement.execute(params![
             local,
             remote,
             conflict.backend_profile_id,
@@ -263,7 +297,7 @@ fn rotate_personal_conflicts(
             conflict.record_id
         ])?;
     }
-    Ok(())
+    Ok(changed)
 }
 
 /// 轮换单条冲突快照里的云端密文。
@@ -295,8 +329,63 @@ fn rotate_snapshot(
         return Ok(Some(snapshot.to_string()));
     }
     let rotated = crypto::re_encrypt_data(&encrypted, old_key, new_key)?;
+    if rotated == encrypted {
+        return Ok(Some(snapshot.to_owned()));
+    }
     if let Some(field) = value.get_mut("encrypted_data") {
         *field = serde_json::Value::String(rotated);
     }
     Ok(Some(serde_json::to_string(&value)?))
+}
+
+/// Earlier builds saved API tokens, custom headers and provider proxy URLs as
+/// plain text. Keep public metadata, timestamps and IDs unchanged during upgrade.
+fn rotate_providers(tx: &Transaction<'_>, keys: (&str, &str)) -> Result<(usize, usize)> {
+    let present: bool = tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type='table' AND name='llm_providers')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !present {
+        return Ok((0, 0));
+    }
+    let mut source =
+        tx.prepare("SELECT id,api_key,extra_headers,proxy FROM llm_providers ORDER BY id")?;
+    let rows = source
+        .query_map([], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                [row.get::<_, Option<String>>(1)?, row.get(2)?, row.get(3)?],
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut write =
+        tx.prepare("UPDATE llm_providers SET api_key=?1, extra_headers=?2, proxy=?3 WHERE id=?4")?;
+    let mut updated = 0;
+    let count = rows.len();
+    for (id, mut values) in rows {
+        let mut changed = false;
+        for (slot, role) in values.iter_mut().zip([
+            Field::ProviderKey,
+            Field::ProviderHeaders,
+            Field::ProviderProxy,
+        ]) {
+            let Some(value) = slot.as_mut() else {
+                continue;
+            };
+            if role == Field::ProviderHeaders && value.trim() == "[]" {
+                continue;
+            }
+            let next = crypto::cascade::rotate_setting(value, keys, role)?;
+            if *value != next {
+                zeroize::Zeroize::zeroize(value);
+                *value = next;
+                changed = true;
+            }
+        }
+        if changed {
+            updated += write.execute(params![values[0], values[1], values[2], id])?;
+        }
+    }
+    Ok((count, updated))
 }

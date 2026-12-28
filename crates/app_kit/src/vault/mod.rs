@@ -50,6 +50,8 @@ pub struct CloudWipeScope {
 
 /// 宿主产品提供的 vault 钩子，默认实现见 [`VaultHostHooks::default`]。
 pub struct VaultHostHooks {
+    /// Reconfigure services that need local credentials after unlock.
+    pub after_unlock: Arc<dyn Fn(&mut App) + Send + Sync>,
     /// 云端重加密：参数为旧密钥、新密钥、密钥版本、完成通知与 `App`，
     /// 返回是否真的启动了（未登录 / 未配置同步时为 `false`）。
     pub reencrypt_cloud: Arc<
@@ -66,6 +68,7 @@ pub struct VaultHostHooks {
 impl Default for VaultHostHooks {
     fn default() -> Self {
         Self {
+            after_unlock: Arc::new(|_| {}),
             reencrypt_cloud: Arc::new(|_, _, _, _, _| false),
             wipe_cloud: Arc::new(|_, _| {}),
             report_key_version: Arc::new(|_| {}),

@@ -5,6 +5,10 @@
 #include <openssl/evp.h>
 #include <openssl/params.h>
 
+#if !defined(OPENSSL_VERSION_MAJOR) || OPENSSL_VERSION_MAJOR < 3
+#error "Optinel Cascade requires OpenSSL 3 or later."
+#endif
+
 enum { KEY_BYTES = 32, TAG_BYTES = 32 };
 
 struct optinel_part {

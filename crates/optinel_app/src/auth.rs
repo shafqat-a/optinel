@@ -327,53 +327,31 @@ impl AuthService {
 // 认证持久化
 // ============================================================================
 
-/// 获取认证数据存储路径
-fn get_auth_file_path() -> Option<std::path::PathBuf> {
-    one_core::app_dirs::data_dir().map(|p| p.join("auth.json"))
-}
-
-/// 保存认证数据到本地
+/// Local account sessions are available before the vault is unlocked.
 pub fn save_auth_data(access_token: &str, refresh_token: &str, user_id: &str, expires_at: i64) {
-    if let Some(path) = get_auth_file_path() {
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-
-        let data = serde_json::json!({
-            "access_token": access_token,
-            "refresh_token": refresh_token,
-            "user_id": user_id,
-            "expires_at": expires_at,
-        });
-
-        if let Ok(json) = serde_json::to_string(&data) {
-            match std::fs::write(&path, json) {
-                Ok(()) => info!(
-                    "认证数据已保存: user_id={} expires_at={} path={}",
-                    user_id,
-                    expires_at,
-                    path.display()
-                ),
-                Err(e) => warn!("Could not save authentication data: {}", e),
-            }
-        }
-    } else {
-        warn!("Could not locate the authentication data folder.");
+    #[derive(serde::Serialize)]
+    struct Login<'a> {
+        access_token: &'a str,
+        refresh_token: &'a str,
+        user_id: &'a str,
+        expires_at: i64,
+    }
+    let login = Login {
+        access_token,
+        refresh_token,
+        user_id,
+        expires_at,
+    };
+    let saved = serde_json::to_string(&login)
+        .map(zeroize::Zeroizing::new)
+        .is_ok_and(|json| one_core::key_storage::save_account_session(&json).is_ok());
+    if !saved {
+        warn!("Could not securely remember login. Check the system credential store.");
     }
 }
 
-/// 从本地加载认证数据
 pub fn load_auth_data() -> Option<(String, String, String, i64)> {
-    let path = get_auth_file_path()?;
-    let content = match std::fs::read_to_string(&path) {
-        Ok(c) => c,
-        Err(e) => {
-            if e.kind() != std::io::ErrorKind::NotFound {
-                warn!("Could not read authentication data: {} path={}", e, path.display());
-            }
-            return None;
-        }
-    };
+    let content = one_core::key_storage::load_account_session()?;
     let data: serde_json::Value = serde_json::from_str(&content).ok()?;
 
     let access_token = data.get("access_token")?.as_str()?.to_string();
@@ -382,28 +360,12 @@ pub fn load_auth_data() -> Option<(String, String, String, i64)> {
     // 兼容旧数据：如果没有 expires_at，默认为 0（会触发刷新）
     let expires_at = data.get("expires_at").and_then(|v| v.as_i64()).unwrap_or(0);
 
-    info!(
-        "加载本地认证数据: user_id={} expires_at={} token_len={} refresh_token_len={}",
-        user_id,
-        expires_at,
-        access_token.len(),
-        refresh_token.len()
-    );
-
     Some((access_token, refresh_token, user_id, expires_at))
 }
 
-/// 清除本地认证数据
 pub fn clear_auth_data() {
-    if let Some(path) = get_auth_file_path() {
-        match std::fs::remove_file(&path) {
-            Ok(()) => info!("本地认证数据已清除: path={}", path.display()),
-            Err(e) => {
-                if e.kind() != std::io::ErrorKind::NotFound {
-                    warn!("Could not clear local authentication data: {}", e);
-                }
-            }
-        }
+    if one_core::key_storage::clear_account_session().is_err() {
+        warn!("Could not clear the local login session.");
     }
 }
 

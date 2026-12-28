@@ -522,7 +522,11 @@ fn master_key_storage_select_options() -> Vec<(SharedString, SharedString)> {
     }
     options.push((
         SharedString::from(master_key_storage_value(MasterKeyStorage::LocalFile)),
-        t!("Settings.General.Startup.master_key_storage_local").into(),
+        if cfg!(target_os = "linux") {
+            "Cascade + Secret Service".into()
+        } else {
+            "Cascade + system key".into()
+        },
     ));
     options
 }
@@ -901,11 +905,9 @@ impl SettingsPanel {
         } else {
             t!("Settings.General.Startup.require_master_key_desc").to_string()
         };
-        if !one_core::key_storage::system_storage_supported() {
-            master_key_setting_description = format!(
-                "{master_key_setting_description} {}",
-                t!("Settings.General.Startup.system_key_storage_unavailable")
-            );
+        if cfg!(target_os = "linux") {
+            master_key_setting_description
+                .push_str(" Remembering the vault requires an unlocked Linux Secret Service.");
         }
         let default_master_key_setting = master_key_setting_enabled(&default_settings, is_portable);
         let mut startup_page_options = vec![
@@ -924,22 +926,12 @@ impl SettingsPanel {
                 t!("Settings.General.Startup.default_page_monitor").into(),
             ));
         }
-        let master_key_storage_description = {
-            let mut description =
-                t!("Settings.General.Startup.master_key_storage_desc").to_string();
-            if !one_core::key_storage::system_storage_supported() {
-                description = format!(
-                    "{description} {}",
-                    t!("Settings.General.Startup.system_key_storage_unavailable")
-                );
-            }
-            if AppSettings::global(cx).master_key_storage == MasterKeyStorage::LocalFile {
-                description = format!(
-                    "{description} {}",
-                    t!("Settings.General.Startup.master_key_storage_local_risk")
-                );
-            }
-            description
+        let master_key_storage_description = if AppSettings::global(cx).master_key_storage
+            == MasterKeyStorage::LocalFile
+        {
+            "Optinel encrypts the unlock file with Cascade v1 and keeps its random key in your system credential store. On another computer, enter your master key.".to_owned()
+        } else {
+            t!("Settings.General.Startup.master_key_storage_desc").to_string()
         };
 
         let mut pages = vec![
@@ -1946,15 +1938,21 @@ struct WebDavInputState {
 }
 
 /// 把输入框的值写回 `personal_sync.webdav.<field>`。
-fn persist_webdav_field(field: &'static str, value: &str, cx: &mut App) {
-    AppSettings::update_and_save(cx, |settings| match field {
-        "url" => settings.personal_sync.webdav.url = value.trim().to_string(),
-        "username" => settings.personal_sync.webdav.username = value.trim().to_string(),
-        // 密码不在 settings.json 里留明文：落盘前先加密。
-        "password" => settings.personal_sync.webdav.password = seal_webdav_password(value),
-        // 显式兜底而非 `_ =>` 走密码分支：新增字段时不会被静默当成密码加密。
+fn persist_webdav_field(field: &'static str, value: &str, cx: &mut App) -> Result<(), String> {
+    let value = if field == "password" {
+        seal_webdav_password(value).map_err(|_| {
+            "WebDAV password was not saved. Unlock the vault and try again.".to_owned()
+        })?
+    } else {
+        value.trim().to_owned()
+    };
+    AppSettings::try_update_and_save(cx, |settings| match field {
+        "url" => settings.personal_sync.webdav.url = value,
+        "username" => settings.personal_sync.webdav.username = value,
+        "password" => settings.personal_sync.webdav.password = value,
         _ => {}
-    });
+    })
+    .map_err(|_| "Could not save WebDAV settings. Check file permissions and try again.".to_owned())
 }
 
 /// 构造（或复用）一个 webdav 输入框，并把值变更绑定回 settings。
@@ -1979,12 +1977,30 @@ fn bind_webdav_input(
             // `subscribe` 的回调要求 `'static`，而 `field` 是外层闭包的局部变量。
             // 必须 `move` 按值捕获（`&'static str` 本身是 Copy + 'static），
             // 否则闭包按引用借用它，触发 E0373。
-            let _subscription = cx.subscribe(&input, move |_, input, event: &InputEvent, cx| {
-                if matches!(event, InputEvent::Change) {
+            // Do not persist each character of a password or replace a
+            // pre-existing record when an untouched input loses focus.
+            let mut dirty = false;
+            let _subscription = cx.subscribe_in(
+                &input,
+                window,
+                move |_, input, event: &InputEvent, window, cx| {
+                    match event {
+                        InputEvent::Change => {
+                            dirty = true;
+                            if field == "password" {
+                                return;
+                            }
+                        }
+                        InputEvent::Blur | InputEvent::PressEnter { .. } if dirty => {}
+                        _ => return,
+                    }
                     let value = input.read(cx).value();
-                    persist_webdav_field(field, &value, cx);
-                }
-            });
+                    match persist_webdav_field(field, &value, cx) {
+                        Ok(()) => dirty = false,
+                        Err(message) => window.push_notification(message, cx),
+                    }
+                },
+            );
             WebDavInputState {
                 input,
                 _subscription,
@@ -2032,6 +2048,13 @@ fn render_personal_sync_webdav_password_field(
     window: &mut Window,
     cx: &mut App,
 ) -> gpui::AnyElement {
+    if !crypto::has_master_key() {
+        return div()
+            .text_sm()
+            .text_color(cx.theme().muted_foreground)
+            .child("Unlock the vault to edit the WebDAV password.")
+            .into_any_element();
+    }
     let revealed = webdav_password_revealed(cx);
     let plaintext = open_webdav_password(&AppSettings::global(cx).personal_sync.webdav.password);
     // key 带上 revealed：切换显隐时 key 变化，输入框连同订阅一起重建。
@@ -2540,8 +2563,10 @@ impl GlobalProxySettingsView {
         let password_input = cx.new(|cx| {
             let mut state = InputState::new(window, cx)
                 .placeholder(t!("Settings.General.Proxy.password_placeholder"));
-            if !current.password.is_empty() {
-                state.set_value(current.password.clone(), window, cx);
+            if let Ok(password) = current.saved_password()
+                && !password.is_empty()
+            {
+                state.set_value(password, window, cx);
             }
             state
         });
@@ -2676,7 +2701,11 @@ impl GlobalProxySettingsView {
             }
         };
 
-        apply_global_proxy_settings(proxy_settings, new_client, cx);
+        if let Err(message) = apply_global_proxy_settings(proxy_settings, new_client, cx) {
+            self.status_message = Some((false, message));
+            cx.notify();
+            return;
+        }
 
         window.push_notification(t!("Settings.General.Proxy.save_success").to_string(), cx);
         // macOS 上「关」只是隐藏原生窗口，业务会话当场卸载（view 连同表单一起释放），
@@ -2847,15 +2876,35 @@ fn show_global_proxy_settings_window(cx: &mut App) {
     );
 }
 
+pub(crate) fn refresh_protected_proxy(cx: &mut App) {
+    let proxy = AppSettings::global(cx).global_proxy.clone();
+    if proxy.enabled
+        && crypto::is_encrypted(&proxy.password)
+        && let Ok(client) = build_app_http_client(&proxy)
+    {
+        apply_global_http_client(&proxy, client, cx);
+    }
+}
+
 fn apply_global_proxy_settings(
-    proxy_settings: GlobalProxySettings,
+    mut proxy_settings: GlobalProxySettings,
     http_client: Arc<ReqwestClient>,
     cx: &mut App,
-) {
-    AppSettings::update_and_save(cx, |settings| {
+) -> Result<(), String> {
+    if AppSettings::global(cx)
+        .global_proxy
+        .saved_password()
+        .is_err()
+        && proxy_settings.password.is_empty()
+    {
+        return Err("Unlock the vault or enter a replacement proxy password.".to_owned());
+    }
+    proxy_settings.protect_password()?;
+    AppSettings::try_update_and_save(cx, |settings| {
         settings.global_proxy = proxy_settings.clone();
-    });
+    })?;
     apply_global_http_client(&proxy_settings, http_client, cx);
+    Ok(())
 }
 
 fn apply_global_http_client(

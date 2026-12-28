@@ -427,7 +427,7 @@ impl ProxyType {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GlobalProxySettings {
     #[serde(default)]
     pub enabled: bool,
@@ -460,7 +460,41 @@ impl Default for GlobalProxySettings {
     }
 }
 
+impl std::fmt::Debug for GlobalProxySettings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GlobalProxySettings")
+            .field("enabled", &self.enabled)
+            .field("proxy_type", &self.proxy_type)
+            .field("port", &self.port)
+            .finish_non_exhaustive()
+    }
+}
+
 impl GlobalProxySettings {
+    pub fn saved_password(&self) -> Result<String, crate::crypto::CryptoError> {
+        use crate::crypto::cascade::{self, Field};
+        cascade::read_setting(&self.password, Field::GlobalProxy)
+    }
+
+    pub fn protect_password(&mut self) -> Result<(), String> {
+        use crate::crypto::cascade::{self, Field};
+        use zeroize::Zeroize;
+        let encrypted = cascade::seal_setting(&self.password, Field::GlobalProxy)
+            .map_err(|_| "Unlock the vault before saving a proxy password.".to_string())?;
+        self.password.zeroize();
+        self.password = encrypted;
+        Ok(())
+    }
+
+    pub fn rotate_password(
+        &self,
+        old: &str,
+        new: &str,
+    ) -> Result<String, crate::crypto::CryptoError> {
+        use crate::crypto::cascade::{self, Field};
+        cascade::rotate_setting(&self.password, (old, new), Field::GlobalProxy)
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         if !self.enabled {
             return Ok(());
@@ -496,13 +530,18 @@ impl GlobalProxySettings {
         );
         let mut url = Url::parse(&base).map_err(|err| format!("Invalid proxy address: {}", err))?;
 
+        // Keep routing through the configured proxy before unlock. Never
+        // present an encrypted envelope to the proxy as a password.
+        let Ok(password) = self.saved_password().map(zeroize::Zeroizing::new) else {
+            return Ok(Some(url));
+        };
         if !self.username.trim().is_empty() {
             url.set_username(self.username.trim())
                 .map_err(|_| "Invalid proxy username".to_string())?;
         }
 
-        if !self.password.is_empty() {
-            url.set_password(Some(&self.password))
+        if !password.is_empty() {
+            url.set_password(Some(&password))
                 .map_err(|_| "Invalid proxy password".to_string())?;
         }
 
@@ -4144,6 +4183,43 @@ mod tests {
                 .chars()
                 .count()
         );
+    }
+
+    #[test]
+    fn global_proxy_password_is_hidden_from_debug_and_from_locked_http_clients() {
+        use crate::crypto;
+        let _guard = crypto::crypto_test_lock()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        crypto::set_master_key_for_session("proxy-demo-key").unwrap();
+        let mut settings = super::GlobalProxySettings {
+            enabled: true,
+            host: "localhost".to_owned(),
+            username: "user".to_owned(),
+            password: "proxy-example".to_owned(),
+            ..Default::default()
+        };
+        assert!(!format!("{settings:?}").contains("proxy-example"));
+        settings.protect_password().unwrap();
+        let encoded = serde_json::to_string(&settings).unwrap();
+        assert!(!encoded.contains("proxy-example"));
+        assert!(encoded.contains("ENC:C1:"));
+        assert_eq!(
+            settings.to_proxy_url().unwrap().unwrap().password(),
+            Some("proxy-example")
+        );
+        assert_eq!(
+            settings
+                .rotate_password("proxy-demo-key", "proxy-demo-key")
+                .unwrap(),
+            settings.password
+        );
+        assert!(settings.rotate_password("wrong", "next").is_err());
+        crypto::clear_in_memory_master_key_for_tests();
+        let url = settings.to_proxy_url().unwrap().unwrap();
+        assert_eq!(url.host_str(), Some("localhost"));
+        assert!(url.password().is_none());
+        assert!(url.username().is_empty());
     }
 
     #[test]

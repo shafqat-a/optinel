@@ -35,7 +35,9 @@ case ${binary##*/} in
         filters=()
         ;;
     one_core-*)
-        filters=(storage::credential_vault storage::migration:: storage::master_key_rotation team_key_envelope_tests:: vpn_policy_is_preserved app_paths:: app_dirs:: previous_builtin_themes
+        filters=(crypto:: key_storage:: storage::credential_vault storage::migration:: storage::master_key_rotation
+            storage::models:: storage::cascade storage::repository::tests::sensitive_export llm::storage:: settings::tests::global_proxy_password
+            cloud_sync::service:: cloud_sync::master_key_reencrypt:: cloud_sync::personal::webdav_secret cloud_sync::team_key_manager team_key_envelope_tests:: vpn_policy_is_preserved app_paths:: app_dirs:: previous_builtin_themes
             legacy_default_theme_pair themes::tests tab_container_layout_contract_tests tab_container::
             app_settings_default_to_open_sans app_settings_deserializes_font_defaults
             app_settings_apply_updates_theme_font_size app_settings_apply_scales_theme_font_size

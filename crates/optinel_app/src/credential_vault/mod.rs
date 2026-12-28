@@ -1,5 +1,6 @@
 mod actions;
 mod manager;
+mod security;
 mod form;
 mod form_render;
 mod form_window;

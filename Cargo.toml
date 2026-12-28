@@ -80,6 +80,7 @@ members = [
     "crates/embedded_terminal",
 ]
 resolver = "2"
+exclude = ["crates/optinel_cascade"]
 
 [workspace.package]
 homepage = "https://github.com/shafqat-a/optinel"
@@ -207,6 +208,7 @@ workspace_explorer = { path = "crates/workspace_explorer" }
 port_forwarding = { path = "crates/port_forwarding" }
 connection_tunnel = { path = "crates/connection_tunnel" }
 optinel_passwords = { path = "crates/optinel_passwords" }
+optinel-cascade = { path = "crates/optinel_cascade" }
 optinel_vpn = { path = "crates/optinel_vpn" }
 connection-form = { path = "crates/connection_form" }
 port_forwarding_view = { path = "crates/port_forwarding_view" }

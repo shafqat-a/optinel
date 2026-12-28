@@ -367,7 +367,7 @@ impl CloudSyncService {
         team_id: Option<&str>,
     ) -> Result<String, SyncError> {
         let key = self.select_encrypt_key(team_id)?;
-        Ok(crypto::encrypt_with_key(plaintext, key))
+        crypto::try_encrypt_with_key(plaintext, key).map_err(SyncError::CryptoError)
     }
 
     /// 解密整体 blob 为明文 JSON
@@ -685,7 +685,8 @@ impl CloudSyncService {
     ) -> Result<CloudSyncData, SyncError> {
         let plaintext = crypto::decrypt_with_key(&cloud_data.encrypted_data, old_key)
             .map_err(SyncError::CryptoError)?;
-        let encrypted_data = crypto::encrypt_with_key(&plaintext, new_key);
+        let encrypted_data =
+            crypto::try_encrypt_with_key(&plaintext, new_key).map_err(SyncError::CryptoError)?;
 
         Ok(CloudSyncData {
             id: cloud_data.id.clone(),

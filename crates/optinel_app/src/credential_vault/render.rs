@@ -81,6 +81,16 @@ impl Render for CredentialVaultView {
                                 },
                             ))
                             .child(
+                                Button::new("credential-vault-security")
+                                    .icon(IconName::VpnShield)
+                                    .label("Security")
+                                    .small()
+                                    .tooltip("Review encryption and upgrade existing secrets")
+                                    .on_click(cx.listener(|view, _, window, cx| {
+                                        view.open_vault_security(window, cx);
+                                    })),
+                            )
+                            .child(
                                 Button::new("credential-vault-refresh")
                                     .icon(IconName::Refresh)
                                     .label(t!("CredentialVault.refresh").to_string())

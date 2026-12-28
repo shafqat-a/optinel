@@ -2,11 +2,11 @@
 
 [Optinel](https://github.com/shafqat-a/optinel) was forked from [NavOps](https://github.com/feigeCode/navop).
 
-This experimental Rust module implements the requested Encrypt-then-MAC record format. It builds independently from the desktop application. The module and benchmark never open a saved vault, convert records, call a password manager or change Optinel's encryption policy.
+This Rust module implements the Encrypt-then-MAC record format used in new Optinel vault writes. It also builds independently. See the [desktop guide](../../docs/vault-security.md) for compatibility, migration and recovery. The comparison harness uses synthetic inputs only.
 
-## Security decision
+## Security scope
 
-**Keep this format in evaluation until the composition, implementation and recovery flow receive independent review.** Authentication covers the header, AAD length, AAD and final ciphertext. The reader checks the entire tag before running either cipher. Both ciphers and the MAC ultimately rely on one master key. Exposure of that key affects every layer. Adding two 256-bit ciphers does not establish 512-bit security or guarantee a lifetime.
+**The complete composition and desktop integration have not received an independent audit.** Authentication covers the header, AAD length, AAD and final ciphertext. The reader checks the entire tag before running either cipher. Both ciphers and the MAC ultimately rely on one master key. Exposure of that key affects every layer. Adding two 256-bit ciphers does not establish 512-bit security or guarantee a lifetime.
 
 This is a symmetric record format. Device enrollment, post-quantum key delivery, password hardening, revocation and backup recovery are separate concerns. A valid old record can be replayed unless the caller independently enforces freshness. Treat the record length as public. The caller should encode the intended vault, entry, field, revision and context unambiguously in AAD, then reconstruct that expected AAD from trusted state.
 
@@ -82,3 +82,7 @@ fn example() -> Result<(), Error> {
 The single-threaded release example measures 100 encryptions and 100 authenticated decryptions for **each** scheme at **each** of 32 B, 1 KiB, 4 KiB and 1 MiB. It discards 20 warm-up pairs per size and alternates which scheme runs first. Every decrypted result is checked. The output contains only timing and size data.
 
 Both implementations use fresh OS randomness, separate random 256-bit master keys, identical plaintext and identical 32-byte AAD. Timed work includes record construction, allocation, key setup, per-record KMAC derivation where specified, authentication and internal cleanup. Random input generation, password KDFs, database work, external encoding, final comparison and dropping the returned plaintext are outside the timer. GCM stores a 12-byte nonce and 16-byte tag. This compares binary record operations and does not predict full application latency or measure cryptographic strength.
+
+## Native build
+
+Use a C compiler, pkg-config and OpenSSL 3 development headers. Ubuntu packages include **build-essential**, **pkg-config** and **libssl-dev**. If libcrypto has no pkg-config entry, set OPENSSL_DIR to the prefix containing include and lib, or set OPENSSL_INCLUDE_DIR and OPENSSL_LIB_DIR separately. The OpenSSL 3 runtime and its KMAC provider must be available on the target machine.

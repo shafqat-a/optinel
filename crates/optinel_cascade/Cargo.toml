@@ -6,7 +6,7 @@ publish = false
 repository = "https://github.com/shafqat-a/optinel"
 description = "Experimental Optinel cascade-v1 authenticated encryption and comparison harness"
 
-# Keep the experiment and its native build dependency out of the desktop build.
+# Keep a separate lockfile for running the format tests outside the desktop workspace.
 [workspace]
 resolver = "3"
 

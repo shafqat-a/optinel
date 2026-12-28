@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow, bail};
 use rusqlite::OptionalExtension;
 
-use crate::crypto;
+use crate::crypto::{self, cascade::Field};
 use crate::storage::SshAccountExpect;
 use crate::storage::connection::SqliteConnection;
 use crate::storage::manager::now;
@@ -77,7 +77,7 @@ impl CredentialRepository {
         if !send.is_empty() {
             return Ok(Some(send));
         }
-        decrypt_secret(password)
+        decrypt_secret(password, Field::Password)
     }
 
     pub fn new(conn: SqliteConnection) -> Self {
@@ -229,9 +229,9 @@ impl CredentialRepository {
     }
 
     fn decrypt_entry(mut entry: CredentialEntry) -> Result<CredentialEntry> {
-        entry.password = decrypt_secret(entry.password)?;
-        entry.private_key_content = decrypt_secret(entry.private_key_content)?;
-        entry.passphrase = decrypt_secret(entry.passphrase)?;
+        entry.password = decrypt_secret(entry.password, Field::Password)?;
+        entry.private_key_content = decrypt_secret(entry.private_key_content, Field::PrivateKey)?;
+        entry.passphrase = decrypt_secret(entry.passphrase, Field::Passphrase)?;
         Ok(entry)
     }
 
@@ -247,9 +247,9 @@ impl CredentialRepository {
             bail!("Cannot persist credential secrets without a master key");
         }
         Ok((
-            encrypt_secret(item.password.as_deref())?,
-            encrypt_secret(item.private_key_content.as_deref())?,
-            encrypt_secret(item.passphrase.as_deref())?,
+            encrypt_secret(item.password.as_deref(), Field::Password)?,
+            encrypt_secret(item.private_key_content.as_deref(), Field::PrivateKey)?,
+            encrypt_secret(item.passphrase.as_deref(), Field::Passphrase)?,
             encrypt_ssh_expect(&item.ssh_expect)?,
         ))
     }
@@ -260,18 +260,18 @@ fn encrypt_ssh_expect(value: &SshAccountExpect) -> Result<Option<String>> {
         return Ok(None);
     }
     let serialized = serde_json::to_string(value)?;
-    encrypt_secret(Some(&serialized))
+    encrypt_secret(Some(&serialized), Field::Automation)
 }
 
 fn decrypt_ssh_expect(value: Option<String>) -> Result<SshAccountExpect> {
-    let Some(serialized) = decrypt_secret(value)? else {
+    let Some(serialized) = decrypt_secret(value, Field::Automation)? else {
         return Ok(SshAccountExpect::default());
     };
     serde_json::from_str(&serialized)
         .map_err(|error| anyhow!("Credential automatic login data is invalid: {error}"))
 }
 
-pub(super) fn encrypt_secret(value: Option<&str>) -> Result<Option<String>> {
+pub(super) fn encrypt_secret(value: Option<&str>, field: Field) -> Result<Option<String>> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -281,14 +281,14 @@ pub(super) fn encrypt_secret(value: Option<&str>) -> Result<Option<String>> {
     if !crypto::has_master_key() {
         bail!("Cannot persist credential secrets without a master key");
     }
-    let encrypted = crypto::encrypt_password(value);
+    let encrypted = crypto::cascade::encrypt_field(value, field)?;
     if encrypted == value || !encrypted.starts_with("ENC:") {
         bail!("Credential secret encryption failed");
     }
     Ok(Some(encrypted))
 }
 
-pub(super) fn decrypt_secret(value: Option<String>) -> Result<Option<String>> {
+pub(super) fn decrypt_secret(value: Option<String>, field: Field) -> Result<Option<String>> {
     let Some(value) = value else {
         return Ok(None);
     };
@@ -298,7 +298,8 @@ pub(super) fn decrypt_secret(value: Option<String>) -> Result<Option<String>> {
     if !crypto::has_master_key() || !value.starts_with("ENC:") {
         bail!("Credential secret cannot be decrypted safely");
     }
-    let decrypted = crypto::decrypt_password(&value);
+    let decrypted = crypto::cascade::decrypt_field(&value, field)
+        .map_err(|_| anyhow!("Credential secret decryption failed"))?;
     if decrypted.is_empty() {
         bail!("Credential secret decryption failed");
     }

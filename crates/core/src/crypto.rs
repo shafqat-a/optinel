@@ -1,22 +1,9 @@
-//! 密码加密模块
+//! Optinel vault cryptography.
 //!
-//! 使用 AES-256-GCM 对密码进行加密存储。
-//! 用户需要设置一个主密钥，该密钥用于派生加密密钥。
-//! 如果主密钥丢失，所有加密的密码将无法恢复。
-//!
-//! 支持两种使用方式：
-//! 1. 全局密钥模式：通过 set_master_key 设置全局密钥，使用 encrypt_password/decrypt_password
-//! 2. 指定密钥模式：使用 encrypt_with_key/decrypt_with_key 直接传入密钥
-//!
-//! 密钥派生（KDF）：
-//! - 新版本使用 Argon2id + 随机盐，验证信封格式为 `NAVOPKDF2:` 前缀的 JSON
-//! - 旧版 `SHA-256(主密钥 || 固定盐)` 的验证数据与密文仍然可以解密（legacy 兜底），
-//!   解锁后由上层迁移流程重新加密
-//! - 迁移是 crash-safe 的：新信封先落盘，迁移窗口内旧密文靠 legacy 派生兜底
-//!
-//! 密钥持久化：
-//! - 通过 key_storage 模块统一封装存储后端接口
-//! - 应用启动时可自动从存储后端恢复密钥
+//! New local records, exports and verification records use Argon2id + Cascade v1.
+//! Each record carries its own KDF salt. Older AES-GCM ciphertexts and verification
+//! records remain readable. The shared sync protocol still uses AES-GCM.
+//! Losing a master key or an export passphrase makes its data unrecoverable.
 
 use aes_gcm::{
     Aes256Gcm, Key, Nonce,
@@ -30,9 +17,13 @@ use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Mutex, RwLock};
-use zeroize::Zeroizing;
+use zeroize::{Zeroize, Zeroizing};
 
 use crate::key_storage;
+
+pub(crate) mod cascade;
+#[cfg(test)]
+mod cascade_tests;
 
 /// 加密错误类型
 #[derive(Debug, Clone, PartialEq)]
@@ -53,6 +44,7 @@ pub enum CryptoError {
     KeyStorageFailed(String),
     /// 解密失败
     DecryptionFailed,
+    EncryptionFailed,
     /// 编码失败
     EncodingFailed,
     /// 数据格式错误
@@ -69,6 +61,7 @@ impl std::fmt::Display for CryptoError {
             CryptoError::SaveVerificationFailed => write!(f, "Could not save verification data"),
             CryptoError::LoadVerificationFailed => write!(f, "Could not read verification data"),
             CryptoError::KeyStorageFailed(error) => write!(f, "Could not update key storage: {error}"),
+            CryptoError::EncryptionFailed => write!(f, "Encryption failed. No changes saved."),
             CryptoError::DecryptionFailed => write!(f, "Decryption failed"),
             CryptoError::EncodingFailed => write!(f, "Encoding failed"),
             CryptoError::InvalidDataFormat => write!(f, "Invalid data format"),
@@ -81,8 +74,8 @@ impl std::error::Error for CryptoError {}
 /// 加密前缀标识，用于识别已加密的密码
 ///
 /// 旧格式：`ENC:` + base64(nonce + ciphertext)，按 SHA-256 固定盐派生解密。
-/// 新格式：`ENC:` + base64(JSON)，密文自带 Argon2id 参数与盐，解密不再依赖
-/// 进程内的 KDF 状态，跨设备与重启后都能用同一口令解开。
+/// Shared AES-GCM records use base64(JSON). Current local values use
+/// ENC:C1: and passphrase exports use ENC:CX1: with different AAD.
 const ENCRYPTED_PREFIX: &str = "ENC:";
 const NONCE_LENGTH: usize = 12;
 const AUTH_TAG_LENGTH: usize = 16;
@@ -610,6 +603,9 @@ fn encrypt_blob_with_spec(plaintext: &str, master_key: &str, spec: &KdfSpec) -> 
 }
 
 fn kdf_spec_from_verification(verification_data: &str) -> Option<KdfSpec> {
+    if verification_data.starts_with(cascade::VERIFY) {
+        return cascade::verification_spec(verification_data);
+    }
     match parse_verification_data(verification_data)? {
         ParsedVerification::Legacy(_) => Some(KdfSpec::LegacySha256),
         ParsedVerification::Argon2 { spec, .. } => Some(spec),
@@ -678,6 +674,9 @@ pub fn generate_key_verification(master_key: &str) -> String {
 /// 通过尝试解密验证数据来验证密钥是否正确。
 /// 同时兼容旧版（base64(nonce + ciphertext)）与新版（Argon2id 信封）格式。
 pub fn verify_master_key(master_key: &str, verification_data: &str) -> bool {
+    if verification_data.starts_with(cascade::VERIFY) {
+        return cascade::verify(master_key, verification_data);
+    }
     let Some(parsed) = parse_verification_data(verification_data) else {
         return false;
     };
@@ -732,23 +731,37 @@ fn set_master_key_with_storage(
     storage: &dyn key_storage::KeyStorage,
     save_verification: impl FnOnce(&str) -> bool,
 ) -> Result<(), CryptoError> {
-    let previous = storage.load();
+    if setup.master_key.is_empty() {
+        return Err(CryptoError::EmptyNewPassword);
+    }
+    let verifier = setup
+        .create_verification
+        .then(|| cascade::verifier(setup.master_key))
+        .transpose()?;
+    let previous = storage.load().map(Zeroizing::new);
+    let existed = previous.is_some() || storage.exists();
     if let Err(error) = update_key_storage(storage, setup.master_key, setup.persistence) {
-        // 系统凭据库不可用（如 Linux 未接入、钥匙串被锁）不应阻塞本次解锁：
-        // 降级为「仅本次会话」，下次启动重新输入主密钥，绝不回退到弱存储。
         if matches!(setup.persistence, MasterKeyPersistence::Persistent) {
-            tracing::warn!("主密钥无法保存到系统凭据库，本次会话仍需手动输入: {error}");
-            if let Err(cleanup) = storage.delete() {
-                tracing::warn!("清理旧的自动解锁主密钥副本失败: {cleanup}");
+            tracing::warn!("Automatic unlock is unavailable for this session: {error}");
+            // A temporarily unavailable OS store must not erase a working
+            // legacy copy. Undo only a partial write we can identify.
+            let current = storage.load().map(Zeroizing::new);
+            if current
+                .as_ref()
+                .is_some_and(|key| key.as_str() == setup.master_key)
+                && current != previous
+                && (previous.is_some() || !existed)
+                && let Err(cleanup) = restore_key_storage(storage, previous.clone())
+            {
+                tracing::warn!("Could not restore automatic unlock: {cleanup}");
             }
         } else {
             restore_key_storage(storage, previous)?;
             return Err(CryptoError::KeyStorageFailed(error));
         }
     }
-    if setup.create_verification {
-        let verification = generate_key_verification(setup.master_key);
-        if !save_verification(&verification) {
+    if let Some(verification) = verifier {
+        if !save_verification(&verification) || !activate_kdf_from_verification(&verification) {
             restore_key_storage(storage, previous)?;
             return Err(CryptoError::SaveVerificationFailed);
         }
@@ -815,17 +828,22 @@ pub fn forget_persisted_master_key() -> Result<(), String> {
 
 /// 将当前会话中的主密钥保存到存储后端，供后续启动自动解锁。
 pub fn remember_master_key_for_future_startups() -> Result<(), String> {
-    let master_key = get_raw_master_key().ok_or_else(|| "Unlock the master key before saving.".to_string())?;
+    let master_key = get_raw_master_key()
+        .map(Zeroizing::new)
+        .ok_or_else(|| "Unlock the master key before saving.".to_string())?;
     key_storage::get_key_storage().save(&master_key)
 }
 
 /// 清除主密钥
 pub fn clear_master_key() {
     if let Ok(mut guard) = ENCRYPTION_KEY.write() {
-        *guard = None;
+        guard.zeroize();
     }
     if let Ok(mut guard) = RAW_MASTER_KEY.write() {
         *guard = None;
+    }
+    if let Ok(mut cache) = DERIVED_KEY_CACHE.lock() {
+        cache.clear();
     }
     // 同时清除存储后端中的密钥
     let storage = key_storage::get_key_storage();
@@ -837,10 +855,13 @@ pub fn clear_master_key() {
 #[cfg(test)]
 pub(crate) fn clear_in_memory_master_key_for_tests() {
     if let Ok(mut guard) = ENCRYPTION_KEY.write() {
-        *guard = None;
+        guard.zeroize();
     }
     if let Ok(mut guard) = RAW_MASTER_KEY.write() {
         *guard = None;
+    }
+    if let Ok(mut cache) = DERIVED_KEY_CACHE.lock() {
+        cache.clear();
     }
 }
 
@@ -862,52 +883,26 @@ pub fn get_raw_master_key() -> Option<String> {
         .and_then(|guard| guard.as_ref().map(|key| key.to_string()))
 }
 
-/// 加密密码
-///
-/// 如果未设置主密钥，返回原始密码。
-/// 加密后的密码格式：`ENC:base64(nonce + ciphertext)`
+/// Compatibility adapter. Returns an empty value on failure.
+/// Persistence code must propagate errors from try_encrypt_password instead.
 pub fn encrypt_password(password: &str) -> String {
-    if password.is_empty() || is_encrypted(password) {
-        return password.to_string();
-    }
-
-    // 有原始口令时一律写自描述密文：密文自带 KDF 参数与盐，重启或换设备后
-    // 不需要依赖进程内的「当前规范」也能解开
-    if let Some(raw) = get_raw_master_key() {
-        let spec = active_kdf_spec().unwrap_or(KdfSpec::LegacySha256);
-        if let Some(encrypted) = encrypt_blob_with_spec(password, &raw, &spec) {
-            return encrypted;
-        }
-        if !matches!(spec, KdfSpec::LegacySha256)
-            && let Some(encrypted) = encrypt_blob_with_spec(password, &raw, &KdfSpec::LegacySha256)
-        {
-            return encrypted;
-        }
-        return password.to_string();
-    }
-
-    // 兼容路径：只有派生密钥、没有原始口令时无法写自描述密文
-    let Ok(guard) = ENCRYPTION_KEY.read() else {
-        return password.to_string();
-    };
-    let Some(key) = *guard else {
-        return password.to_string();
-    };
-    let cipher = Aes256Gcm::new(Key::<Aes256Gcm>::from_slice(&key));
-    let mut nonce_bytes = [0u8; NONCE_LENGTH];
-    rand::thread_rng().fill_bytes(&mut nonce_bytes);
-    match cipher.encrypt(Nonce::from_slice(&nonce_bytes), password.as_bytes()) {
-        Ok(ciphertext) => {
-            let mut combined = Vec::with_capacity(NONCE_LENGTH + ciphertext.len());
-            combined.extend_from_slice(&nonce_bytes);
-            combined.extend_from_slice(&ciphertext);
-            format!("{}{}", ENCRYPTED_PREFIX, BASE64.encode(&combined))
-        }
-        Err(_) => password.to_string(),
-    }
+    // Legacy in-memory conversion API. Storage boundaries use the fallible API.
+    try_encrypt_password(password).unwrap_or_default()
 }
 
-/// 用候选密钥解密同一 nonce 下的密文
+/// Preserve an existing encrypted field only if it authenticates. Never
+/// propagate an encryption failure as plaintext into a stored connection.
+pub(crate) fn try_encrypt_password(password: &str) -> Result<String, CryptoError> {
+    if password.is_empty() {
+        return Ok(String::new());
+    }
+    if is_encrypted(password) {
+        let _verified = Zeroizing::new(cascade::decrypt_field(password, cascade::Field::Local)?);
+        return Ok(password.to_owned());
+    }
+    cascade::encrypt_field(password, cascade::Field::Local)
+}
+
 fn decrypt_fields(
     nonce_bytes: &[u8; NONCE_LENGTH],
     ciphertext: &[u8],
@@ -957,6 +952,9 @@ fn global_decrypt_keys() -> Vec<[u8; 32]> {
 /// 如果密码未加密（不以 `ENC:` 开头），返回原始密码。
 /// 如果未设置主密钥或解密失败，返回空字符串。
 pub fn decrypt_password(encrypted: &str) -> String {
+    if encrypted.starts_with(cascade::LOCAL) {
+        return cascade::decrypt_field(encrypted, cascade::Field::Local).unwrap_or_default();
+    }
     if encrypted.is_empty() {
         return encrypted.to_string();
     }
@@ -1003,32 +1001,22 @@ pub fn is_encrypted(password: &str) -> bool {
 // 指定密钥模式的加解密函数（用于云同步和密钥迁移）
 // ============================================================================
 
-/// 使用指定密钥加密密码
-///
-/// 不依赖全局密钥状态，直接使用传入的主密钥进行加密。
-/// 适用于云同步场景和密钥迁移场景。
+/// Compatibility adapter for old AES fixtures and external callers.
 pub fn encrypt_with_key(plaintext: &str, master_key: &str) -> String {
-    if plaintext.is_empty() {
-        return plaintext.to_string();
-    }
+    try_encrypt_with_key(plaintext, master_key).unwrap_or_default()
+}
 
-    // 如果已经是加密的，直接返回
-    if is_encrypted(plaintext) {
-        return plaintext.to_string();
+/// Existing sync protocol. Always encrypt the payload as data, even when it
+/// starts with an encryption prefix. Never downgrade the KDF on failure.
+pub(crate) fn try_encrypt_with_key(
+    plaintext: &str,
+    master_key: &str,
+) -> Result<String, CryptoError> {
+    if master_key.is_empty() {
+        return Err(CryptoError::NoPasswordSet);
     }
-
-    // 当前规范为 Argon2id 时写自描述密文；否则保持旧格式（跨设备仍靠固定盐）
     let spec = active_kdf_spec().unwrap_or(KdfSpec::LegacySha256);
-    if let Some(encrypted) = encrypt_blob_with_spec(plaintext, master_key, &spec) {
-        return encrypted;
-    }
-    if !matches!(spec, KdfSpec::LegacySha256)
-        && let Some(encrypted) =
-            encrypt_blob_with_spec(plaintext, master_key, &KdfSpec::LegacySha256)
-    {
-        return encrypted;
-    }
-    plaintext.to_string()
+    encrypt_blob_with_spec(plaintext, master_key, &spec).ok_or(CryptoError::EncryptionFailed)
 }
 
 /// 使用指定密钥解密密码
@@ -1036,6 +1024,9 @@ pub fn encrypt_with_key(plaintext: &str, master_key: &str) -> String {
 /// 不依赖全局密钥状态，直接使用传入的主密钥进行解密。
 /// 适用于云同步场景和密钥迁移场景。
 pub fn decrypt_with_key(encrypted: &str, master_key: &str) -> Result<String, CryptoError> {
+    if encrypted.starts_with(cascade::LOCAL) {
+        return cascade::decrypt_local(master_key, encrypted);
+    }
     if encrypted.is_empty() {
         return Ok(encrypted.to_string());
     }
@@ -1071,7 +1062,7 @@ pub fn decrypt_with_key(encrypted: &str, master_key: &str) -> Result<String, Cry
 
 /// 使用调用方提供的口令加密数据（不依赖当前主密钥状态）。
 ///
-/// 与主密钥加密使用同一套算法（AES-256-GCM + Argon2id），但每次都生成随机盐，
+/// 与主密钥加密使用同一套算法（Cascade v1 + Argon2id），但每次都生成随机盐，
 /// 写成自描述密文；因此迁移包换设备、重启后仍能靠同一口令解开。用于「导出连接
 /// 迁移包」这类由用户自定义口令保护、且必须能在另一台机器上导入的数据。
 ///
@@ -1080,8 +1071,7 @@ pub fn encrypt_with_passphrase(plaintext: &str, passphrase: &str) -> Result<Stri
     if passphrase.is_empty() {
         return Err(CryptoError::EmptyNewPassword);
     }
-    let spec = default_kdf_spec();
-    encrypt_blob_with_spec(plaintext, passphrase, &spec).ok_or(CryptoError::EncodingFailed)
+    cascade::export(passphrase, plaintext)
 }
 
 /// 使用调用方提供的口令解密 [`encrypt_with_passphrase`] 生成的密文。
@@ -1091,6 +1081,9 @@ pub fn encrypt_with_passphrase(plaintext: &str, passphrase: &str) -> Result<Stri
 pub fn decrypt_with_passphrase(encrypted: &str, passphrase: &str) -> Result<String, CryptoError> {
     if passphrase.is_empty() {
         return Err(CryptoError::EmptyNewPassword);
+    }
+    if encrypted.starts_with(cascade::EXPORT) {
+        return cascade::import(passphrase, encrypted);
     }
     let Some((spec, nonce, ciphertext)) = parse_encrypted_blob(encrypted) else {
         return Err(CryptoError::InvalidDataFormat);
@@ -1109,16 +1102,10 @@ pub fn re_encrypt_data(
     old_key: &str,
     new_key: &str,
 ) -> Result<String, CryptoError> {
-    // 如果数据未加密，直接用新密钥加密
-    if !encrypted_data.starts_with(ENCRYPTED_PREFIX) {
-        return Ok(encrypt_with_key(encrypted_data, new_key));
+    if encrypted_data.is_empty() {
+        return Ok(String::new());
     }
-
-    // 用旧密钥解密
-    let plaintext = decrypt_with_key(encrypted_data, old_key)?;
-
-    // 用新密钥重新加密
-    Ok(encrypt_with_key(&plaintext, new_key))
+    cascade::rotate(encrypted_data, (old_key, new_key), None)
 }
 
 // ============================================================================
@@ -1173,22 +1160,15 @@ fn change_master_key_with_persistence(
 ) -> Result<(), CryptoError> {
     validate_master_key_change(old_key, new_key, confirm_new_key)?;
 
-    // 沿用当前信封的 KDF 规范：旧版安装改密码时不能悄悄切到 Argon2，
-    // 否则新信封与尚未重加密的数据会短暂不一致（KDF 升级由迁移流程单独完成）。
-    let new_verification = match load_verification_data() {
-        Some(existing) => {
-            let spec = kdf_spec_from_verification(&existing)
-                .or_else(active_kdf_spec)
-                .unwrap_or(KdfSpec::LegacySha256);
-            generate_key_verification_with_spec(new_key, &spec)
-                .ok_or(CryptoError::SaveVerificationFailed)?
-        }
-        None => generate_key_verification(new_key),
-    };
+    // Local records are self-describing. Give the new verifier an independent salt.
+    let new_verification = cascade::verifier(new_key)?;
     let storage = key_storage::get_key_storage();
     persist_master_key_change(storage.as_ref(), new_key, persistence, || {
         save_verification_data(&new_verification)
     })?;
+    if !activate_kdf_from_verification(&new_verification) {
+        return Err(CryptoError::SaveVerificationFailed);
+    }
     publish_master_key(new_key);
     Ok(())
 }
@@ -1226,7 +1206,7 @@ fn persist_master_key_change(
     persistence: MasterKeyPersistence,
     save_verification: impl FnOnce() -> bool,
 ) -> Result<(), CryptoError> {
-    let previous = storage.load();
+    let previous = storage.load().map(Zeroizing::new);
     if let Err(error) = update_key_storage(storage, new_key, persistence) {
         restore_key_storage(storage, previous)?;
         return Err(CryptoError::KeyStorageFailed(error));
@@ -1240,7 +1220,7 @@ fn persist_master_key_change(
 
 fn restore_key_storage(
     storage: &dyn key_storage::KeyStorage,
-    previous: Option<String>,
+    previous: Option<Zeroizing<String>>,
 ) -> Result<(), CryptoError> {
     let result = match previous {
         Some(key) => storage.save(&key),
@@ -1290,9 +1270,40 @@ pub fn get_current_verification_data() -> Option<String> {
     load_verification_data()
 }
 
+/// Returns true only for a structurally valid local Cascade verifier.
+/// This is a status indicator. It is never an authorization decision.
+pub fn uses_cascade_verifier(verification: &str) -> bool {
+    cascade::verification_spec(verification).is_some()
+}
+
+pub(crate) fn prepare_vault_upgrade(
+    master: &str,
+    verification: &str,
+) -> Result<String, CryptoError> {
+    if master.is_empty() || !verify_master_key(master, verification) {
+        return Err(CryptoError::InvalidOldPassword);
+    }
+    let guard = RAW_MASTER_KEY
+        .read()
+        .map_err(|_| CryptoError::NoPasswordSet)?;
+    let active = guard.as_ref().ok_or(CryptoError::NoPasswordSet)?;
+    if !verify_master_key(active, verification) {
+        return Err(CryptoError::InvalidOldPassword);
+    }
+    if uses_cascade_verifier(verification) {
+        return Ok(verification.to_owned());
+    }
+    let target = cascade::verifier(master)?;
+    if !cascade::verify(master, &target) {
+        return Err(CryptoError::EncryptionFailed);
+    }
+    Ok(target)
+}
+
 /// 判断验证数据是否为新版 Argon2id 信封
 pub fn is_kdf_envelope(verification_data: &str) -> bool {
     verification_data.starts_with(KDF_ENVELOPE_PREFIX)
+        || verification_data.starts_with(cascade::VERIFY)
 }
 
 /// 验证数据是否需要升级到 Argon2id（旧版固定盐 SHA-256 格式）
@@ -1313,27 +1324,21 @@ pub fn create_upgraded_verification(master_key: &str) -> Option<String> {
 /// 只更新内存中的 KDF 规范与已知规范集合，不改动已派生的全局密钥；
 /// 需要同步刷新的场景（如 KDF 迁移）请再调用 [`republish_master_key`]。
 pub fn activate_kdf_from_verification(verification_data: &str) -> bool {
-    match parse_verification_data(verification_data) {
-        Some(ParsedVerification::Legacy(_)) => {
-            set_active_kdf_spec(KdfSpec::LegacySha256);
-            true
-        }
-        Some(ParsedVerification::Argon2 { spec, .. }) => {
-            set_active_kdf_spec(spec);
-            true
-        }
-        None => false,
+    if let Some(spec) = kdf_spec_from_verification(verification_data) {
+        set_active_kdf_spec(spec);
+        true
+    } else {
+        false
     }
 }
 
-/// 持久化验证数据（原子写入），用于 KDF 升级时先落盘新信封
 pub fn save_verification(verification_data: &str) -> bool {
     save_verification_data(verification_data)
 }
 
 /// 用当前生效的 KDF 重新派生并发布内存中的主密钥
 pub fn republish_master_key() -> bool {
-    let Some(master_key) = get_raw_master_key() else {
+    let Some(master_key) = get_raw_master_key().map(Zeroizing::new) else {
         return false;
     };
     publish_master_key(&master_key);
@@ -1356,7 +1361,7 @@ pub fn try_restore_master_key() -> bool {
     }
 
     // 从存储后端读取
-    let master_key = match storage.load() {
+    let master_key = match storage.load().map(Zeroizing::new) {
         Some(key) => key,
         None => {
             tracing::warn!(
@@ -1368,23 +1373,22 @@ pub fn try_restore_master_key() -> bool {
     };
 
     // 验证密钥是否正确
-    if let Some(verification_data) = load_verification_data() {
-        if !verify_master_key(&master_key, &verification_data) {
-            tracing::warn!("[密钥恢复] 密钥验证失败，可能密码已修改");
-            let _ = storage.delete();
-            return false;
-        }
-        // 先采用信封记录的 KDF 规范，再用它派生内存密钥
-        activate_kdf_from_verification(&verification_data);
+    let Some(verification_data) = load_verification_data() else {
+        return false;
+    };
+    if !verify_master_key(&master_key, &verification_data)
+        || !activate_kdf_from_verification(&verification_data)
+    {
+        // Keep the existing copy intact in case verification failed because
+        // a provider or the verification file is temporarily unavailable.
+        return false;
     }
-
-    // 直接设置密钥到内存（不再保存，避免循环）
     let key = derive_key(&master_key);
     if let Ok(mut guard) = ENCRYPTION_KEY.write() {
         *guard = Some(key);
     }
     if let Ok(mut guard) = RAW_MASTER_KEY.write() {
-        *guard = Some(Zeroizing::new(master_key));
+        *guard = Some(master_key);
     }
 
     tracing::info!("[密钥恢复] 主密钥恢复成功");
@@ -1547,7 +1551,14 @@ mod tests {
 
         let original = "password123";
         let result = encrypt_password(original);
-        assert_eq!(result, original); // 未设置密钥时不加密
+        assert!(
+            result.is_empty(),
+            "a locked vault cannot return plaintext for storage"
+        );
+        assert_eq!(
+            try_encrypt_password(original),
+            Err(CryptoError::NoPasswordSet)
+        );
 
         let decrypted = decrypt_password(&format!("{}abc", ENCRYPTED_PREFIX));
         assert_eq!(decrypted, ""); // 未设置密钥时解密返回空
@@ -1697,7 +1708,11 @@ mod tests {
         // 系统凭据库写入失败不应阻塞解锁，只是本次会话不再自动保存
         assert_eq!(Ok(()), result);
         assert!(has_master_key());
-        assert_eq!(None, storage.load(), "残留的旧副本应被尽力清理");
+        assert_eq!(
+            storage.load().as_deref(),
+            Some("stale-key"),
+            "a rejected save must preserve the previous key"
+        );
         clear_in_memory_master_key();
     }
 
@@ -1920,9 +1935,14 @@ mod tests {
             .expect("导出密码加密应成功");
 
         assert!(ciphertext.starts_with(ENCRYPTED_PREFIX));
-        assert!(
-            parse_encrypted_blob(&ciphertext).is_some(),
-            "导出密文必须是带 KDF 参数的自描述格式，才能跨设备解密"
+        assert!(ciphertext.starts_with(cascade::EXPORT));
+        let legacy =
+            encrypt_blob_with_spec("legacy export", "export-password", &default_kdf_spec())
+                .unwrap();
+        assert!(parse_encrypted_blob(&legacy).is_some());
+        assert_eq!(
+            decrypt_with_passphrase(&legacy, "export-password").unwrap(),
+            "legacy export"
         );
         assert_eq!(
             "迁移包里的密码",
