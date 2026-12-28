@@ -161,7 +161,7 @@ impl crate::storage::traits::Entity for CredentialEntry {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CredentialSummary {
     #[serde(skip)]
-    pub onepassword: Option<optinel_1password::Mode>,
+    pub link_mode: Option<optinel_passwords::Mode>,
     pub id: i64,
     pub name: String,
     pub username: Option<String>,
@@ -183,12 +183,19 @@ pub struct CredentialSummary {
 
 impl CredentialSummary {
     pub fn has_username(&self) -> bool {
-        self.username.is_some() || self.onepassword == Some(optinel_1password::Mode::Login)
+        self.username.is_some() || self.link_mode == Some(optinel_passwords::Mode::Login)
+    }
+
+    pub fn password_manager(&self) -> Option<optinel_passwords::Provider> {
+        self.link_mode?;
+        self.cloud_id
+            .as_deref()
+            .and_then(super::manager::provider_from_id)
     }
 
     pub fn picker_label(&self) -> String {
-        if self.onepassword.is_some() {
-            format!("{} · 1Password", self.name)
+        if let Some(provider) = self.password_manager() {
+            format!("{} · {}", self.name, provider.name())
         } else {
             self.name.clone()
         }

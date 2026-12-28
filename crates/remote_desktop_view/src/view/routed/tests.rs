@@ -105,30 +105,32 @@ fn saved_reconnect_source_keeps_only_the_id_for_lookup() {
 
 #[test]
 fn linked_reconnect_requires_the_original_desktop_protocol() {
-    for protocol in [StoredProtocol::Rdp, StoredProtocol::Vnc] {
-        let mut params = config(Route::System)
-            .connection
-            .to_remote_desktop_params()
-            .unwrap();
-        params.protocol = protocol;
-        params.credential_reference = Some(one_core::storage::CredentialReference {
-            credential_id: 4,
-            credential_cloud_id: Some("local-1password-example".into()),
-            username: true,
-            password: true,
-            private_key: false,
-            passphrase: false,
-        });
-        let options = RemoteDesktopConnectionOptions::from_storage_params(params.clone());
-        let mut saved = StoredConnection::new_remote_desktop("Linked".into(), params, None);
-        saved.id = Some(97);
-        assert!(matches!(Source::new(saved.clone()), Source::Linked(97)));
-        assert!(for_reopen(&options, saved.clone()).is_ok());
-        saved.connection_type = if saved.connection_type == ConnectionType::Rdp {
-            ConnectionType::Vnc
-        } else {
-            ConnectionType::Rdp
-        };
-        assert!(for_reopen(&options, saved).is_err());
+    for id in ["1password", "lastpass"] {
+        for protocol in [StoredProtocol::Rdp, StoredProtocol::Vnc] {
+            let mut params = config(Route::System)
+                .connection
+                .to_remote_desktop_params()
+                .unwrap();
+            params.protocol = protocol;
+            params.credential_reference = Some(one_core::storage::CredentialReference {
+                credential_id: 4,
+                credential_cloud_id: Some(format!("local-{id}-example")),
+                username: true,
+                password: true,
+                private_key: false,
+                passphrase: false,
+            });
+            let options = RemoteDesktopConnectionOptions::from_storage_params(params.clone());
+            let mut saved = StoredConnection::new_remote_desktop("Linked".into(), params, None);
+            saved.id = Some(97);
+            assert!(matches!(Source::new(saved.clone()), Source::Linked(97)));
+            assert!(for_reopen(&options, saved.clone()).is_ok());
+            saved.connection_type = if saved.connection_type == ConnectionType::Rdp {
+                ConnectionType::Vnc
+            } else {
+                ConnectionType::Rdp
+            };
+            assert!(for_reopen(&options, saved).is_err());
+        }
     }
 }

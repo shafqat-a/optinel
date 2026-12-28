@@ -1,6 +1,6 @@
 //! Interactive reconnects follow the same order as opening a new connection.
 //! A saved VPN policy is resolved first and a linked login is always read afresh.
-use super::{approve_onepassword, resolve_connection_for_runtime};
+use super::{approve_manager_login, resolve_connection_for_runtime};
 use crate::vpn;
 use gpui::{App, Window};
 use gpui_component::{WindowExt, notification::Notification};
@@ -19,7 +19,7 @@ pub fn request_reopen(
         .network_route()
         .is_ok_and(|route| route.is_system())
     {
-        return approve_onepassword(connection, window, cx, move |ready, w, cx| {
+        return approve_manager_login(connection, window, cx, move |ready, w, cx| {
             open(ready, w, cx)
         });
     }
@@ -31,7 +31,7 @@ pub fn request_reopen(
                 return;
             }
             let linked = open.clone();
-            if approve_onepassword(&next, w, cx, move |ready, w, cx| linked(ready, w, cx)) {
+            if approve_manager_login(&next, w, cx, move |ready, w, cx| linked(ready, w, cx)) {
                 return;
             }
             let opened = match resolve_connection_for_runtime(next.clone(), cx) {

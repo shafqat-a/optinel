@@ -53,10 +53,10 @@ done
 cmp "$src/crates/core/assets/open-sans/OFL.txt" "$share/doc/optinel/OpenSans-OFL.txt"
 cmp "$src/LINUX.md" "$share/doc/optinel/README.md"
 cmp "$src/LINUX.md" "$app/README.md"
-for path in docs/onepassword.md docs/vpn.md docs/design/vpn/preview.html scripts/vpn-lab/README.md \
-    docs/apple-ui/optinel-{1password,create,drop,mixed,multi,picker,required}.png; do
+for path in docs/lastpass.md docs/onepassword.md docs/vpn.md docs/design/vpn/preview.html scripts/vpn-lab/README.md \
+    docs/apple-ui/optinel-{1password,lastpass,create,drop,mixed,multi,picker,required}.png; do
     cmp "$src/$path" "$share/doc/optinel/$path"
     cmp "$src/$path" "$app/$path"
 done
 cmp "$src/scripts/linux/zz-optinel.conf" "$share/doc/optinel/scripts/linux/zz-optinel.conf"
-echo "Verified source, portable app, Debian package, launcher, licenses, 1Password and VPN guides."
+echo "Verified source, portable app, Debian package, launcher, licenses, LastPass, 1Password and VPN guides."

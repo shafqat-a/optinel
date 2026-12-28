@@ -45,7 +45,7 @@ pub(super) enum Source {
 impl Source {
     pub(super) fn new(connection: StoredConnection) -> Self {
         match connection.id {
-            Some(id) if credential::uses_onepassword(&connection) => Self::Linked(id),
+            Some(id) if credential::uses_password_manager(&connection) => Self::Linked(id),
             Some(id) => Self::Saved(id),
             None => Self::Temporary(Box::new(connection)),
         }
@@ -54,7 +54,7 @@ impl Source {
     fn reload(&self, cx: &App) -> Result<StoredConnection> {
         match self {
             Self::Linked(id) => vpn::latest_connection(*id, cx)?
-                .filter(credential::uses_onepassword)
+                .filter(credential::uses_password_manager)
                 .ok_or_else(|| anyhow::anyhow!("The linked login changed. Reopen the desktop.")),
             Self::Saved(id) => vpn::latest_connection(*id, cx)?
                 .ok_or_else(|| anyhow::anyhow!("The saved desktop was removed.")),

@@ -10,6 +10,10 @@ Optinel is a native desktop workspace for SSH, remote desktops, databases, termi
 
 ![Optinel home screen with sample connections](docs/apple-ui/optinel-home.png)
 
+## Link a LastPass login
+
+Sign in through LastPass CLI 1.6.2 or later. Open **Keychain → LastPass**, choose **Browse** and select **Add link**. You can use a login or just the password in SSH, SFTP, RDP, VNC and VPN profiles. See [LastPass setup and access](docs/lastpass.md).
+
 ## Use a 1Password item
 
 Open **Keychain → 1Password**, browse a vault or paste a field reference, and choose **Add link**. Select the link in an SSH, SFTP, remote desktop or VPN profile. The [1Password setup guide](docs/onepassword.md) covers the desktop app, CLI integration and local storage.

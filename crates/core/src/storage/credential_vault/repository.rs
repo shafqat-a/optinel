@@ -208,7 +208,7 @@ impl CredentialRepository {
 
     fn read_summary_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<CredentialSummary> {
         Ok(CredentialSummary {
-            onepassword: super::onepassword::read_mode(row)?,
+            link_mode: super::manager::read_mode(row)?,
             id: row.get("id")?,
             name: row.get("name")?,
             username: row.get("username")?,

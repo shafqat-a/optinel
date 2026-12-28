@@ -1,14 +1,14 @@
-use super::onepassword::LOCAL_PREFIX;
+use super::manager::{has_manager_prefix, provider_from_id};
 use crate::storage::StoredConnection;
 use serde::Serializer;
 use serde_json::{Value, json};
 use std::borrow::Cow;
 
-/// Strip the fields filled by 1Password on every path out of a runtime copy,
+/// Strip the fields filled by a password manager on every path out of a runtime copy,
 /// including generic serde, the SQLite repository, sync and export. Keep the
 /// credential reference so a reopened connection has to ask again.
-pub(crate) fn without_onepassword(raw: &str) -> Cow<'_, str> {
-    if !raw.contains(LOCAL_PREFIX) {
+pub(crate) fn without_managed_secrets(raw: &str) -> Cow<'_, str> {
+    if !has_manager_prefix(raw) {
         return Cow::Borrowed(raw);
     }
     let Ok(mut data) = serde_json::from_str::<Value>(raw) else {
@@ -16,9 +16,10 @@ pub(crate) fn without_onepassword(raw: &str) -> Cow<'_, str> {
         return Cow::Owned("{}".into());
     };
     let reference = &data["credential_reference"];
-    if !reference["credential_cloud_id"]
+    if reference["credential_cloud_id"]
         .as_str()
-        .is_some_and(|id| id.starts_with(LOCAL_PREFIX))
+        .and_then(provider_from_id)
+        .is_none()
     {
         return Cow::Borrowed(raw);
     }
@@ -45,7 +46,7 @@ pub(crate) fn without_onepassword(raw: &str) -> Cow<'_, str> {
 }
 
 pub(crate) fn serialize_params<S: Serializer>(raw: &str, s: S) -> Result<S::Ok, S::Error> {
-    s.serialize_str(without_onepassword(raw).as_ref())
+    s.serialize_str(without_managed_secrets(raw).as_ref())
 }
 
 // The runtime params may contain all the fields of an unlocked login.

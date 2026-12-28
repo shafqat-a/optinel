@@ -167,7 +167,7 @@ impl HomePage {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if connection_form::credential::uses_onepassword(&connection) {
+        if connection_form::credential::uses_password_manager(&connection) {
             let mut pending = connection;
             pending.params = pending.params_for_storage();
             let home = cx.weak_entity();

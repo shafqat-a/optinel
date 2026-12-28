@@ -9,6 +9,10 @@
 
 Both packages target Ubuntu 26.04 on amd64. They use the system's graphics drivers and libraries. The portable archive starts with no saved connections. Neither package contains your VPN files, credentials or a copy of your connection library.
 
+## Use LastPass
+
+Install LastPass CLI 1.6.2 or later, then run `lpass login you@example.com` with your email as the same Linux user who runs Optinel. In **Keychain → LastPass**, browse items or enter a numeric ID. See the [LastPass setup guide](docs/lastpass.md) for sign-in, supported paths and session controls.
+
 ## Use 1Password
 
 The optional [1Password plugin](docs/onepassword.md) uses the separately installed 1Password desktop app and CLI 2. Enable system authentication under **Security** and CLI integration under **Developer** in 1Password. In Optinel, open **Keychain → 1Password** to link a login, password field or SSH key.

@@ -1,6 +1,6 @@
 mod model;
-mod onepassword;
-pub use onepassword::{approve_onepassword, uses_onepassword};
+mod manager;
+pub use manager::{approve_manager_login, uses_password_manager};
 mod picker;
 mod render;
 mod reopen;

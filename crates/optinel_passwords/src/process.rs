@@ -1,7 +1,7 @@
-use crate::Error;
+use crate::{Error, Provider};
 use std::{
     io::Read,
-    path::Path,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{
         Arc,
@@ -28,8 +28,39 @@ impl Cancel {
     }
 }
 
-pub fn installed() -> bool {
-    executable().is_ok()
+pub fn installed(provider: Provider) -> bool {
+    match provider {
+        Provider::OnePassword => executable().is_ok(),
+        Provider::LastPass => lastpass_executable().is_ok(),
+    }
+}
+
+pub(crate) fn lastpass_executable() -> Result<PathBuf, Error> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        // An optional per-user install of the official CLI. Do not search
+        // PATH, the current directory or a portable data directory.
+        if let Some(home) = std::env::home_dir().filter(|p| p.is_absolute()) {
+            let path = home.join(".local/bin/lpass");
+            if let Ok(meta) = path.symlink_metadata() {
+                let mode = meta.permissions().mode();
+                if meta.is_file() && mode & 0o111 != 0 && mode & 0o022 == 0 {
+                    return Ok(path);
+                }
+            }
+        }
+        for name in [
+            "/usr/local/bin/lpass",
+            "/usr/bin/lpass",
+            "/opt/homebrew/bin/lpass",
+        ] {
+            if Path::new(name).is_file() {
+                return Ok(name.into());
+            }
+        }
+    }
+    Err(Error::LastPassMissing)
 }
 
 fn executable() -> Result<&'static Path, Error> {
@@ -55,6 +86,7 @@ struct Work<'a> {
     cancel: &'a Cancel,
     limit: usize,
     timeout: Duration,
+    provider: Provider,
 }
 
 type Bytes = Zeroizing<Vec<u8>>;
@@ -67,21 +99,84 @@ pub(crate) fn request(args: &[&str], limit: usize, cancel: &Cancel) -> Result<By
             cancel,
             limit,
             timeout: APPROVAL,
+            provider: Provider::OnePassword,
         },
     )
 }
 
-fn launch(binary: &Path, args: &[&str]) -> Result<Child, Error> {
-    let mut cmd = Command::new(binary);
+pub(crate) fn lastpass_request(
+    binary: &Path,
+) -> impl FnMut(&[&str], usize, &Cancel) -> Result<Bytes, Error> + '_ {
+    move |args, limit, cancel| {
+        let work = Work {
+            cancel,
+            limit,
+            timeout: Duration::from_secs(30),
+            provider: Provider::LastPass,
+        };
+        run(binary, args, work).map_err(|error| match error {
+            Error::Timeout => Error::LastPassTimeout,
+            Error::Unavailable => match args.first().copied() {
+                Some("status") => Error::LastPassLocked,
+                Some("ls") => Error::LastPassList,
+                Some("--version") => Error::LastPassMissing,
+                _ => Error::LastPassUnavailable,
+            },
+            other => other,
+        })
+    }
+}
+
+fn configure(cmd: &mut Command, provider: Provider) -> Result<Option<tempfile::TempDir>, Error> {
     // Use desktop app authentication. In particular, never pick up OP_SESSION,
     // OP_CONNECT, service tokens, config paths or debug flags from a terminal.
-    cmd.env_clear().env("OP_CACHE", "false");
+    cmd.env_clear();
+    match provider {
+        Provider::OnePassword => {
+            cmd.env("OP_CACHE", "false");
+            if let Some(value) = std::env::var_os("XDG_CONFIG_HOME") {
+                cmd.env("XDG_CONFIG_HOME", value);
+            }
+            Ok(None)
+        }
+        Provider::LastPass => {
+            // Only use an active agent. Never ask for a master password,
+            // including for items that need an additional reprompt.
+            cmd.env("LPASS_DISABLE_PINENTRY", "1")
+                .env("LPASS_ASKPASS", "/usr/bin/false");
+            for name in ["XDG_DATA_HOME", "XDG_CACHE_HOME"] {
+                if let Some(value) = std::env::var_os(name) {
+                    cmd.env(name, value);
+                }
+            }
+            // lpass loads saved environment overrides and command aliases
+            // before dispatch. Give it an empty private config directory,
+            // preserving only the normal agent and data locations.
+            let mut builder = tempfile::Builder::new();
+            #[cfg(unix)]
+            {
+                use std::{fs::Permissions, os::unix::fs::PermissionsExt};
+                builder.permissions(Permissions::from_mode(0o700));
+            }
+            let sandbox = builder.tempdir().map_err(|_| Error::LastPassUnavailable)?;
+            cmd.env("XDG_CONFIG_HOME", sandbox.path());
+            Ok(Some(sandbox))
+        }
+    }
+}
+
+fn launch(
+    binary: &Path,
+    args: &[&str],
+    provider: Provider,
+) -> Result<(Child, Option<tempfile::TempDir>), Error> {
+    let mut cmd = Command::new(binary);
+    let config = configure(&mut cmd, provider)?;
     for name in [
         "HOME",
         "USER",
         "LOGNAME",
         "LANG",
-        "XDG_CONFIG_HOME",
         "XDG_RUNTIME_DIR",
         "DISPLAY",
         "WAYLAND_DISPLAY",
@@ -103,19 +198,21 @@ fn launch(binary: &Path, args: &[&str]) -> Result<Child, Error> {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
     }
-    cmd.args(args)
+    let child = cmd
+        .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .map_err(|_| Error::Unavailable)
+        .map_err(|_| Error::Unavailable)?;
+    Ok((child, config))
 }
 
 fn run(binary: &Path, args: &[&str], work: Work<'_>) -> Result<Bytes, Error> {
     if work.cancel.cancelled() {
         return Err(Error::Cancelled);
     }
-    let mut child = launch(binary, args)?;
+    let (mut child, _config) = launch(binary, args, work.provider)?;
     let result = collect(&mut child, work);
     if result.is_err() {
         let _ = child.kill();
@@ -131,7 +228,7 @@ fn collect(child: &mut Child, work: Work<'_>) -> Result<Bytes, Error> {
     // Drain the pipe concurrently. A large response must never deadlock the
     // process, bypass the byte cap or leave a desktop prompt after cancellation.
     thread::Builder::new()
-        .name("1password-output".into())
+        .name("password-manager-output".into())
         .spawn(move || {
             let _ = tx.send(read_output(stdout, max));
         })

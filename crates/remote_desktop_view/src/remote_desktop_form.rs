@@ -117,7 +117,7 @@ impl RemoteDesktopFormWindow {
                 "remote-desktop-credential",
                 CredentialCapabilities::login(),
             )
-            .allow_onepassword()
+            .allow_password_manager()
             .reference(
                 editing_params
                     .as_ref()

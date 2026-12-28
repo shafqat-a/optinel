@@ -5,7 +5,7 @@ publish.workspace = true
 edition.workspace = true
 
 [dependencies]
-optinel_1password.workspace = true
+optinel_passwords.workspace = true
 optinel_vpn.workspace = true
 anyhow.workspace = true
 one-assets = { workspace = true }

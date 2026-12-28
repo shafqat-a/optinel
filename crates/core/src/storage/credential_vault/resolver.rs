@@ -47,7 +47,7 @@ impl CredentialRepository {
     pub(super) fn resolve_ssh_login(
         &self,
         mut params: SshParams,
-        access: Option<super::OnePasswordAccess>,
+        access: Option<super::ManagerAccess>,
     ) -> Result<SshParams> {
         anyhow::ensure!(
             access.is_none() || params.credential_reference.is_some(),
@@ -259,7 +259,7 @@ impl CredentialRepository {
     pub(super) fn resolve_desktop_login(
         &self,
         mut params: RemoteDesktopParams,
-        access: Option<super::OnePasswordAccess>,
+        access: Option<super::ManagerAccess>,
     ) -> Result<RemoteDesktopParams> {
         anyhow::ensure!(
             access.is_none() || params.credential_reference.is_some(),
@@ -334,8 +334,11 @@ impl CredentialRepository {
         &self,
         reference: &crate::storage::CredentialReference,
     ) -> Result<Option<crate::storage::CredentialEntry>> {
-        if reference.is_onepassword() {
-            bail!("Open this connection in Optinel to approve 1Password access.");
+        if let Some(provider) = reference.password_manager() {
+            bail!(
+                "Open this connection in Optinel to approve {} access.",
+                provider.name()
+            );
         }
         if let Some(cloud_id) = reference.credential_cloud_id.as_deref() {
             self.get_by_cloud_id(cloud_id)

@@ -97,7 +97,7 @@ impl HomePage {
         resume: impl FnOnce(&mut Self, StoredConnection, &mut Window, &mut Context<Self>) + 'static,
     ) -> bool {
         let home = cx.weak_entity();
-        connection_form::credential::approve_onepassword(
+        connection_form::credential::approve_manager_login(
             connection,
             window,
             cx,
@@ -202,7 +202,7 @@ impl HomePage {
         // client would put a temporary copy in Credential Manager.
         #[cfg(target_os = "windows")]
         if connection.connection_type == ConnectionType::Rdp
-            && !connection_form::credential::uses_onepassword(&connection)
+            && !connection_form::credential::uses_password_manager(&connection)
             && connection.network_route().is_ok_and(|route| route.is_system())
         {
             match extras.launch_remote_desktop_external(&connection) {

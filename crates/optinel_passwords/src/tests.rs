@@ -68,3 +68,51 @@ fn rejects_commands_ambiguous_paths_and_queries() {
         assert!(!valid_reference(input), "{input}");
     }
 }
+
+#[test]
+fn lastpass_links_are_bound_to_an_account_and_a_numeric_item_id() {
+    let json = r#"{"provider":"lastpass","account":"test@example.org","reference":"01234","mode":"login"}"#;
+    let link = Link::decode(json).expect("LastPass login");
+    assert_eq!(link.reference(), "01234");
+    assert_eq!(link.account(), "test@example.org");
+    assert_eq!(link.mode(), Mode::Login);
+    let encoded = link.encode_for_encryption().unwrap();
+    assert!(Link::decode(&encoded).unwrap() == link);
+    for id in [
+        "",
+        "0",
+        "00",
+        "--password",
+        "1/9",
+        "١",
+        "123ABC",
+        "123\t",
+        "server",
+        "op://a/b/password",
+        "123456789012345678901",
+    ] {
+        assert!(Link::decode(&json.replace("01234", id)).is_err(), "{id}");
+    }
+    for account in [
+        "",
+        "test",
+        "@example.org",
+        "test@",
+        "one@two@three",
+        "test x@example.org",
+    ] {
+        assert!(Link::decode(&json.replace("test@example.org", account)).is_err());
+    }
+    assert!(Link::decode(&json.replace("login", "ssh_key")).is_err());
+    assert!(Link::decode(&json.replace("lastpass", "other")).is_err());
+    assert!(Link::decode(&json.replace("lastpass", "onepassword")).is_err());
+}
+
+#[test]
+fn original_encrypted_onepassword_payloads_still_round_trip() {
+    let json = r#"{"account":"","reference":"op://v/i/password","mode":"password"}"#;
+    assert_eq!(
+        Link::decode(json).unwrap().encode_for_encryption().unwrap(),
+        json
+    );
+}

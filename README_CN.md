@@ -10,6 +10,10 @@ Optinel 使用 Rust 与 [GPUI](https://gpui.rs) 构建。可以在一个窗口�
 
 ![Optinel 首页示例](docs/apple-ui/optinel-home.png)
 
+## 使用 LastPass
+
+通过 LastPass CLI 1.6.2 或更新版本登录，在 **钥匙串 → LastPass** 中点击 **Browse** 选择条目，然后选择 **Add link**。SSH、SFTP、RDP、VNC 和 VPN 可使用登录信息或仅密码链接。详见 [LastPass 配置说明](docs/lastpass.md)。
+
 ## 使用 1Password
 
 在 **钥匙串 → 1Password** 中选择保管库条目或粘贴字段引用，点击 **Add link**。SSH、SFTP、远程桌面和 VPN 可使用这些本地链接。请参阅 [1Password 配置说明](docs/onepassword.md) 了解桌面应用和 CLI 的设置方法。

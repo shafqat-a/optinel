@@ -5,7 +5,7 @@ use optinel_vpn::Secrets;
 use std::time::Duration;
 
 mod view;
-mod onepassword;
+mod manager;
 
 pub fn connect_profile(profile: Profile, window: &mut Window, cx: &mut App) {
     show(None, Some(profile.id), window, cx);
@@ -61,7 +61,7 @@ struct Launch {
     secondary: Text,
     problem: Option<String>,
     pending: bool,
-    external_login: Option<optinel_1password::Cancel>,
+    external_login: Option<optinel_passwords::Cancel>,
     automatic: bool,
     current: Snapshot,
 }

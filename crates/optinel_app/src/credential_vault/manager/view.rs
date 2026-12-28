@@ -27,6 +27,10 @@ fn purpose(mode: Mode) -> &'static str {
 
 impl Panel {
     fn header(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let guide = match self.provider {
+            Provider::OnePassword => "https://www.1password.dev/cli/app-integration",
+            Provider::LastPass => "https://github.com/lastpass/lastpass-cli#readme",
+        };
         let (label, color) = if self.paused {
             ("Paused", cx.theme().warning)
         } else if !self.installed {
@@ -41,16 +45,14 @@ impl Panel {
             .child(div().text_sm().text_color(color).child(label))
             .child(div().flex_1())
             .child(
-                Button::new("1password-setup")
+                Button::new("manager-setup")
                     .small()
                     .ghost()
                     .label("Setup guide")
-                    .on_click(|_, _, cx| {
-                        cx.open_url("https://www.1password.dev/cli/app-integration")
-                    }),
+                    .on_click(move |_, _, cx| cx.open_url(guide)),
             )
             .child(
-                Button::new("1password-pause")
+                Button::new("manager-pause")
                     .small()
                     .label(if self.paused {
                         "Resume plugin"
@@ -74,6 +76,9 @@ impl Panel {
             (Mode::Password, "Password only"),
             (Mode::SshKey, "SSH key"),
         ] {
+            if self.provider == Provider::LastPass && mode == Mode::SshKey {
+                continue;
+            }
             let selected = self.mode == mode;
             buttons = buttons.child(
                 Button::new(label)
@@ -93,7 +98,10 @@ impl Panel {
         }
         v_flex()
             .gap_1()
-            .child(caption("Use from 1Password"))
+            .child(caption(match self.provider {
+                Provider::OnePassword => "Use from 1Password",
+                Provider::LastPass => "Use from LastPass",
+            }))
             .child(buttons)
             .child(
                 div()
@@ -106,12 +114,25 @@ impl Panel {
     fn editor(&self, cx: &mut Context<Self>) -> gpui::Div {
         let busy = self.pending.is_some();
         let reference = Input::new(&self.reference).w_full().disabled(busy);
-        let browse = Button::new("1password-browse")
+        let browse = Button::new("manager-browse")
             .label("Browse")
             .icon(IconName::Folder)
             .disabled(busy || !self.installed)
-            .on_click(cx.listener(|s, _, w, cx| s.run(Task::Vaults, w, cx)));
-        let info = "Optinel keeps the name and an encrypted link on this device. It asks before reading a secret.";
+            .on_click(cx.listener(|s, _, w, cx| s.run(Task::Browse, w, cx)));
+        let (info, account_label, reference_label, missing) = match self.provider {
+            Provider::OnePassword => (
+                "Optinel keeps the name and an encrypted link on this device. It asks before reading a secret.",
+                "Account (optional)",
+                "Field reference",
+                providers::Error::Missing,
+            ),
+            Provider::LastPass => (
+                "In a terminal, run lpass login followed by your email. Browse to link an item. Optinel asks before reading its password.",
+                "LastPass account",
+                "Item ID",
+                providers::Error::LastPassMissing,
+            ),
+        };
         v_flex()
             .w_full()
             .gap_3()
@@ -127,17 +148,17 @@ impl Panel {
                     div()
                         .text_sm()
                         .text_color(cx.theme().warning)
-                        .child(op::Error::Missing.to_string()),
+                        .child(missing.to_string()),
                 )
             })
             .child(
                 h_flex()
                     .gap_3()
                     .child(field("Keychain name", &self.name, busy))
-                    .child(field("Account (optional)", &self.account, busy)),
+                    .child(field(account_label, &self.account, busy)),
             )
             .child(
-                v_flex().gap_1().child(caption("Field reference")).child(
+                v_flex().gap_1().child(caption(reference_label)).child(
                     h_flex()
                         .gap_2()
                         .child(div().flex_1().min_w_0().child(reference))
@@ -157,17 +178,20 @@ impl Panel {
             .border_color(cx.theme().border)
             .when(editor, |row| {
                 row.child(
-                    Button::new("1password-test")
+                    Button::new("manager-test")
                         .label("Test link")
                         .ghost()
                         .disabled(busy || !self.installed)
-                        .tooltip("Ask 1Password for the selected fields and discard the result")
+                        .tooltip(format!(
+                            "Ask {} for the selected fields and discard the result",
+                            self.provider.name()
+                        ))
                         .on_click(cx.listener(|s, _, w, cx| s.run(Task::Test, w, cx))),
                 )
             })
             .child(div().flex_1())
             .child(
-                Button::new("1password-cancel")
+                Button::new("manager-cancel")
                     .ghost()
                     .label(if self.paused || !vault_unlocked() {
                         "Close"
@@ -183,7 +207,7 @@ impl Panel {
             )
             .when(editor, |row| {
                 row.child(
-                    Button::new("1password-save")
+                    Button::new("manager-save")
                         .label(if self.original.is_some() {
                             "Save changes"
                         } else {
@@ -201,9 +225,10 @@ impl Render for Panel {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let height = (window.viewport_size().height - px(295.)).max(px(155.));
         let content = if !vault_unlocked() {
-            div()
-                .text_sm()
-                .child("Unlock Optinel’s Keychain to use 1Password.")
+            div().text_sm().child(format!(
+                "Unlock Optinel’s Keychain to use {}.",
+                self.provider.name()
+            ))
         } else if self.paused {
             div()
                 .text_sm()
@@ -211,7 +236,7 @@ impl Render for Panel {
         } else if matches!(self.page, Page::Editor) {
             div().child(
                 div()
-                    .id("1password-editor")
+                    .id("manager-editor")
                     .w_full()
                     .max_h(height)
                     .overflow_y_scrollbar()
@@ -230,9 +255,7 @@ impl Render for Panel {
                     div()
                         .text_sm()
                         .text_color(cx.theme().muted_foreground)
-                        .child(
-                            "Waiting for 1Password. Check the desktop app for an approval request.",
-                        ),
+                        .child(self.provider.waiting_message()),
                 )
             })
             .when(self.checked, |v| {

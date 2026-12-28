@@ -9,8 +9,13 @@ pub(super) use connection_form::vpn::latest_connection;
 pub(super) fn pending_ssh_notice(
     config: &terminal::terminal::SshTerminalConfig,
 ) -> Option<&'static str> {
-    if config.pending_onepassword && config.pending_vpn_rule().is_none() {
-        return Some("\r\n\x1b[36mPress Enter to approve 1Password and reconnect.\x1b[0m\r\n\r\n");
+    if let (Some(provider), None) = (config.pending_manager_login, config.pending_vpn_rule()) {
+        return Some(match provider {
+            "LastPass" => {
+                "\r\n\x1b[36mPress Enter to approve LastPass and reconnect.\x1b[0m\r\n\r\n"
+            }
+            _ => "\r\n\x1b[36mPress Enter to approve 1Password and reconnect.\x1b[0m\r\n\r\n",
+        });
     }
     Some(if config.pending_vpn_rule()?.required().is_some() {
         "\r\n\x1b[36mPress Enter to reconnect through the required VPN.\x1b[0m\r\n\r\n"

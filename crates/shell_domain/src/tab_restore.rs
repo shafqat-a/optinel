@@ -141,7 +141,7 @@ fn restore_terminal(
 fn restored_ssh_connection(mut connection: StoredConnection, cx: &App) -> Option<StoredConnection> {
     if connection
         .to_ssh_params()
-        .is_ok_and(|p| p.uses_onepassword())
+        .is_ok_and(|p| p.uses_password_manager())
     {
         connection.params = connection.params_for_storage();
     } else if connection.network_route().ok()?.is_system() {
@@ -158,7 +158,7 @@ fn restore_sftp(
     let mut connection = lookup_connection(state.id.as_ref(), &["sftp-"], cx)?;
     if connection
         .to_ssh_params()
-        .is_ok_and(|p| p.uses_onepassword())
+        .is_ok_and(|p| p.uses_password_manager())
     {
         connection.params = connection.params_for_storage();
     } else {
@@ -210,7 +210,7 @@ fn restore_remote_desktop(
         .to_remote_desktop_params()
         .ok()?
         .credential_reference
-        .is_some_and(|r| r.is_onepassword());
+        .is_some_and(|r| r.is_manager_link());
     let connection = if linked {
         let mut pending = connection;
         pending.params = pending.params_for_storage();

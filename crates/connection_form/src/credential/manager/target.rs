@@ -28,7 +28,7 @@ impl Destination {
             && self
                 .via
                 .iter()
-                .all(|hop| optinel_1password::valid_label(hop))
+                .all(|hop| optinel_passwords::valid_label(hop))
     }
 
     pub(super) fn from_connection(connection: &StoredConnection) -> Option<Self> {
@@ -38,7 +38,7 @@ impl Destination {
                 let p = connection.to_ssh_params().ok()?;
                 let r = p
                     .credential_reference
-                    .filter(CredentialReference::is_onepassword)?;
+                    .filter(CredentialReference::is_manager_link)?;
                 if let Some(jump) = p.jump_server {
                     hops.push(format!("Jump host  ·  {}", address(&jump.host, jump.port)));
                 }
@@ -52,7 +52,7 @@ impl Destination {
                 let gateway = p.effective_rdp_settings().gateway;
                 let r = p
                     .credential_reference
-                    .filter(CredentialReference::is_onepassword)?;
+                    .filter(CredentialReference::is_manager_link)?;
                 if gateway.mode != one_core::storage::RdpGatewayMode::Disabled {
                     hops.push(format!(
                         "RD Gateway  ·  {}",
@@ -83,7 +83,7 @@ impl Destination {
 
 fn valid_host(name: &str) -> bool {
     name.len() <= 255
-        && optinel_1password::valid_label(name)
+        && optinel_passwords::valid_label(name)
         && !name
             .chars()
             .any(|c| c.is_whitespace() || matches!(c, '/' | '\\' | '@'))
@@ -129,7 +129,7 @@ pub(super) fn validate(
             route
                 .context()
                 .and_then(|id| profiles.find(id))
-                .is_some_and(|p| optinel_1password::valid_label(&p.name)),
+                .is_some_and(|p| optinel_passwords::valid_label(&p.name)),
             "Check the selected VPN in Connections."
         );
     }

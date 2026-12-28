@@ -18,12 +18,13 @@ impl CredentialVaultView {
     }
 
     pub(super) fn open_edit(&mut self, id: i64, window: &mut Window, cx: &mut Context<Self>) {
-        if self
+        if let Some(provider) = self
             .summaries
             .iter()
-            .any(|s| s.id == id && s.onepassword.is_some())
+            .find(|s| s.id == id)
+            .and_then(|s| s.password_manager())
         {
-            self.open_onepassword(Some(id), window, cx);
+            self.open_password_manager((provider, Some(id)), window, cx);
             return;
         }
         let result = self
@@ -101,7 +102,8 @@ impl CredentialVaultView {
         let linked = self
             .summaries
             .iter()
-            .any(|s| s.id == id && s.onepassword.is_some());
+            .find(|s| s.id == id)
+            .and_then(|s| s.password_manager());
         let (title, body, action) = removal_text(linked, &name);
         let storage_manager = self.storage_manager.clone();
         let view = cx.entity().clone();
@@ -126,12 +128,16 @@ impl CredentialVaultView {
     }
 }
 
-fn removal_text(linked: bool, name: &str) -> (String, String, String) {
-    if linked {
+fn removal_text(
+    linked: Option<optinel_passwords::Provider>,
+    name: &str,
+) -> (String, String, String) {
+    if let Some(provider) = linked {
+        let provider = provider.name();
         return (
-            "Remove 1Password link?".into(),
+            format!("Remove {provider} link?"),
             format!(
-                "Remove “{name}” from Optinel’s Keychain? The item will stay in your 1Password vault."
+                "Remove “{name}” from Optinel’s Keychain? The item will stay in your {provider} vault."
             ),
             "Remove link".into(),
         );
@@ -188,7 +194,7 @@ fn delete_credential(
             let summary = repo.get_summary(id).map_err(|error| error.to_string())?;
             let cloud_id = summary
                 .as_ref()
-                .filter(|summary| summary.onepassword.is_none())
+                .filter(|summary| summary.link_mode.is_none())
                 .and_then(|summary| summary.cloud_id.clone());
             let last_synced_at = summary.and_then(|summary| summary.last_synced_at);
             check_vpn_dependency(id)?;

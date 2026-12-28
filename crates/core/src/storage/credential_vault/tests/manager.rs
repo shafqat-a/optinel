@@ -1,6 +1,6 @@
 use super::{test_repository, with_master_key};
 use crate::storage::{CredentialEntry, traits::Repository};
-use optinel_1password::{Link, Mode};
+use optinel_passwords::{Link, Mode};
 
 fn link(mode: Mode) -> Link {
     Link::new("team.example", "op://Lab/Example/login", mode).unwrap()
@@ -11,7 +11,7 @@ fn link_is_encrypted_local_only_and_unavailable_to_generic_exports() {
     with_master_key(|| {
         let (_temp, db, repo) = test_repository();
         let id = repo
-            .save_onepassword(None, "Work", &link(Mode::Login))
+            .save_manager_link(None, "Work", &link(Mode::Login))
             .unwrap();
         let summary = repo.get_summary(id).unwrap().unwrap();
         assert!(summary.has_password && !summary.sync_enabled && !summary.forward_to_agent);
@@ -49,8 +49,8 @@ fn links_follow_key_rotation_and_are_not_resolved_during_listing() {
     with_master_key(|| {
         let (_temp, db, repo) = test_repository();
         let original = link(Mode::Login);
-        let id = repo.save_onepassword(None, "Work", &original).unwrap();
-        assert!(repo.onepassword_link(id).unwrap().unwrap().link == original);
+        let id = repo.save_manager_link(None, "Work", &original).unwrap();
+        assert!(repo.manager_link(id).unwrap().unwrap().link == original);
         crate::storage::master_key_rotation::re_encrypt_secrets(
             &db,
             "credential-vault-test-key",
@@ -59,13 +59,22 @@ fn links_follow_key_rotation_and_are_not_resolved_during_listing() {
         .unwrap();
         crate::crypto::clear_master_key();
         assert!(repo.get_summary(id).unwrap().unwrap().has_username());
-        assert!(repo.onepassword_link(id).is_err());
+        assert!(repo.manager_link(id).is_err());
         crate::crypto::set_master_key_for_session("new-key-for-test").unwrap();
-        assert!(repo.onepassword_link(id).unwrap().unwrap().link == original);
-        repo.pause_onepassword(true).unwrap();
-        assert!(repo.onepassword_paused().unwrap());
-        repo.pause_onepassword(false).unwrap();
-        assert!(!repo.onepassword_paused().unwrap());
+        assert!(repo.manager_link(id).unwrap().unwrap().link == original);
+        repo.pause_manager(optinel_passwords::Provider::OnePassword, true)
+            .unwrap();
+        assert!(
+            repo.manager_paused(optinel_passwords::Provider::OnePassword)
+                .unwrap()
+        );
+        repo.pause_manager(optinel_passwords::Provider::OnePassword, false)
+            .unwrap();
+        assert!(
+            !repo
+                .manager_paused(optinel_passwords::Provider::OnePassword)
+                .unwrap()
+        );
     });
 }
 
@@ -75,7 +84,7 @@ fn linking_requires_optinel_unlock_and_valid_local_name() {
     crate::crypto::clear_master_key();
     let (_temp, _, repo) = test_repository();
     assert!(
-        repo.save_onepassword(None, "Work", &link(Mode::Password))
+        repo.save_manager_link(None, "Work", &link(Mode::Password))
             .is_err()
     );
 }
@@ -86,7 +95,7 @@ fn local_link_labels_cannot_reorder_the_destination() {
         let (_temp, _, repo) = test_repository();
         for name in ["", "first\nsecond", "foo\u{202e}example", "foo\u{2028}site"] {
             assert!(
-                repo.save_onepassword(None, name, &link(Mode::Password))
+                repo.save_manager_link(None, name, &link(Mode::Password))
                     .is_err()
             );
         }
@@ -100,20 +109,20 @@ fn editing_a_link_preserves_identity_and_never_replaces_an_ordinary_entry() {
         let mut ordinary = CredentialEntry::new("Local");
         let local = repo.insert(&mut ordinary).unwrap();
         assert!(
-            repo.save_onepassword(Some(local), "Work", &link(Mode::Login))
+            repo.save_manager_link(Some(local), "Work", &link(Mode::Login))
                 .is_err()
         );
         assert!(
-            repo.save_onepassword(None, "  ", &link(Mode::Login))
+            repo.save_manager_link(None, "  ", &link(Mode::Login))
                 .is_err()
         );
         let id = repo
-            .save_onepassword(None, "Work", &link(Mode::SshKey))
+            .save_manager_link(None, "Work", &link(Mode::SshKey))
             .unwrap();
         let before = repo.get_summary(id).unwrap().unwrap();
         assert!(before.has_private_key_content && !before.has_password);
         assert_eq!(
-            repo.save_onepassword(Some(id), "Rename", &link(Mode::SshKey))
+            repo.save_manager_link(Some(id), "Rename", &link(Mode::SshKey))
                 .unwrap(),
             id
         );

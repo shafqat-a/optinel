@@ -3152,7 +3152,7 @@ impl StoredConnection {
     /// 防止绕过 `StoredConnection::new_ssh` 的调用路径意外泄漏临时凭据。
     pub fn params_for_storage(&self) -> String {
         if let std::borrow::Cow::Owned(params) =
-            super::credential_vault::without_onepassword(&self.params)
+            super::credential_vault::without_managed_secrets(&self.params)
         {
             let mut safe = self.clone();
             safe.params = params;

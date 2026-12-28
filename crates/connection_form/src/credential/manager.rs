@@ -11,10 +11,10 @@ use gpui_component::{
     v_flex,
 };
 use one_core::storage::{
-    ConnectionType, CredentialReference, CredentialRepository, GlobalStorageState, OnePasswordLink,
+    ConnectionType, CredentialReference, CredentialRepository, GlobalStorageState, ManagerLink,
     StoredConnection,
 };
-use optinel_1password::{Cancel, Mode};
+use optinel_passwords::{Cancel, Mode};
 use std::sync::Arc;
 
 mod target;
@@ -26,7 +26,7 @@ struct Approval {
     destination: Destination,
     connection: StoredConnection,
     repo: Arc<CredentialRepository>,
-    selected: OnePasswordLink,
+    selected: ManagerLink,
     resume: Option<Resume>,
     pending: Option<Cancel>,
     problem: Option<String>,
@@ -43,12 +43,12 @@ impl Drop for Approval {
     }
 }
 
-pub fn uses_onepassword(connection: &StoredConnection) -> bool {
+pub fn uses_password_manager(connection: &StoredConnection) -> bool {
     Destination::from_connection(connection).is_some()
 }
 
 /// A true return means this action belongs to the dialog (or was denied).
-pub fn approve_onepassword(
+pub fn approve_manager_login(
     connection: &StoredConnection,
     window: &mut Window,
     cx: &mut App,
@@ -66,6 +66,7 @@ pub fn approve_onepassword(
             return true;
         }
     };
+    let action = selected.link.provider().action();
     let view = cx.new(|_| Approval {
         destination,
         connection: connection.clone(),
@@ -77,7 +78,7 @@ pub fn approve_onepassword(
     });
     window.open_dialog(cx, move |dialog, window, _| {
         dialog
-            .title("Use 1Password")
+            .title(action)
             .w(window.rem_size() * 29.0)
             .overlay_closable(false)
             .on_ok(|_, _, _| false)
@@ -90,13 +91,13 @@ fn prepare(
     connection: &StoredConnection,
     destination: &Destination,
     cx: &App,
-) -> Result<(Arc<CredentialRepository>, OnePasswordLink)> {
+) -> Result<(Arc<CredentialRepository>, ManagerLink)> {
     validate(connection, destination, cx)?;
     let repo = cx
         .try_global::<GlobalStorageState>()
         .and_then(|s| s.storage.get::<CredentialRepository>())
         .ok_or_else(|| anyhow!("Keychain is unavailable."))?;
-    let selected = repo.authorize_onepassword(&destination.reference)?;
+    let selected = repo.authorize_manager_login(&destination.reference)?;
     ensure!(
         destination.protocol == "SSH" || selected.link.mode() != Mode::SshKey,
         "Choose a password for this desktop."
@@ -107,7 +108,7 @@ fn prepare(
 impl Approval {
     fn check(&self, cx: &App) -> Result<()> {
         validate(&self.connection, &self.destination, cx)?;
-        self.repo.check_onepassword_link(&self.selected)
+        self.repo.check_manager_link(&self.selected)
     }
 
     fn proceed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -135,7 +136,7 @@ impl Approval {
                 }
                 let connection = result.and_then(|access| {
                     s.check(cx)?;
-                    s.repo.resolve_onepassword(&s.connection, access)
+                    s.repo.resolve_managed(&s.connection, access)
                 });
                 match connection {
                     Ok(connection) => s.finish(connection, window, cx),
@@ -228,7 +229,7 @@ impl Render for Approval {
                     div()
                         .text_sm()
                         .text_color(theme.muted_foreground)
-                        .child("Waiting for 1Password. Approve the request in the desktop app."),
+                        .child(self.selected.link.provider().waiting_message()),
                 )
             })
             .when_some(self.problem.clone(), |v, error| {
@@ -239,7 +240,7 @@ impl Render for Approval {
                     .justify_end()
                     .gap_2()
                     .child(
-                        Button::new("cancel-1password")
+                        Button::new("cancel-manager-login")
                             .label("Cancel")
                             .ghost()
                             .on_click(cx.listener(|s, _, w, cx| {
@@ -250,12 +251,12 @@ impl Render for Approval {
                             })),
                     )
                     .child(
-                        Button::new("approve-1password")
+                        Button::new("approve-manager-login")
                             .primary()
                             .label(if self.problem.is_some() {
                                 "Try again"
                             } else {
-                                "Use 1Password"
+                                self.selected.link.provider().action()
                             })
                             .disabled(pending)
                             .on_click(cx.listener(|s, _, w, cx| s.proceed(w, cx))),

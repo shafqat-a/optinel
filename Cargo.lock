@@ -2089,7 +2089,7 @@ dependencies = [
  "gpui-fast",
  "one-assets",
  "one-core",
- "optinel_1password",
+ "optinel_passwords",
  "optinel_vpn",
  "rust-i18n",
  "serde_json",
@@ -9442,7 +9442,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "one-assets",
  "one-ui",
- "optinel_1password",
+ "optinel_passwords",
  "optinel_vpn",
  "otp",
  "parking_lot",
@@ -9619,7 +9619,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "optinel_1password"
+name = "optinel_passwords"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -9673,7 +9673,7 @@ dependencies = [
  "one-assets",
  "one-core",
  "one-ui",
- "optinel_1password",
+ "optinel_passwords",
  "optinel_runtime",
  "optinel_vpn",
  "percent-encoding",

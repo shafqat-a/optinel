@@ -4,20 +4,43 @@ use super::{
 };
 use crate::storage::manager::now;
 use anyhow::{Result, ensure};
-use optinel_1password::{Link, Mode};
+use optinel_passwords::{Link, Mode, Provider};
 use rusqlite::{OptionalExtension, params};
 use uuid::Uuid;
 use zeroize::Zeroizing;
 
-pub(super) const LOCAL_PREFIX: &str = "local-1password-";
+// Keep the legacy encrypted column names so old 1Password links, local-only
+// constraints, rotation and the export filters continue to work unchanged.
+const ONE_PASSWORD: &str = "local-1password-";
+const LAST_PASS: &str = "local-lastpass-";
+
+fn prefix(provider: Provider) -> &'static str {
+    match provider {
+        Provider::OnePassword => ONE_PASSWORD,
+        Provider::LastPass => LAST_PASS,
+    }
+}
+
+pub(super) fn has_manager_prefix(raw: &str) -> bool {
+    raw.contains(ONE_PASSWORD) || raw.contains(LAST_PASS)
+}
+
+pub(super) fn provider_from_id(id: &str) -> Option<Provider> {
+    [Provider::OnePassword, Provider::LastPass]
+        .into_iter()
+        .find(|p| id.starts_with(prefix(*p)))
+}
 
 /// A local opaque identity travels in the existing credential reference. It
 /// must never identify a credential by an integer ID on another computer.
 impl CredentialReference {
-    pub fn is_onepassword(&self) -> bool {
+    pub fn is_manager_link(&self) -> bool {
+        self.password_manager().is_some()
+    }
+    pub fn password_manager(&self) -> Option<Provider> {
         self.credential_cloud_id
             .as_deref()
-            .is_some_and(|id| id.starts_with(LOCAL_PREFIX))
+            .and_then(provider_from_id)
     }
 }
 
@@ -40,7 +63,7 @@ pub(super) fn read_mode(row: &rusqlite::Row<'_>) -> rusqlite::Result<Option<Mode
 }
 
 #[derive(Clone, PartialEq, Eq)]
-pub struct OnePasswordLink {
+pub struct ManagerLink {
     pub id: i64,
     pub name: String,
     pub link: Link,
@@ -48,7 +71,7 @@ pub struct OnePasswordLink {
     version: String,
 }
 
-impl OnePasswordLink {
+impl ManagerLink {
     pub fn matches(&self, reference: &CredentialReference) -> bool {
         reference.credential_id == self.id
             && reference.credential_cloud_id.as_ref() == Some(&self.identity)
@@ -56,45 +79,56 @@ impl OnePasswordLink {
 }
 
 impl CredentialRepository {
-    pub fn onepassword_paused(&self) -> Result<bool> {
+    pub fn manager_paused(&self, provider: Provider) -> Result<bool> {
         self.conn.with_connection(|db| {
             Ok(db.query_row(
-                "SELECT paused FROM onepassword_settings WHERE id = 1",
+                match provider {
+                    Provider::OnePassword => "SELECT paused FROM onepassword_settings WHERE id = 1",
+                    Provider::LastPass => "SELECT paused FROM lastpass_settings WHERE id = 1",
+                },
                 [],
                 |r| r.get(0),
             )?)
         })
     }
 
-    pub fn pause_onepassword(&self, paused: bool) -> Result<()> {
+    pub fn pause_manager(&self, provider: Provider, paused: bool) -> Result<()> {
         self.conn.with_connection(|db| {
             ensure!(
                 db.execute(
-                    "UPDATE onepassword_settings SET paused = ?1 WHERE id = 1",
+                    match provider {
+                        Provider::OnePassword =>
+                            "UPDATE onepassword_settings SET paused = ?1 WHERE id = 1",
+                        Provider::LastPass =>
+                            "UPDATE lastpass_settings SET paused = ?1 WHERE id = 1",
+                    },
                     [paused]
                 )? == 1,
-                "Could not change 1Password settings."
+                "Could not change {} settings.",
+                provider.name()
             );
             Ok(())
         })
     }
 
-    pub fn save_onepassword(&self, id: Option<i64>, name: &str, link: &Link) -> Result<i64> {
+    pub fn save_manager_link(&self, id: Option<i64>, name: &str, link: &Link) -> Result<i64> {
         let name = name.trim();
         ensure!(
-            name.len() <= 256 && optinel_1password::valid_label(name),
+            name.len() <= 256 && optinel_passwords::valid_label(name),
             "Enter a short name for this Keychain link."
         );
         let encoded = Zeroizing::new(link.encode_for_encryption()?);
         let encrypted = encrypt_secret(Some(&encoded))?;
         let mode = mode_id(link.mode());
+        let prefix = prefix(link.provider());
         let time = now();
         self.conn.with_connection(|db| {
             if let Some(id) = id {
                 let changed = db.execute(
                     "UPDATE credential_entries SET name=?1,onepassword=?2,updated_at=?3
-                     WHERE id=?4 AND onepassword IS NOT NULL AND onepassword_mode=?5",
-                    params![name, encrypted, time, id, mode],
+                     WHERE id=?4 AND onepassword IS NOT NULL AND onepassword_mode=?5
+                     AND substr(cloud_id,1,length(?6))=?6",
+                    params![name, encrypted, time, id, mode, prefix],
                 )?;
                 ensure!(
                     changed == 1,
@@ -102,7 +136,7 @@ impl CredentialRepository {
                 );
                 return Ok(id);
             }
-            let identity = format!("{LOCAL_PREFIX}{}", Uuid::new_v4());
+            let identity = format!("{prefix}{}", Uuid::new_v4());
             db.execute(
                 "INSERT INTO credential_entries
               (name,onepassword,onepassword_mode,cloud_id,created_at,updated_at)
@@ -114,7 +148,7 @@ impl CredentialRepository {
     }
 
     /// Only used when the user opens the link editor or initiates a connection.
-    pub fn onepassword_link(&self, id: i64) -> Result<Option<OnePasswordLink>> {
+    pub fn manager_link(&self, id: i64) -> Result<Option<ManagerLink>> {
         let row = self.conn.with_connection(|db| {
             Ok(db
                 .query_row(
@@ -138,12 +172,12 @@ impl CredentialRepository {
         let decoded = Zeroizing::new(decrypt_secret(Some(version.clone()))?.unwrap_or_default());
         let link = Link::decode(&decoded)?;
         ensure!(
-            identity.starts_with(LOCAL_PREFIX)
+            provider_from_id(&identity) == Some(link.provider())
                 && Some(link.mode()) == mode
-                && optinel_1password::valid_label(&name),
-            "Invalid local 1Password link. Create a new one in Keychain."
+                && optinel_passwords::valid_label(&name),
+            "Invalid password manager link. Create a new one in Keychain."
         );
-        Ok(Some(OnePasswordLink {
+        Ok(Some(ManagerLink {
             id,
             name,
             link,

@@ -4,7 +4,7 @@ version = "0.15.2"
 edition = "2024"
 
 [dependencies]
-optinel_1password.workspace = true
+optinel_passwords.workspace = true
 optinel_vpn.workspace = true
 one-assets = { workspace = true }
 anyhow.workspace = true

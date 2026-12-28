@@ -1,7 +1,7 @@
 use gpui::{AppContext, Context, Entity, EventEmitter, SharedString, Window};
 use gpui_component::{
     IndexPath,
-    select::{SelectEvent, SelectState},
+    select::{SearchableVec, SelectEvent, SelectState},
 };
 use one_core::storage::{CredentialReference, CredentialSummary};
 
@@ -15,7 +15,7 @@ use super::{
 pub struct CredentialPickerConfig {
     pub(super) capabilities: CredentialCapabilities,
     pub(super) reference: Option<CredentialReference>,
-    allow_onepassword: bool,
+    allow_password_manager: bool,
 }
 
 impl CredentialPickerConfig {
@@ -23,13 +23,13 @@ impl CredentialPickerConfig {
         Self {
             capabilities,
             reference: None,
-            allow_onepassword: false,
+            allow_password_manager: false,
         }
     }
 
     /// Only offer external links at a destination with an interactive approval step.
-    pub fn allow_onepassword(mut self) -> Self {
-        self.allow_onepassword = true;
+    pub fn allow_password_manager(mut self) -> Self {
+        self.allow_password_manager = true;
         self
     }
 
@@ -44,13 +44,15 @@ pub enum CredentialPickerEvent {
     Changed,
 }
 
+pub(super) type PickerItems = SearchableVec<CredentialSelectItem>;
+
 pub struct CredentialReferencePicker {
-    pub(super) select: Entity<SelectState<Vec<CredentialSelectItem>>>,
+    pub(super) select: Entity<SelectState<PickerItems>>,
     pub(super) summaries: Vec<CredentialSummary>,
     pub(super) capabilities: CredentialCapabilities,
     pub(super) reference: Option<CredentialReference>,
     pub(super) load_error: Option<SharedString>,
-    allow_onepassword: bool,
+    allow_password_manager: bool,
 }
 
 impl EventEmitter<CredentialPickerEvent> for CredentialReferencePicker {}
@@ -75,7 +77,7 @@ pub(crate) fn create_credential_picker_with_summaries<T: 'static>(
 }
 
 fn supported_summaries(mut items: Vec<CredentialSummary>, allow: bool) -> Vec<CredentialSummary> {
-    items.retain(|item| allow || item.onepassword.is_none());
+    items.retain(|item| allow || item.link_mode.is_none());
     items
 }
 
@@ -102,7 +104,7 @@ fn subscribe_to_select<T: 'static>(
     cx.subscribe_in(
         &select,
         window,
-        move |_, _, event: &SelectEvent<Vec<CredentialSelectItem>>, _, cx| {
+        move |_, _, event: &SelectEvent<PickerItems>, _, cx| {
             let SelectEvent::Confirm(Some(value)) = event else {
                 return;
             };
@@ -123,7 +125,7 @@ impl CredentialReferencePicker {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let summaries = supported_summaries(summaries, config.allow_onepassword);
+        let summaries = supported_summaries(summaries, config.allow_password_manager);
         let reference = normalized_reference(config.reference, config.capabilities, &summaries);
         let selected = selected_value(reference.as_ref());
         let items = credential_select_items(&summaries, config.capabilities, reference.as_ref());
@@ -131,13 +133,14 @@ impl CredentialReferencePicker {
             .iter()
             .position(|item| item.value() == &selected)
             .map(IndexPath::new);
-        let select =
-            cx.new(|cx| SelectState::new(items, selected_index, window, cx).searchable(true));
+        let select = cx.new(|cx| {
+            SelectState::new(PickerItems::new(items), selected_index, window, cx).searchable(true)
+        });
         Self {
             select,
             summaries,
             capabilities: config.capabilities,
-            allow_onepassword: config.allow_onepassword,
+            allow_password_manager: config.allow_password_manager,
             reference,
             load_error,
         }
@@ -188,7 +191,7 @@ impl CredentialReferencePicker {
 
     pub fn reload(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (summaries, load_error) = load_summaries(cx);
-        self.summaries = supported_summaries(summaries, self.allow_onepassword);
+        self.summaries = supported_summaries(summaries, self.allow_password_manager);
         self.load_error = load_error;
         self.reference =
             normalized_reference(self.reference.take(), self.capabilities, &self.summaries);
@@ -221,7 +224,7 @@ impl CredentialReferencePicker {
         let items =
             credential_select_items(&self.summaries, self.capabilities, self.reference.as_ref());
         self.select.update(cx, |state, cx| {
-            state.set_items(items, window, cx);
+            state.set_items(PickerItems::new(items), window, cx);
             state.set_selected_value(&selected, window, cx);
         });
         cx.notify();

@@ -6,8 +6,8 @@ use crate::{
 use serde::Deserialize;
 use zeroize::Zeroizing;
 
-const METADATA_LIMIT: usize = 16 * 1024 * 1024;
-const FIELD_LIMIT: usize = 64 * 1024;
+pub(crate) const METADATA_LIMIT: usize = 16 * 1024 * 1024;
+pub(crate) const FIELD_LIMIT: usize = 64 * 1024;
 const CATEGORIES: &str = "Login,Password,Server,Database,SSH Key";
 
 #[derive(Clone, Deserialize)]
@@ -50,7 +50,8 @@ pub struct Resolved {
     pub mode: Mode,
 }
 
-type Run<'a> = &'a mut dyn FnMut(&[&str], usize, &Cancel) -> Result<Zeroizing<Vec<u8>>, Error>;
+pub(crate) type Run<'a> =
+    &'a mut dyn FnMut(&[&str], usize, &Cancel) -> Result<Zeroizing<Vec<u8>>, Error>;
 
 fn account_args<'a>(args: &mut Vec<&'a str>, account: &'a str) -> Result<(), Error> {
     check_account(account)?;
@@ -116,11 +117,18 @@ fn parse_vaults(bytes: &[u8]) -> Result<Vec<Vault>, Error> {
 }
 
 pub fn resolve(link: &Link, cancel: &Cancel) -> Result<Resolved, Error> {
-    read_with((link, true), cancel, &mut request)
+    resolve_fields(link, true, cancel)
 }
 
 pub fn password(link: &Link, cancel: &Cancel) -> Result<Resolved, Error> {
-    read_with((link, false), cancel, &mut request)
+    resolve_fields(link, false, cancel)
+}
+
+fn resolve_fields(link: &Link, full: bool, cancel: &Cancel) -> Result<Resolved, Error> {
+    match link.provider() {
+        crate::Provider::OnePassword => read_with((link, full), cancel, &mut request),
+        crate::Provider::LastPass => crate::lastpass::read(link, full, cancel),
+    }
 }
 
 fn read_with((link, full): (&Link, bool), cancel: &Cancel, run: Run) -> Result<Resolved, Error> {

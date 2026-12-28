@@ -1,19 +1,19 @@
 use super::*;
 use gpui_component::dialog::DialogButtonProps;
-use one_core::storage::OnePasswordLink;
-use optinel_1password::{Cancel, Mode};
+use one_core::storage::ManagerLink;
+use optinel_passwords::{Cancel, Mode};
 use std::sync::Arc;
 
 #[derive(Clone)]
 struct Approval {
     profile: Profile,
     repository: Arc<CredentialRepository>,
-    primary: Option<OnePasswordLink>,
-    secondary: Option<OnePasswordLink>,
+    primary: Option<ManagerLink>,
+    secondary: Option<ManagerLink>,
 }
 
 impl Approval {
-    fn links(&self) -> impl Iterator<Item = &OnePasswordLink> {
+    fn links(&self) -> impl Iterator<Item = &ManagerLink> {
         self.primary.iter().chain(self.secondary.iter())
     }
 
@@ -27,7 +27,7 @@ impl Approval {
             .ok_or_else(|| anyhow::anyhow!("Keychain is unavailable."))?;
         let link = |id: Option<i64>, label: Option<&str>| {
             id.filter(|_| label.is_some())
-                .map(|id| repository.onepassword_link(id))
+                .map(|id| repository.manager_link(id))
                 .transpose()
                 .map(Option::flatten)
         };
@@ -52,9 +52,9 @@ impl Approval {
             "The VPN changed. Select the profile again."
         );
         ensure!(
-            optinel_1password::valid_label(&self.profile.name)
+            optinel_passwords::valid_label(&self.profile.name)
                 && (self.profile.gateway.is_empty()
-                    || optinel_1password::valid_label(&self.profile.gateway)),
+                    || optinel_passwords::valid_label(&self.profile.gateway)),
             "Check the VPN name and gateway before requesting a password."
         );
         for link in self.links() {
@@ -62,9 +62,18 @@ impl Approval {
                 link.link.mode() != Mode::SshKey,
                 "Choose a password for this VPN."
             );
-            self.repository.check_onepassword_link(link)?;
+            self.repository.check_manager_link(link)?;
         }
         Ok(())
+    }
+
+    fn action(&self) -> &'static str {
+        let mut links = self.links().map(|link| link.link.provider());
+        match (links.next(), links.next()) {
+            (Some(primary), Some(secondary)) if primary != secondary => "Use both providers",
+            (Some(provider), _) => provider.action(),
+            _ => "Connect",
+        }
     }
 
     fn prompt(&self) -> String {
@@ -73,7 +82,15 @@ impl Approval {
             (self.profile.secondary_label(), &self.secondary),
         ]
         .into_iter()
-        .filter_map(|(label, link)| Some(format!("{} from “{}”", label?, link.as_ref()?.name)))
+        .filter_map(|(label, link)| {
+            let selected = link.as_ref()?;
+            Some(format!(
+                "{} from “{}” · {}",
+                label?,
+                selected.name,
+                selected.link.provider().name()
+            ))
+        })
         .collect::<Vec<_>>()
         .join("\n");
         let host = if self.profile.gateway.is_empty() {
@@ -90,7 +107,7 @@ impl Approval {
             (&self.secondary, &mut secrets.secondary),
         ] {
             if let Some(link) = link {
-                let result = optinel_1password::password(&link.link, &cancel)?;
+                let result = optinel_passwords::password(&link.link, &cancel)?;
                 *slot = result.secret.as_str().to_owned();
             }
         }
@@ -113,12 +130,12 @@ impl Launch {
             let owner = owner.clone();
             let plan = plan.clone();
             dialog
-                .title("Use 1Password for this VPN?")
+                .title(format!("{} for this VPN?", plan.action()))
                 .child(plan.prompt())
                 .confirm()
                 .button_props(
                     DialogButtonProps::default()
-                        .ok_text("Use 1Password")
+                        .ok_text(plan.action())
                         .cancel_text("Cancel")
                         .show_cancel(true),
                 )

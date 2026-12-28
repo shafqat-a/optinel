@@ -154,6 +154,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "20261228000001",
         include_str!("../../migrations/20261228000001_onepassword.sql"),
     ),
+    (
+        "20261228000002",
+        include_str!("../../migrations/20261228000002_lastpass.sql"),
+    ),
 ];
 
 pub fn run_migrations(conn: &Connection) -> Result<()> {

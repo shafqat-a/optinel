@@ -25,7 +25,7 @@ impl Panel {
                 .filter(|(_, v)| matches_query(&v.name, &v.id, &query))
                 .map(|(i, _)| i)
                 .collect(),
-            Page::Items(_) => self
+            Page::Items(_) | Page::LastPassItems => self
                 .items
                 .iter()
                 .enumerate()
@@ -48,11 +48,23 @@ impl Panel {
         }
         match self.page {
             Page::Vaults => self.run(Task::Items(i), window, cx),
-            Page::Items(vault) => {
-                let (Some(item), Some(vault)) = (self.items.get(i), self.vaults.get(vault)) else {
+            Page::Items(_) | Page::LastPassItems => {
+                let Some(item) = self.items.get(i) else {
                     return;
                 };
-                let link = item.link(self.account.read(cx).value().trim(), vault);
+                let email = self.account.read(cx).value();
+                let link = match self.page {
+                    Page::Items(index) => {
+                        let Some(vault) = self.vaults.get(index) else {
+                            return;
+                        };
+                        item.link(email.trim(), vault)
+                    }
+                    Page::LastPassItems => {
+                        Provider::LastPass.link(email.trim(), &item.id, self.mode)
+                    }
+                    _ => return,
+                };
                 match link {
                     Ok(link) => self.fill_link(link, item.title.clone(), window, cx),
                     Err(e) => {
@@ -94,7 +106,7 @@ impl Panel {
 
     fn row(&self, i: usize, cx: &mut Context<Self>) -> impl IntoElement {
         let (icon, name, category, id) = match self.page {
-            Page::Items(_) => {
+            Page::Items(_) | Page::LastPassItems => {
                 let v = &self.items[i];
                 (
                     IconName::Key,
@@ -104,6 +116,7 @@ impl Panel {
                         "PASSWORD" => "Password",
                         "SERVER" => "Server",
                         "DATABASE" => "Database",
+                        "LASTPASS" => "Item",
                         _ => "Login",
                     },
                     &v.id,
@@ -114,10 +127,14 @@ impl Panel {
                 (IconName::Folder, v.name.clone(), "Vault", &v.id)
             }
         };
-        let suffix = &id[id.len().saturating_sub(5)..];
+        let suffix = if self.provider == Provider::LastPass {
+            id.as_str()
+        } else {
+            &id[id.len().saturating_sub(5)..]
+        };
         let detail = format!("{category}  ·  {suffix}");
         let label = format!("{name}, {detail}");
-        Button::new(("1password-choice", i))
+        Button::new(("manager-choice", i))
             .ghost()
             .w_full()
             .h(rems(2.6))
@@ -147,6 +164,7 @@ impl Panel {
         let total = choices.len();
         let (title, back) = match self.page {
             Page::Items(i) => (self.vaults[i].name.clone(), Page::Vaults),
+            Page::LastPassItems => ("Choose a LastPass item".into(), Page::Editor),
             _ => ("Choose a vault".into(), Page::Editor),
         };
         let count = if total > SHOW {
@@ -166,7 +184,7 @@ impl Panel {
                 h_flex()
                     .gap_2()
                     .child(
-                        Button::new("1password-back")
+                        Button::new("manager-back")
                             .icon(IconName::ArrowLeft)
                             .ghost()
                             .small()
@@ -197,7 +215,7 @@ impl Panel {
             )
             .child(
                 div()
-                    .id("1password-choices")
+                    .id("manager-choices")
                     .w_full()
                     .h((height - px(84.)).max(px(110.)).min(px(320.)))
                     .overflow_y_scrollbar()

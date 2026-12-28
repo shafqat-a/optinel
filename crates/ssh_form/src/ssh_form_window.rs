@@ -1452,7 +1452,7 @@ impl SshFormWindow {
                 "ssh-credential",
                 credential_capabilities_for_auth(auth_method),
             )
-            .allow_onepassword()
+            .allow_password_manager()
             .reference(credential_reference),
             window,
             cx,
@@ -2293,13 +2293,13 @@ impl SshFormWindow {
         if !params
             .credential_reference
             .as_ref()
-            .is_some_and(|r| r.is_onepassword())
+            .is_some_and(|r| r.is_manager_link())
         {
             return false;
         }
         let request = StoredConnection::new_ssh("SSH".into(), params.clone(), None);
         let form = cx.weak_entity();
-        connection_form::credential::approve_onepassword(
+        connection_form::credential::approve_manager_login(
             &request,
             window,
             cx,

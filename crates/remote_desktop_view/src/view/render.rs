@@ -553,7 +553,7 @@ impl Render for RemoteDesktopView {
                                         )
                                     } else if self.waiting_for_login() {
                                         SharedString::from(
-                                            "Reconnect to approve 1Password for this desktop.",
+                                            "Reconnect to approve the linked desktop login.",
                                         )
                                     } else if let Some(reason) = self.tab_route.blocked_reason() {
                                         SharedString::from(reason)

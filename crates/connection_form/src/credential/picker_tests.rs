@@ -23,7 +23,7 @@ impl Render for PickerTestRoot {
 fn summary() -> CredentialSummary {
     CredentialSummary {
         id: 42,
-        onepassword: None,
+        link_mode: None,
         name: "Production".to_string(),
         username: Some("root".to_string()),
         has_password: true,
@@ -84,11 +84,11 @@ fn only_interactive_pickers_offer_external_credentials(cx: &mut TestAppContext) 
     for interactive in [false, true] {
         let form = with_picker(cx, move |window, cx| {
             let mut login = summary();
-            login.onepassword = Some(optinel_1password::Mode::Login);
+            login.link_mode = Some(optinel_passwords::Mode::Login);
             let config = CredentialPickerConfig::new("test", CredentialCapabilities::login());
             create_credential_picker_with_summaries(
                 if interactive {
-                    config.allow_onepassword()
+                    config.allow_password_manager()
                 } else {
                     config
                 },
@@ -102,6 +102,36 @@ fn only_interactive_pickers_offer_external_credentials(cx: &mut TestAppContext) 
             assert_eq!(picker.summaries.len(), usize::from(interactive));
         });
     }
+}
+
+#[gpui::test]
+fn picker_filters_by_provider_or_name_and_keeps_the_credential_id(cx: &mut TestAppContext) {
+    use gpui_component::{IndexPath, select::SelectDelegate};
+
+    let window = cx.add_empty_window();
+    window.update(|window, cx| {
+        let mut linked = summary();
+        linked.id = 71;
+        linked.name = "Private desktop".into();
+        linked.link_mode = Some(optinel_passwords::Mode::Login);
+        linked.cloud_id = Some("local-lastpass-test".into());
+        let mut items: super::picker::PickerItems = super::credential_select_items(
+            &[summary(), linked],
+            CredentialCapabilities::login(),
+            None,
+        )
+        .into();
+        for query in ["dEsKtop", "LastPass"] {
+            items.perform_search(query, window, cx).detach();
+            assert_eq!(items.items_count(0), 1);
+            let entry = items.item(IndexPath::new(0)).unwrap();
+            assert_eq!(entry.value(), &CredentialSelectValue::Credential(71));
+        }
+        items.perform_search("no such entry", window, cx).detach();
+        assert_eq!(items.items_count(0), 0);
+        items.perform_search("", window, cx).detach();
+        assert_eq!(items.items_count(0), 3);
+    });
 }
 
 #[gpui::test]

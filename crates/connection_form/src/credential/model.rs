@@ -43,7 +43,7 @@ impl CredentialCapabilities {
     }
 
     fn for_summary(self, summary: &CredentialSummary) -> Self {
-        if self.ssh_links && summary.onepassword.is_some() {
+        if self.ssh_links && summary.link_mode.is_some() {
             Self::all()
         } else {
             self
@@ -273,8 +273,8 @@ fn normalize_auth_fields(
 
 fn has_applicable_field(summary: &CredentialSummary, capabilities: CredentialCapabilities) -> bool {
     let capabilities = capabilities.for_summary(summary);
-    if let Some(mode) = summary.onepassword {
-        use optinel_1password::Mode;
+    if let Some(mode) = summary.link_mode {
+        use optinel_passwords::Mode;
         return match mode {
             Mode::Login => capabilities.username && capabilities.password,
             Mode::Password => capabilities.password,

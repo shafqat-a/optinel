@@ -1,4 +1,4 @@
-//! Manage the opt-in 1Password provider from the existing Keychain tab.
+//! Manage the opt-in password managers from the Keychain tab.
 use super::{CredentialVaultView, vault_unlocked};
 use gpui::{App, Context, Entity, WeakEntity, Window, div, prelude::*, px, rems};
 use gpui_component::{
@@ -13,9 +13,9 @@ use gpui_component::{
 use one_assets::IconName;
 use one_core::{
     connection_notifier::{ConnectionDataEvent, emit_connection_event},
-    storage::{CredentialRepository, OnePasswordLink},
+    storage::{CredentialRepository, ManagerLink},
 };
-use optinel_1password::{self as op, Cancel, Link, Mode, Item, Vault};
+use optinel_passwords::{self as providers, Provider, Cancel, Link, Mode, Item, Vault};
 use std::sync::Arc;
 
 mod browser;
@@ -25,9 +25,10 @@ mod view;
 type Field = Entity<InputState>;
 
 struct Panel {
+    provider: Provider,
     parent: WeakEntity<CredentialVaultView>,
     repository: Arc<CredentialRepository>,
-    original: Option<OnePasswordLink>,
+    original: Option<ManagerLink>,
     name: Field,
     suggested_name: Option<String>,
     reference: Field,
@@ -49,12 +50,13 @@ enum Page {
     Editor,
     Vaults,
     Items(usize),
+    LastPassItems,
 }
 
 impl CredentialVaultView {
-    pub(super) fn open_onepassword(
+    pub(super) fn open_password_manager(
         &mut self,
-        id: Option<i64>,
+        (provider, id): (Provider, Option<i64>),
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
@@ -64,18 +66,19 @@ impl CredentialVaultView {
                 if vault_unlocked() {
                     _ = parent.update(cx, |s, cx| {
                         s.reload(cx);
-                        s.open_onepassword(id, w, cx);
+                        s.open_password_manager((provider, id), w, cx);
                     });
                 }
             });
             return;
         }
         let settings = self.repository().and_then(|repo| {
-            let paused = repo.onepassword_paused().map_err(|e| e.to_string())?;
+            let paused = repo.manager_paused(provider).map_err(|e| e.to_string())?;
             let link = id
                 .map(|id| {
-                    repo.onepassword_link(id)
+                    repo.manager_link(id)
                         .map_err(|e| e.to_string())?
+                        .filter(|l| l.link.provider() == provider)
                         .ok_or_else(|| "The selected link is no longer available.".to_string())
                 })
                 .transpose()?;
@@ -89,10 +92,11 @@ impl CredentialVaultView {
             }
         };
         let parent = cx.weak_entity();
-        let panel = cx.new(|cx| Panel::new((parent, repository, paused, original), window, cx));
+        let panel =
+            cx.new(|cx| Panel::new((parent, repository, provider, paused, original), window, cx));
         window.open_dialog(cx, move |dialog, window, _| {
             dialog
-                .title("1Password")
+                .title(provider.name())
                 .w(window.rem_size() * 36.0)
                 .overlay_closable(false)
                 // The search input handles Return. Do not dismiss the editor with it.
@@ -112,11 +116,12 @@ fn input(value: &str, hint: &str, window: &mut Window, cx: &mut App) -> Field {
 
 impl Panel {
     fn new(
-        (parent, repository, paused, original): (
+        (parent, repository, provider, paused, original): (
             WeakEntity<CredentialVaultView>,
             Arc<CredentialRepository>,
+            Provider,
             bool,
-            Option<OnePasswordLink>,
+            Option<ManagerLink>,
         ),
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -130,13 +135,19 @@ impl Panel {
         );
         let reference = input(
             defaults.map_or("", |s| s.link.reference()),
-            "op://vault/item/password",
+            match provider {
+                Provider::OnePassword => "op://vault/item/password",
+                Provider::LastPass => "Numeric ID or choose Browse",
+            },
             window,
             cx,
         );
         let account = input(
             defaults.map_or("", |s| s.link.account()),
-            "Sign-in address or ID",
+            match provider {
+                Provider::OnePassword => "Sign-in address or ID",
+                Provider::LastPass => "Email or use Browse",
+            },
             window,
             cx,
         );
@@ -165,6 +176,7 @@ impl Panel {
         Self {
             parent,
             repository,
+            provider,
             original,
             name,
             suggested_name: None,
@@ -179,12 +191,12 @@ impl Panel {
             problem: None,
             checked: false,
             paused,
-            installed: op::installed(),
+            installed: providers::installed(provider),
         }
     }
 
-    fn link(&self, cx: &App) -> Result<Link, op::Error> {
-        Link::new(
+    fn link(&self, cx: &App) -> Result<Link, providers::Error> {
+        self.provider.link(
             self.account.read(cx).value().trim(),
             self.reference.read(cx).value().trim(),
             self.mode,
@@ -195,7 +207,7 @@ impl Panel {
         if self.pending.is_some() {
             return;
         }
-        match self.repository.pause_onepassword(!self.paused) {
+        match self.repository.pause_manager(self.provider, !self.paused) {
             Ok(()) => {
                 self.paused = !self.paused;
                 self.vaults.clear();
@@ -215,13 +227,13 @@ impl Panel {
         }
         let before = self.original.as_ref().map(|s| s.id);
         let result = (|| -> anyhow::Result<i64> {
-            self.repository.ensure_onepassword_available()?;
+            self.repository.ensure_manager_available(self.provider)?;
             if let Some(original) = self.original.as_ref() {
-                self.repository.check_onepassword_link(original)?;
+                self.repository.check_manager_link(original)?;
             }
             let link = self.link(cx)?;
             self.repository
-                .save_onepassword(before, &self.name.read(cx).value(), &link)
+                .save_manager_link(before, &self.name.read(cx).value(), &link)
         })();
         let credential_id = match result {
             Ok(id) => id,
@@ -240,7 +252,8 @@ impl Panel {
         let _ = self.parent.update(cx, |view, cx| view.reload(cx));
         window.close_dialog(cx);
         window.push_notification(
-            Notification::success("1Password link saved in Keychain.").autohide(true),
+            Notification::success(format!("{} link saved in Keychain.", self.provider.name()))
+                .autohide(true),
             cx,
         );
     }

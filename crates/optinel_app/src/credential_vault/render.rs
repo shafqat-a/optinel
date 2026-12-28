@@ -10,6 +10,7 @@ use gpui_component::{
 };
 use one_assets::IconName;
 use one_core::storage::CredentialSummary;
+use optinel_passwords::Provider;
 use one_ui::fonts::InterfaceText;
 use rust_i18n::t;
 
@@ -51,6 +52,8 @@ impl Render for CredentialVaultView {
                     .child(
                         h_flex()
                             .items_center()
+                            .flex_wrap()
+                            .min_w_0()
                             .gap_2()
                             .child(
                                 Button::new("credential-vault-add")
@@ -62,16 +65,21 @@ impl Render for CredentialVaultView {
                                         view.open_create(window, cx);
                                     })),
                             )
-                            .child(
-                                Button::new("credential-vault-1password")
-                                    .icon(IconName::Key)
-                                    .label("1Password")
-                                    .small()
-                                    .tooltip("Link a login or manage the 1Password plugin")
-                                    .on_click(cx.listener(|view, _, window, cx| {
-                                        view.open_onepassword(None, window, cx)
-                                    })),
-                            )
+                            .children([Provider::OnePassword, Provider::LastPass].into_iter().map(
+                                |provider| {
+                                    Button::new(provider.name())
+                                        .icon(IconName::Key)
+                                        .label(provider.name())
+                                        .small()
+                                        .tooltip(format!(
+                                            "Link a login or manage the {} plugin",
+                                            provider.name()
+                                        ))
+                                        .on_click(cx.listener(move |view, _, window, cx| {
+                                            view.open_password_manager((provider, None), window, cx)
+                                        }))
+                                },
+                            ))
                             .child(
                                 Button::new("credential-vault-refresh")
                                     .icon(IconName::Refresh)
@@ -343,10 +351,13 @@ fn credential_row(
     let edit_id = button_id("credential-edit", id);
     let delete_id = button_id("credential-delete", id);
     let name = summary.name.clone();
-    let username = match summary.onepassword {
-        Some(optinel_1password::Mode::Login) => "1Password · Username and password".to_string(),
-        Some(optinel_1password::Mode::Password) => "1Password · Password only".to_string(),
-        Some(optinel_1password::Mode::SshKey) => "1Password · SSH private key".to_string(),
+    let provider = summary
+        .password_manager()
+        .map_or("Password manager", |p| p.name());
+    let username = match summary.link_mode {
+        Some(optinel_passwords::Mode::Login) => format!("{provider} · Username and password"),
+        Some(optinel_passwords::Mode::Password) => format!("{provider} · Password only"),
+        Some(optinel_passwords::Mode::SshKey) => format!("{provider} · SSH private key"),
         None => summary
             .username
             .clone()
@@ -424,7 +435,7 @@ fn credential_row(
 }
 
 fn capability_chips(summary: &CredentialSummary, cx: &gpui::App) -> Vec<gpui::AnyElement> {
-    if summary.onepassword.is_some() {
+    if summary.link_mode.is_some() {
         return Vec::new();
     }
     let mut chips: Vec<gpui::AnyElement> = Vec::new();

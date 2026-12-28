@@ -14,7 +14,7 @@ mod left_remote;
 mod left_remote_state;
 mod local_volume;
 mod mfa;
-mod onepassword;
+mod manager;
 mod ssh_config;
 
 use context_menu_handler::ContextMenuHandler;
@@ -2260,7 +2260,7 @@ impl SftpView {
         if self.close_state.is_closing() {
             return;
         }
-        if self.waiting_for_onepassword() {
+        if self.waiting_for_password_manager() {
             self.set_connection_state(ConnectionState::Disconnected { error: None }, cx);
             self.set_connection_active(false, cx);
             return;
@@ -6828,7 +6828,7 @@ impl SftpView {
         let waiting_for_login = matches!(
             self.connection_state,
             ConnectionState::Disconnected { error: None }
-        ) && self.waiting_for_onepassword();
+        ) && self.waiting_for_password_manager();
         let error_msg = match &self.connection_state {
             ConnectionState::Disconnected { error } => error.clone(),
             _ => None,
@@ -6873,7 +6873,13 @@ impl SftpView {
                                 if is_connecting {
                                     t!("Connection.connecting").to_string()
                                 } else if waiting_for_login {
-                                    "1Password".to_string()
+                                    self.stored_connection
+                                        .to_ssh_params()
+                                        .ok()
+                                        .and_then(|p| p.credential_reference)
+                                        .and_then(|r| r.password_manager())
+                                        .map_or("Keychain", |provider| provider.name())
+                                        .to_owned()
                                 } else {
                                     t!("Connection.disconnected").to_string()
                                 },
@@ -8909,7 +8915,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn restored_onepassword_link_does_not_start_a_transport(cx: &mut TestAppContext) {
+    fn restored_manager_link_does_not_start_a_transport(cx: &mut TestAppContext) {
         let dir = tempfile::tempdir().unwrap();
         let (_provider, _executor, view, _window) =
             sftp_view_fixture_for(cx, &dir, restored_link());
@@ -8924,7 +8930,7 @@ mod tests {
     }
 
     #[gpui::test]
-    fn restored_onepassword_link_accepts_only_the_latest_approval_once(cx: &mut TestAppContext) {
+    fn restored_manager_link_accepts_only_the_latest_approval_once(cx: &mut TestAppContext) {
         let dir = tempfile::tempdir().unwrap();
         let pending = restored_link();
         let mut params = pending.to_ssh_params().unwrap();
@@ -8943,7 +8949,7 @@ mod tests {
                     assert!(!cancelled(ready.clone(), window, cx));
                     assert!(current(ready.clone(), window, cx));
                     assert!(!current(ready, window, cx));
-                    assert!(!view.read(cx).waiting_for_onepassword());
+                    assert!(!view.read(cx).waiting_for_password_manager());
                 })
                 .unwrap();
         });

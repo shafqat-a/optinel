@@ -15,7 +15,7 @@ if [[ ${1:-} != --isolate ]]; then
     export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-3}
     export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="$script --isolate"
     exec cargo +1.97.0 --config .cargo/english.toml test --locked --lib \
-        -p optinel_1password -p workspace_explorer -p x11_component -p one-core -p optinel_app \
+        -p optinel_passwords -p workspace_explorer -p x11_component -p one-core -p optinel_app \
         -p db -p sftp -p sftp_view -p shell_domain -p db_view -p terminal_view -p ssh -p connection_tunnel \
         -p app_kit -p connection-form -p remote_desktop -p ssh_form -p remote_desktop_view \
         -p domain_api -p terminal -p public_mcp -p extension-runtime -p universal-plugins \
@@ -31,7 +31,7 @@ case ${binary##*/} in
     x11_component-*)
         filters=(bundle::tests::)
         ;;
-    optinel_1password-*)
+    optinel_passwords-*)
         filters=()
         ;;
     one_core-*)
@@ -58,7 +58,7 @@ case ${binary##*/} in
         filters=(server_copy_auth::tests:: server_copy_direct::tests::)
         ;;
     sftp_view-*)
-        filters=(restored_onepassword_link ssh_config::tests)
+        filters=(restored_manager_link ssh_config::tests)
         ;;
     shell_domain-*)
         filters=(tab_restore::tests remote_desktop_window::tests)

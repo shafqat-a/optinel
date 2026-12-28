@@ -9,14 +9,14 @@ use std::rc::Rc;
 type ApprovalCallback = Rc<dyn Fn(StoredConnection, &mut Window, &mut gpui::App) -> bool>;
 
 impl SftpView {
-    pub(super) fn waiting_for_onepassword(&self) -> bool {
+    pub(super) fn waiting_for_password_manager(&self) -> bool {
         self.stored_connection
             .to_ssh_params()
-            .is_ok_and(|p| p.waiting_for_onepassword())
+            .is_ok_and(|p| p.waiting_for_password_manager())
     }
 
     pub(super) fn request_reconnect(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !credential::uses_onepassword(&self.stored_connection) {
+        if !credential::uses_password_manager(&self.stored_connection) {
             return self.reconnect(cx);
         }
         let mut pending = self.stored_connection.clone();
@@ -43,14 +43,14 @@ impl SftpView {
                         {
                             return false;
                         }
-                        view.resume_onepassword(ready, cx)
+                        view.resume_managed(ready, cx)
                     })
                     .unwrap_or(false)
             },
         )
     }
 
-    fn resume_onepassword(&mut self, ready: StoredConnection, cx: &mut Context<Self>) -> bool {
+    fn resume_managed(&mut self, ready: StoredConnection, cx: &mut Context<Self>) -> bool {
         let Ok(resolved) = ssh_config::resolve_ssh_connection(&ready) else {
             self.set_connection_error("Could not load the file transfer settings.".into(), cx);
             return false;
