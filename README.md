@@ -57,6 +57,10 @@ cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
 
 See [the local build notes](APPLE-UI.md) for the laptop toolchain and install paths, and [CONTRIBUTING.md](CONTRIBUTING.md) for platform dependencies. Update this fork by building from source. Public release links and package managers for Navop distribute the original project.
 
+## Evaluate cascade-v1
+
+The [standalone encryption module](crates/optinel_cascade/README.md) includes interoperability tests and a 100-iteration comparison with AES-256-GCM. It uses synthetic data and leaves the desktop vault format unchanged.
+
 ## Public MCP and upstream CLI
 
 Optinel can expose host-authoritative tools to Codex, Claude, and other MCP clients. Enable **Settings > General > MCP > MCP Server**, choose Safe / Confirm / Auto, and limit exposed tools under **Tool Exposure**. The server binds to a loopback-only port and authenticates clients with a user-only discovery token.

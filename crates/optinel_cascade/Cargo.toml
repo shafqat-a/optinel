@@ -1,0 +1,33 @@
+[package]
+name = "optinel-cascade"
+version = "0.1.0"
+edition = "2024"
+publish = false
+repository = "https://github.com/shafqat-a/optinel"
+description = "Experimental Optinel cascade-v1 authenticated encryption and comparison harness"
+
+# Keep the experiment and its native build dependency out of the desktop build.
+[workspace]
+resolver = "3"
+
+[dependencies]
+chacha20 = { version = "0.10.2", features = ["xchacha", "zeroize"] }
+cipher = { version = "0.5.2", features = ["zeroize"] }
+getrandom = "0.4"
+zeroize = "1.9"
+
+[build-dependencies]
+cc = "1.2"
+pkg-config = "0.3"
+
+[dev-dependencies]
+# Also wipe the AES key schedule in the comparison harness.
+aes = { version = "0.8.4", features = ["zeroize"] }
+aes-gcm = { version = "=0.10.3", features = ["zeroize"] }
+hex-literal = "1.1"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"

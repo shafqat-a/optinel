@@ -57,6 +57,10 @@ cargo +1.97.0 --config .cargo/english.toml run --locked -p optinel
 
 详见 [本地构建说明](APPLE-UI.md) 和 [开发指南](CONTRIBUTING.md)。此分支通过本地构建更新。上游的安装包和更新源仍属于原项目。
 
+## 评估 cascade-v1
+
+[独立加密模块](crates/optinel_cascade/README.md) 包含互操作性测试和与 AES-256-GCM 的 100 次性能对比。测试使用合成数据，保留桌面端现有的密钥库格式。
+
 ## Public MCP 和上游 CLI
 
 Optinel 可以把宿主侧的工具开放给 Codex、Claude 和其他 MCP 客户端。在 **设置 > 通用 > MCP > MCP Server** 启用，选择 Safe / Confirm / Auto 权限档位，并在 **Tool Exposure** 中限定工具范围。服务只监听回环地址，客户端需使用仅当前用户可读的发现令牌。
