@@ -97,12 +97,12 @@ stage_desktop() {
     mkdir -p "$docs/docs/apple-ui" "$docs/scripts/linux" "$app"
     install -m644 "$src"/{NOTICE,LICENSE-APACHE,NAVOP_LICENSE} "$docs/"
     install -m644 "$src/crates/core/assets/open-sans/OFL.txt" "$docs/OpenSans-OFL.txt"
-    install -m644 "$src/docs/vpn.md" "$src/docs/onepassword.md" "$src/docs/lastpass.md" "$src/docs/vault-security.md" "$docs/docs/"
+    install -m644 "$src/docs/vpn.md" "$src/docs/onepassword.md" "$src/docs/lastpass.md" "$src/docs/vault-security.md" "$src/docs/mikrotik.md" "$docs/docs/"
     install -m644 "$src/LINUX.md" "$docs/README.md"
     install -Dm644 "$src/scripts/vpn-lab/README.md" "$docs/scripts/vpn-lab/README.md"
     mkdir -p "$docs/docs/design/vpn"
     install -m644 "$src/docs/design/vpn/preview.html" "$docs/docs/design/vpn/"
-    install -m644 "$src"/docs/apple-ui/optinel-{1password,lastpass,create,drop,mixed,multi,picker,required}.png "$docs/docs/apple-ui/"
+    install -m644 "$src"/docs/apple-ui/optinel-{1password,lastpass,mikrotik,create,drop,mixed,multi,picker,required}.png "$docs/docs/apple-ui/"
     install -m644 "$src/scripts/linux/zz-optinel.conf" "$docs/scripts/linux/"
     cp -a "$docs/." "$app/"
     install -m755 "$pkg/usr/bin/optinel" "$app/optinel"
@@ -137,7 +137,7 @@ Homepage: https://github.com/shafqat-a/optinel
 Depends: ${deps#shlibs:Depends=}, libvulkan1, libfontconfig1, libx11-xcb1
 Recommends: xdg-utils, ca-certificates
 Suggests: gnome-keyring | kwallet6, 1password-cli, lastpass-cli (>= 1.6.2), python3-gi, gir1.2-nm-1.0, iproute2, bubblewrap, network-manager, network-manager-openvpn, network-manager-l2tp, network-manager-sstp, network-manager-strongswan, openconnect, network-manager-openconnect, network-manager-openconnect-gnome, vpnc-scripts
-Description: Manage SSH, remote desktops, VPNs and databases
+Description: Manage SSH, remote desktops, MikroTik routers, VPNs and databases
  Optinel was forked from NavOps. https://github.com/feigeCode/navop
 EOF
     cat "$docs"/{NOTICE,LICENSE-APACHE,NAVOP_LICENSE,OpenSans-OFL.txt} >"$docs/copyright"

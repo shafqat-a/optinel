@@ -10,6 +10,12 @@ Optinel is a native desktop workspace for SSH, remote desktops, databases, termi
 
 ![Optinel home screen with sample connections](docs/apple-ui/optinel-home.png)
 
+## Manage a MikroTik router
+
+Open **New Connection → MikroTik** and choose **REST · HTTPS** or **API-SSL**. Each router tab can use its own VPN. Choose **Explore offline** to try editing records and arranging table columns with sample data. See the [MikroTik guide](docs/mikrotik.md) for service ports, trusted certificates and supported changes.
+
+![MikroTik in Optinel with a simulated router](docs/apple-ui/optinel-mikrotik.png)
+
 ## Link a LastPass login
 
 Sign in through LastPass CLI 1.6.2 or later. Open **Keychain → LastPass**, choose **Browse** and select **Add link**. You can use a login or just the password in SSH, SFTP, RDP, VNC and VPN profiles. See [LastPass setup and access](docs/lastpass.md).

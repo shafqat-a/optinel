@@ -17,6 +17,7 @@ pub struct MasterKeyRotationStats {
     /// Rows actually changed. Reading an authenticated current record is a no-op.
     pub changed: usize,
     pub providers: usize,
+    pub routers: usize,
 }
 
 struct CredentialSecrets {
@@ -65,7 +66,10 @@ pub fn re_encrypt_secrets(
         changed += rotate_personal_conflicts(&transaction, &conflicts, old_key, new_key)?;
         let (providers, updated) = rotate_providers(&transaction, (old_key, new_key))?;
         changed += updated;
+        let (routers, updated) = super::routers::rotate(&transaction, (old_key, new_key))?;
+        changed += updated;
         let stats = MasterKeyRotationStats {
+            routers,
             providers,
             connections: connections.len(),
             credentials: credential_count,

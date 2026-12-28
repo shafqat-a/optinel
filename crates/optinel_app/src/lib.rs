@@ -47,6 +47,7 @@ mod master_key_flow;
 #[cfg(feature = "shell")]
 mod monitor_tab;
 mod navigation_applications;
+mod mikrotik_tab;
 mod vpn_tab;
 mod optinel_app;
 mod persistent_connection_sidebar;

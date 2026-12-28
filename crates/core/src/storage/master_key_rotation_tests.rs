@@ -402,3 +402,87 @@ fn explicit_upgrade_rolls_back_on_corrupt_data_or_conflicting_operation() {
         );
     });
 }
+
+#[test]
+fn saved_routers_bind_password_to_target_and_follow_rotation() {
+    use super::routers::{RouterRepository, Password};
+    use optinel_mikrotik::Profile;
+    use zeroize::Zeroizing;
+    with_legacy_vault(|db, _| {
+        let repo = RouterRepository::new(db.clone());
+        let mut p = Profile::new("edge.example", "operator").unwrap();
+        p.name = "Engine room".into();
+        let first = repo
+            .save(
+                &p,
+                None,
+                Password::Replace(Zeroizing::new("example-test-input".into())),
+            )
+            .unwrap();
+        let raw = db
+            .with_connection(|c| {
+                Ok(c.query_row("SELECT payload FROM optinel_routers", [], |r| {
+                    r.get::<_, String>(0)
+                })?)
+            })
+            .unwrap();
+        assert!(raw.starts_with("ENC:C1:"));
+        for plain in [
+            "example-test-input",
+            "edge.example",
+            "Engine room",
+            "operator",
+        ] {
+            assert!(!raw.contains(plain));
+        }
+        assert!(repo.list().unwrap()[0].has_password);
+        assert_eq!(
+            repo.password(&first).unwrap().as_str(),
+            "example-test-input"
+        );
+        p.host = "other.example".into();
+        assert!(repo.save(&p, Some(first.revision), Password::Keep).is_err());
+        let mut changed = first.clone();
+        changed.profile = p.clone();
+        assert!(repo.password(&changed).is_err());
+        let stats = re_encrypt_secrets(db, OLD_KEY, NEW_KEY).unwrap();
+        assert_eq!(stats.routers, 1);
+        assert!(repo.password(&first).is_err());
+        re_encrypt_secrets(db, NEW_KEY, OLD_KEY).unwrap();
+        assert_eq!(
+            repo.password(&first).unwrap().as_str(),
+            "example-test-input"
+        );
+        let next = repo
+            .save(&p, Some(first.revision), Password::Forget)
+            .unwrap();
+        assert!(!next.has_password);
+        assert!(repo.password(&first).is_err());
+        assert!(repo.remove(&first).is_err());
+        repo.remove(&next).unwrap();
+        assert!(repo.list().unwrap().is_empty());
+    });
+}
+
+#[test]
+fn tampered_and_locked_routers_never_fall_back_to_plaintext_or_partial_updates() {
+    use super::routers::{RouterRepository, Password};
+    use optinel_mikrotik::Profile;
+    with_legacy_vault(|db, _| {
+        let repo = RouterRepository::new(db.clone());
+        let p = Profile::new("router.example", "test").unwrap();
+        let saved = repo.save(&p, None, Password::Forget).unwrap();
+        let before = raw_connection_params(db);
+        db.with_connection(|c| Ok(c.execute("UPDATE optinel_routers SET payload='damaged'", [])?))
+            .unwrap();
+        assert!(repo.list().is_err());
+        assert!(re_encrypt_secrets(db, OLD_KEY, NEW_KEY).is_err());
+        assert_eq!(before, raw_connection_params(db));
+        crypto::clear_in_memory_master_key_for_tests();
+        assert!(
+            repo.save(&p, Some(saved.revision), Password::Forget)
+                .is_err()
+        );
+        assert!(repo.remove(&saved).is_err());
+    });
+}

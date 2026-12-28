@@ -8,6 +8,8 @@ You can open the same private address through different networks at the same tim
 
 For credentials stored in [LastPass](lastpass.md) or [1Password](onepassword.md), create a local Keychain link first. Choose **Keychain** in the VPN editor, then select the linked password field. The login for the SSH or RDP destination can use a different item.
 
+In [MikroTik](mikrotik.md), choose an active VPN in **Network** on the router sign-in form. Each router tab has an independent session. A saved required route must be explicitly changed and saved before connecting through another network.
+
 ## Define a VPN
 
 1. Click the **shield** in the left sidebar and choose **New VPN**. You can also choose **New Connection → VPN**.

@@ -32,6 +32,7 @@ pub(crate) enum Field {
     ProviderHeaders = 10,
     ProviderProxy = 11,
     GlobalProxy = 12,
+    Router = 13,
     Export = 250,
     Verifier = 251,
 }
@@ -59,6 +60,7 @@ impl Field {
             Self::ProviderHeaders,
             Self::ProviderProxy,
             Self::GlobalProxy,
+            Self::Router,
             Self::Export,
             Self::Verifier,
         ]

@@ -205,6 +205,31 @@ impl HomePage {
         true
     }
 
+    pub(crate) fn add_mikrotik_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let home = cx.weak_entity();
+        let tabs = self.active_tab_container(cx);
+        window.defer(cx, move |window, cx| {
+            tabs.update(cx, |tabs, cx| {
+                tabs.activate_or_add_tab_lazy(
+                    "mikrotik",
+                    |window, cx| {
+                        let unlock =
+                            std::rc::Rc::new(move |window: &mut Window, cx: &mut gpui::App| {
+                                let _ = home.update(cx, |home, cx| {
+                                    home.show_encryption_key_dialog(window, cx)
+                                });
+                            });
+                        let view =
+                            cx.new(|cx| crate::mikrotik_tab::RouterTab::new(unlock, window, cx));
+                        TabItem::new("mikrotik", "home", view)
+                    },
+                    window,
+                    cx,
+                );
+            });
+        });
+    }
+
     pub(crate) fn add_vpn_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let tabs = self.active_tab_container(cx);
         let home = cx.weak_entity();

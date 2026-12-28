@@ -10,6 +10,7 @@ edition.workspace = true
 [dependencies]
 optinel_passwords.workspace = true
 optinel_vpn.workspace = true
+optinel_mikrotik.workspace = true
 one-assets = { workspace = true }
 gpui = { workspace = true }
 gpui_platform = { workspace = true }

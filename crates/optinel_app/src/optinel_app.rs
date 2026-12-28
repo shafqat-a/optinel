@@ -2066,6 +2066,13 @@ impl OptinelApp {
             window.defer(cx, move |window, cx| {
                 home.update(cx, |home, cx| home.add_credential_vault_tab(window, cx));
             });
+        } else if std::env::var_os("OPTINEL_OPEN_MIKROTIK").is_some()
+            && crate::product::supports_shell_domain()
+        {
+            let home = home_page.clone();
+            window.defer(cx, move |window, cx| {
+                home.update(cx, |home, cx| home.add_mikrotik_tab(window, cx));
+            });
         } else if std::env::var_os("OPTINEL_OPEN_VPNS").as_deref()
             == Some(std::ffi::OsStr::new("1"))
             && crate::product::supports_shell_domain()

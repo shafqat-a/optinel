@@ -34,7 +34,7 @@ impl HomePage {
         self.show_encryption_key_dialog(window, cx);
     }
 
-    pub(super) fn show_encryption_key_dialog(
+    pub(crate) fn show_encryption_key_dialog(
         &mut self,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -312,7 +312,7 @@ mod tests {
     fn startup_lock_dialog_cannot_be_dismissed_and_does_not_prefill_the_key() {
         let source = include_str!("encryption.rs");
         let dialog = source
-            .split("pub(super) fn show_encryption_key_dialog(")
+            .split("pub(crate) fn show_encryption_key_dialog(")
             .nth(1)
             .and_then(|source| {
                 source
@@ -333,7 +333,7 @@ mod tests {
         let source = include_str!("encryption.rs");
         let flow = include_str!("../../../../crates/app_kit/src/vault/master_key_flow.rs");
         let dialog = source
-            .split("pub(super) fn show_encryption_key_dialog(")
+            .split("pub(crate) fn show_encryption_key_dialog(")
             .nth(1)
             .and_then(|source| {
                 source
@@ -352,7 +352,7 @@ mod tests {
     fn unlocking_master_key_installs_deferred_tab_restore_after_reloading_connections() {
         let source = include_str!("encryption.rs");
         let dialog = source
-            .split("pub(super) fn show_encryption_key_dialog(")
+            .split("pub(crate) fn show_encryption_key_dialog(")
             .nth(1)
             .and_then(|source| {
                 source
@@ -388,7 +388,7 @@ mod tests {
     fn master_key_setup_and_unlock_surface_persistence_failures() {
         let source = include_str!("encryption.rs");
         let dialog = source
-            .split("pub(super) fn show_encryption_key_dialog(")
+            .split("pub(crate) fn show_encryption_key_dialog(")
             .nth(1)
             .and_then(|source| {
                 source
@@ -407,7 +407,7 @@ mod tests {
         // 否则它会与独立的「修改主密钥」入口弹出同一个表单。
         let source = include_str!("encryption.rs");
         let dialog = source
-            .split("pub(super) fn show_encryption_key_dialog(")
+            .split("pub(crate) fn show_encryption_key_dialog(")
             .nth(1)
             .and_then(|source| {
                 source

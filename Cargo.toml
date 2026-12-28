@@ -39,6 +39,7 @@ members = [
     "crates/port_forwarding",
     "crates/connection_tunnel",
     "crates/optinel_passwords",
+    "crates/optinel_mikrotik",
     "crates/optinel_vpn",
     "crates/connection_form",
     "crates/port_forwarding_view",
@@ -208,6 +209,7 @@ workspace_explorer = { path = "crates/workspace_explorer" }
 port_forwarding = { path = "crates/port_forwarding" }
 connection_tunnel = { path = "crates/connection_tunnel" }
 optinel_passwords = { path = "crates/optinel_passwords" }
+optinel_mikrotik = { path = "crates/optinel_mikrotik" }
 optinel-cascade = { path = "crates/optinel_cascade" }
 optinel_vpn = { path = "crates/optinel_vpn" }
 connection-form = { path = "crates/connection_form" }

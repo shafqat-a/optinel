@@ -100,6 +100,12 @@ pub fn reset_master_key_data(scope: ResetScope, cx: &mut App) -> Result<ResetOut
     let mut deleted = Vec::new();
     let mut failed = Vec::new();
 
+    if let Err(error) =
+        one_core::storage::routers::RouterRepository::new(connection.clone()).clear_for_reset()
+    {
+        failed.push(format!("MikroTik profiles: {error}"));
+    }
+
     let mut clear_table = |table: &str| {
         let sql = format!("DELETE FROM {table}");
         match connection.with_connection(|conn| Ok(conn.execute_batch(&sql)?)) {

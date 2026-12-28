@@ -187,7 +187,7 @@ impl Render for VpnTab {
             .count();
         let total = self.state.profiles.len();
         let summary = if total == 0 {
-            "Private routes for SSH and Remote Desktop".to_string()
+            "Private routes for SSH, Remote Desktop and MikroTik".to_string()
         } else {
             format!("{online} connected  ·  {total} saved")
         };

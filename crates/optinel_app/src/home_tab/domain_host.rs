@@ -128,6 +128,20 @@ pub(crate) struct OptinelShellHost;
 
 #[cfg(feature = "shell")]
 impl app_kit::ShellHost for OptinelShellHost {
+    fn open_mikrotik(&self, parent: gpui::AnyWindowHandle, cx: &mut App) -> bool {
+        let Some(home) = cx
+            .try_global::<crate::optinel_app::GlobalHomePage>()
+            .map(|global| global.home_page.clone())
+        else {
+            return false;
+        };
+        parent
+            .update(cx, |_, window, cx| {
+                home.update(cx, |home, cx| home.add_mikrotik_tab(window, cx));
+            })
+            .is_ok()
+    }
+
     fn open_sftp(&self, connection: StoredConnection, window: &mut Window, cx: &mut App) {
         let Some(home) = cx
             .try_global::<crate::optinel_app::GlobalHomePage>()

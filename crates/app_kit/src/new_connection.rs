@@ -228,6 +228,7 @@ impl WizardCategory {
 #[derive(Clone)]
 enum WizardEntry {
     Vpn,
+    MikroTik,
     Kind(ConnectionKindDescriptor),
     /// 空类目的「+」安装入口：点击进入扩展管理页安装对应驱动。
     Install(WizardCategory),
@@ -239,6 +240,7 @@ impl WizardEntry {
     /// 选中状态使用稳定 key 保存；伪条目用 `@` 前缀避免和领域 id 冲突。
     fn key(&self) -> SharedString {
         match self {
+            Self::MikroTik => "@mikrotik".into(),
             Self::Vpn => "@vpn".into(),
             Self::Kind(kind) => kind.id.clone(),
             Self::Install(category) => SharedString::from(format!("@install-{}", category.key())),
@@ -248,7 +250,7 @@ impl WizardEntry {
 
     fn category(&self) -> WizardCategory {
         match self {
-            Self::Vpn => WizardCategory::Terminal,
+            Self::Vpn | Self::MikroTik => WizardCategory::Terminal,
             Self::Kind(kind) => kind_category(kind),
             Self::Install(category) => *category,
             Self::More => WizardCategory::All,
@@ -257,6 +259,7 @@ impl WizardEntry {
 
     fn label(&self, cx: &App) -> SharedString {
         match self {
+            Self::MikroTik => "MikroTik".into(),
             Self::Vpn => "VPN".into(),
             Self::Kind(kind) => kind.display_label(cx),
             Self::Install(WizardCategory::Middleware) => {
@@ -273,7 +276,8 @@ impl WizardEntry {
 
     fn description(&self) -> SharedString {
         match self {
-            Self::Vpn => "Private network for SSH and RDP".into(),
+            Self::MikroTik => "RouterOS · REST, API-SSL and WinBox".into(),
+            Self::Vpn => "Private routes for SSH, RDP and MikroTik".into(),
             Self::Kind(kind) => kind_description(kind),
             Self::Install(_) | Self::More => t!("NewConnection.description_more_connections")
                 .to_string()
@@ -283,6 +287,7 @@ impl WizardEntry {
 
     fn icon(&self) -> Icon {
         match self {
+            Self::MikroTik => Icon::new(IconName::MikrotikColor).with_size(px(KIND_ICON_SIZE)),
             Self::Vpn => IconName::VpnShield.mono().with_size(px(KIND_ICON_SIZE)),
             Self::Kind(kind) => kind_icon(kind),
             Self::Install(_) | Self::More => IconName::Plus.mono().with_size(px(KIND_ICON_SIZE)),
@@ -291,7 +296,7 @@ impl WizardEntry {
 
     /// 点击后是否跳转扩展管理页，而不是打开连接表单。
     fn opens_extensions(&self) -> bool {
-        !matches!(self, Self::Kind(_) | Self::Vpn)
+        !matches!(self, Self::Kind(_) | Self::Vpn | Self::MikroTik)
     }
 }
 
@@ -450,6 +455,13 @@ impl ConnectionFormDialog {
             return;
         };
         match entry {
+            WizardEntry::MikroTik => {
+                if crate::host::shell_host()
+                    .is_some_and(|host| host.open_mikrotik(self.parent_window, cx))
+                {
+                    let _ = one_core::window_close::close_window_for_reuse(window, cx);
+                }
+            }
             WizardEntry::Vpn => connection_form::vpn::open_editor(None, None, window, cx),
             WizardEntry::Kind(kind) => self.open_kind(kind.id, window, cx),
             WizardEntry::Install(_) | WizardEntry::More => self.open_extensions(window, cx),
@@ -893,9 +905,24 @@ fn category_entries(
         .collect();
     entries.sort_by_key(|(bucket, rank, _)| (*bucket, *rank));
     let mut entries: Vec<WizardEntry> = entries.into_iter().map(|(_, _, entry)| entry).collect();
-    if matches!(category, WizardCategory::All | WizardCategory::Terminal) && has_terminal_kinds(kinds) {
-        let pos = entries.iter().position(|e| e.category() == WizardCategory::Terminal);
-        entries.insert(pos.map_or(entries.len(), |i| (i + 2).min(entries.len())), WizardEntry::Vpn);
+    if matches!(category, WizardCategory::All | WizardCategory::Terminal)
+        && has_terminal_kinds(kinds)
+    {
+        let pos = entries
+            .iter()
+            .position(|e| e.category() == WizardCategory::Terminal);
+        entries.insert(
+            pos.map_or(entries.len(), |i| (i + 2).min(entries.len())),
+            WizardEntry::Vpn,
+        );
+        let after = entries
+            .iter()
+            .position(|e| e.key().as_ref() == KIND_VNC)
+            .or_else(|| entries.iter().position(|e| matches!(e, WizardEntry::Vpn)));
+        entries.insert(
+            after.map_or(entries.len(), |i| i + 1),
+            WizardEntry::MikroTik,
+        );
     }
     let has_member =
         |category: WizardCategory| kinds.iter().any(|kind| kind_category(kind) == category);
@@ -1284,6 +1311,21 @@ mod tests {
             category_entries(&data_kinds(), WizardCategory::TimeSeries)
                 .iter()
                 .all(|entry| matches!(entry, WizardEntry::Kind(_)))
+        );
+    }
+
+    #[test]
+    fn routers_belong_to_the_terminal_products_and_are_searchable() {
+        let shell = shell_kinds();
+        assert!(matches!(
+            find_entry(&shell, "@mikrotik", true),
+            Some(WizardEntry::MikroTik)
+        ));
+        assert!(find_entry(&data_kinds(), "@mikrotik", true).is_none());
+        assert!(
+            category_entries(&shell, WizardCategory::Terminal)
+                .iter()
+                .any(|entry| entry.key() == "@mikrotik")
         );
     }
 

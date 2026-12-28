@@ -10,6 +10,7 @@ impl HomePage {
     ) {
         match application {
             NavigationApplication::AiWorkbench => self.add_ai_workbench_tab(window, cx),
+            NavigationApplication::MikroTik => self.add_mikrotik_tab(window, cx),
             NavigationApplication::Vpns => self.add_vpn_tab(window, cx),
             NavigationApplication::Monitor => {
                 #[cfg(feature = "shell")]

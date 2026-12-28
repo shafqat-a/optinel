@@ -53,12 +53,12 @@ done
 cmp "$src/crates/core/assets/open-sans/OFL.txt" "$share/doc/optinel/OpenSans-OFL.txt"
 cmp "$src/LINUX.md" "$share/doc/optinel/README.md"
 cmp "$src/LINUX.md" "$app/README.md"
-for path in docs/vault-security.md docs/lastpass.md docs/onepassword.md docs/vpn.md docs/design/vpn/preview.html scripts/vpn-lab/README.md \
-    docs/apple-ui/optinel-{1password,lastpass,create,drop,mixed,multi,picker,required}.png; do
+for path in docs/vault-security.md docs/mikrotik.md docs/lastpass.md docs/onepassword.md docs/vpn.md docs/design/vpn/preview.html scripts/vpn-lab/README.md \
+    docs/apple-ui/optinel-{1password,lastpass,mikrotik,create,drop,mixed,multi,picker,required}.png; do
     cmp "$src/$path" "$share/doc/optinel/$path"
     cmp "$src/$path" "$app/$path"
 done
 cmp "$src/scripts/linux/zz-optinel.conf" "$share/doc/optinel/scripts/linux/zz-optinel.conf"
 test -s "$src/crates/optinel_cascade/src/evp.c"
 [[ $(dpkg-deb -f "$deb" Depends) == *libssl3* ]]
-echo "Verified source, portable app, Debian package, launcher, licenses, OpenSSL, vault, LastPass, 1Password and VPN guides."
+echo "Verified source, portable app, Debian package, launcher, licenses, OpenSSL, vault, MikroTik, LastPass, 1Password and VPN guides."

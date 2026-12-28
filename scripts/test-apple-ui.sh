@@ -15,7 +15,7 @@ if [[ ${1:-} != --isolate ]]; then
     export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-3}
     export CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER="$script --isolate"
     exec cargo +1.97.0 --config .cargo/english.toml test --locked --lib \
-        -p optinel_passwords -p workspace_explorer -p x11_component -p one-core -p optinel_app \
+        -p optinel_mikrotik -p optinel_passwords -p workspace_explorer -p x11_component -p one-core -p optinel_app \
         -p db -p sftp -p sftp_view -p shell_domain -p db_view -p terminal_view -p ssh -p connection_tunnel \
         -p app_kit -p connection-form -p remote_desktop -p ssh_form -p remote_desktop_view \
         -p domain_api -p terminal -p public_mcp -p extension-runtime -p universal-plugins \
@@ -31,7 +31,7 @@ case ${binary##*/} in
     x11_component-*)
         filters=(bundle::tests::)
         ;;
-    optinel_passwords-*)
+    optinel_passwords-*|optinel_mikrotik-*)
         filters=()
         ;;
     one_core-*)
@@ -103,7 +103,7 @@ case ${binary##*/} in
             table_render_uses_cached_preview_font)
         ;;
     optinel_app-*)
-        filters=(vpn_tab:: navigation_applications::tests home_tab::tests::rendering chrome_palette::tests resource_mount::tests
+        filters=(mikrotik_tab:: vpn_tab:: navigation_applications::tests home_tab::tests::rendering chrome_palette::tests resource_mount::tests
             optinel_app::tests:: home::home_connection_quick_open::tests:: settings::appearance::tests
             credential_vault:: monitor_tab::tests team_tab::tests toolbox_tab::tests
             settings::provider_detail::tests settings::llm_providers_view::tests

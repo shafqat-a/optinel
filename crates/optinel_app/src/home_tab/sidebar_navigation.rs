@@ -211,6 +211,7 @@ impl HomePage {
                     NavigationApplication::Notes => "home-app-notes",
                     NavigationApplication::JsonFormatter => "home-app-json",
                     NavigationApplication::Toolbox => "home-app-toolbox",
+                    NavigationApplication::MikroTik => "home-app-mikrotik",
                     NavigationApplication::SessionLogs => "home-app-session-logs",
                     NavigationApplication::CredentialVault => "home-app-vault",
                     NavigationApplication::KnownHosts => "home-app-known-hosts",

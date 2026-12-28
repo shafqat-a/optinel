@@ -10,6 +10,12 @@ Optinel 使用 Rust 与 [GPUI](https://gpui.rs) 构建。可以在一个窗口�
 
 ![Optinel 首页示例](docs/apple-ui/optinel-home.png)
 
+## 管理 MikroTik 路由器
+
+打开 **新建连接 → MikroTik**，选择 **REST · HTTPS** 或 **API-SSL**。每个路由器标签页可使用独立的 VPN。选择 **Explore offline** 即可用示例数据练习编辑记录和调整表格列。端口、证书和可编辑项目详见 [MikroTik 使用说明](docs/mikrotik.md)。
+
+![Optinel 中的 MikroTik 模拟路由器](docs/apple-ui/optinel-mikrotik.png)
+
 ## 使用 LastPass
 
 通过 LastPass CLI 1.6.2 或更新版本登录，在 **钥匙串 → LastPass** 中点击 **Browse** 选择条目，然后选择 **Add link**。SSH、SFTP、RDP、VNC 和 VPN 可使用登录信息或仅密码链接。详见 [LastPass 配置说明](docs/lastpass.md)。

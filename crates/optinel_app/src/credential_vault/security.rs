@@ -159,7 +159,8 @@ fn finish(outcome: VaultUpgrade, previous: &str, proxy: &str, cx: &mut App) -> S
         + stats.credentials
         + stats.team_key_caches
         + stats.personal_conflicts
-        + stats.providers;
+        + stats.providers
+        + stats.routers;
     let noun = if checked == 1 { "record" } else { "records" };
     State::Done(format!(
         "Verified {checked} local {noun}. Upgraded {}. Your master key is unchanged.",

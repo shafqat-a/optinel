@@ -12,6 +12,8 @@ use std::sync::{Arc, OnceLock};
 
 /// 应用壳为 shell 领域提供的事件出口。
 pub trait ShellHost: Send + Sync {
+    fn open_mikrotik(&self, parent: AnyWindowHandle, cx: &mut App) -> bool;
+
     fn open_sftp(&self, connection: StoredConnection, window: &mut Window, cx: &mut App);
 
     fn save_temporary_connection(

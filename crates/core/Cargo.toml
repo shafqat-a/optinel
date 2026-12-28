@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 optinel_passwords.workspace = true
+optinel_mikrotik.workspace = true
 optinel-cascade.workspace = true
 optinel_vpn.workspace = true
 one-assets = { workspace = true }

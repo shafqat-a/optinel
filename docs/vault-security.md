@@ -11,7 +11,7 @@
 3. Reopen this version, unlock the vault, and select **Keychain → Security**. Enter your current master key and choose **Upgrade and verify**. You can cancel before confirming.
 4. Check the result. Optinel reports how many database rows it examined and changed. A repeat check authenticates existing Cascade records and skips rewriting them. Your master key stays the same.
 
-The upgrade includes saved connection passwords, embedded private keys, passphrases, one-time password seeds, sign-in scripts, extension secrets, Keychain fields, external-manager references, cached team keys, saved sync conflicts, and AI provider keys, headers and proxy URLs. It also checks local WebDAV and proxy credentials, the master key verifier, remembered unlock and account session. It never fetches passwords from 1Password or LastPass.
+The upgrade includes [MikroTik profiles and their optional passwords](mikrotik.md), saved connection passwords, embedded private keys, passphrases, one-time password seeds, sign-in scripts, extension secrets, Keychain fields, external-manager references, cached team keys, saved sync conflicts, and AI provider keys, headers and proxy URLs. It also checks local WebDAV and proxy credentials, the master key verifier, remembered unlock and account session. It never fetches passwords from 1Password or LastPass.
 
 ### Recovery
 

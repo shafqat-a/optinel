@@ -9444,6 +9444,7 @@ dependencies = [
  "one-ui",
  "oo7",
  "optinel-cascade",
+ "optinel_mikrotik",
  "optinel_passwords",
  "optinel_vpn",
  "otp",
@@ -9676,6 +9677,7 @@ dependencies = [
  "one-assets",
  "one-core",
  "one-ui",
+ "optinel_mikrotik",
  "optinel_passwords",
  "optinel_runtime",
  "optinel_vpn",
@@ -9712,6 +9714,26 @@ dependencies = [
  "workspace_explorer",
  "x11rb",
  "zed-font-kit 0.14.1-zed (git+https://github.com/zed-industries/font-kit?rev=110523127440aefb11ce0cf280ae7c5071337ec5)",
+ "zeroize",
+]
+
+[[package]]
+name = "optinel_mikrotik"
+version = "0.1.0"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "optinel_vpn",
+ "rustls-native-certs 0.8.4",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls 0.26.6",
+ "uuid",
  "zeroize",
 ]
 
