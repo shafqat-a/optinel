@@ -28,7 +28,7 @@ scripts/test-vpn-gateways.sh sstp
 scripts/test-vpn-gateways.sh anyconnect
 ```
 
-The first script tests overlapping addresses on three WireGuard tunnels, DNS and loss of one interface. The second tests volatile NetworkManager profiles, OpenVPN when installed, and simulated Tailscale and ZeroTier membership on real TUN/TAP devices. The four traffic tests exercise the NetworkManager plugins. SSTP and AnyConnect also try an unrelated CA before using the test CA.
+The first script tests overlapping addresses on three WireGuard tunnels, DNS and loss of one interface. The second tests volatile profiles, two saved WireGuard profiles with the same name, reconnects and stale disconnect requests, OpenVPN when installed, and simulated Tailscale and ZeroTier membership on real TUN/TAP devices. The four traffic tests exercise the NetworkManager plugins. L2TP, IKEv2 and SSTP each repeat the TCP test using a saved NetworkManager connection. SSTP and AnyConnect also try an unrelated CA before using the test CA.
 
 The gateway harness targets Ubuntu 26.04 with a merged `/usr`. It needs Python 3, PyGObject, `gir1.2-nm-1.0`, iproute2, util-linux, D-Bus, NetworkManager, OpenSSL, `/dev/net/tun` and PPP support for L2TP and SSTP. The IPsec cases use the packaged strongSwan configuration templates under `/usr/share/strongswan/templates/config`.
 

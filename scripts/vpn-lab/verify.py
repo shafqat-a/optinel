@@ -116,6 +116,47 @@ if kind in ("sstp", "anyconnect"):
         raise AssertionError("Unexpected certificate approval")
     client = NM.Client.new(None)
 
+
+def verify_tcp(dev):
+    # The application runs without network administrator privileges. Require a
+    # TCP round trip and check the peer actually saw the chosen tunnel address.
+    subprocess.run(["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", "--no-new-privs",
+                    "/usr/bin/python3", "-I", "-c", """
+import socket, sys
+with socket.socket() as s:
+    s.settimeout(4)
+    s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, sys.argv[1].encode() + bytes([0]))
+    s.connect((sys.argv[2], 3389))
+    assert s.makefile("rb").read(64) == s.getsockname()[0].encode()
+    print("Unprivileged TCP verified via", sys.argv[1], flush=True)
+""", dev, destination], check=True)
+
+
+def verify_saved_vpn():
+    # Install a separate system connection with temporary credentials inside
+    # this private root. Optinel must use the pre-existing record as-is.
+    with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+        template = dict(p, id=str(uuid.uuid4()))
+        conn = build(template, secrets, Path(tmp))
+        conn.get_setting_connection().props.id = "Saved lab VPN"
+        keyfile = Path("/run/nm-connections/linked.nmconnection")
+        data = NM.keyfile_write(conn, NM.KeyfileHandlerFlags.NONE).to_data()[0]
+        with keyfile.open("x") as f:
+            keyfile.chmod(0o600)
+            f.write(data)
+        subprocess.run(["nmcli", "con", "load", str(keyfile)], check=True)
+        linked = dict(sample(kind), auth="provider", username="", gateway="", external=conn.get_uuid())
+        start(NM.Client.new(None), linked, {})
+        owner = NM.Client.new(None)
+        row = status(owner, [linked])["rows"][linked["id"]]
+        assert row["state"] == "up", row
+        verify_tcp(row["interface"])
+        stop(owner, linked, expected=row["activation"])
+        assert NM.Client.new(None).get_connection_by_uuid(conn.get_uuid()).get_id() == "Saved lab VPN"
+        ordinary_route()
+        print(kind, "saved system VPN passed traffic, disconnected and kept its NetworkManager profile.")
+
+
 start(client, p, secrets)
 fresh = NM.Client.new(None)
 record = status(fresh, [p])["rows"][p["id"]]
@@ -126,18 +167,9 @@ dev = record["interface"]
 route = ip_json("route", "get", destination, "oif", dev)[0]
 assert route["dev"] == dev and str(route["table"]) == str(route_table(p)), route
 
-# The application runs without network administrator privileges. Require a
-# TCP round trip and check the peer actually saw the chosen tunnel address.
-subprocess.run(["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", "--no-new-privs",
-                "/usr/bin/python3", "-I", "-c", """
-import socket, sys
-with socket.socket() as s:
-    s.settimeout(4)
-    s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, sys.argv[1].encode() + bytes([0]))
-    s.connect((sys.argv[2], 3389))
-    assert s.makefile("rb").read(64) == s.getsockname()[0].encode()
-    print("Unprivileged TCP verified via", sys.argv[1], flush=True)
-""", dev, destination], check=True)
+verify_tcp(dev)
 stop(fresh, p)
 ordinary_route()
 print(kind, "connected, passed traffic and disconnected. Ordinary routing unchanged.")
+if kind in ("l2tp", "sstp", "ikev2"):
+    verify_saved_vpn()

@@ -6,7 +6,7 @@
 
 ## 建立 VPN
 
-選取側邊欄的盾牌圖示，按一下 **New VPN**。輸入名稱並選擇類型。您可以手動填寫，也可以匯入單一對端的 WireGuard 設定檔或單一伺服器的 OpenVPN TLS 設定檔。請保留原始檔案。修改後需重新匯入。若已有相符的 NetworkManager 連線，在 **Profile source** 中選擇 **Link** 並在系統設定中啟停。
+選取側邊欄的盾牌圖示，按一下 **New VPN**。輸入名稱並選擇類型。您可以手動填寫，也可以匯入單一對端的 WireGuard 設定檔或單一伺服器的 OpenVPN TLS 設定檔。請保留原始檔案。修改後需重新匯入。若已有相符的 NetworkManager 連線，在 **Profile source** 中選擇 **Link**。儲存後在 **VPNs** 中按一下 **Connect**，由 NetworkManager 處理登入。**Disconnect** 也會中斷其他應用程式使用的這條系統 VPN。
 
 在 **Allowed networks** 中填寫目標網段，例如 `10.20.0.0/16`。VPN DNS 位址必須位於允許的網段內。可選擇連線時詢問或使用鑰匙圈。按一下 **Check fields** 檢查欄位，再按 **Save VPN** 儲存。
 
@@ -14,7 +14,7 @@
 
 - **System routing** 使用目前的系統路由。升級時原有連線保留這項規則。
 - **Ask every time** 每次開始工作階段時選擇 VPN。新增 SSH 和 RDP 連線預設使用這項規則。
-- **Require VPN** 固定使用指定的 VPN。若 VPN 由應用程式管理，按一下 **Connect both** 先啟動 VPN 再連線到目標。外部管理的 VPN 需在對應的用戶端中啟動。
+- **Require VPN** 固定使用指定的 VPN。若 VPN 在應用程式中建立或連結，按一下 **Connect both** 先啟動 VPN 再連線到目標。Tailscale 和 ZeroTier 需在各自的用戶端中啟動。
 
 VPN 中斷後，受影響的工作階段顯示 **Blocked**。其他 VPN 上的工作階段繼續運作。恢復後按一下 **Reconnect**。關閉工作階段後 VPN 仍會保持連線。
 
@@ -47,6 +47,6 @@ SSH 中斷後按 **Enter** 重新連線。複製分頁或分割窗格時會建�
 
 OpenConnect 支援 **Ask when connecting**、**Keychain** 和 **Desktop sign-in**。需要多因素驗證或瀏覽器登入時，選擇桌面登入並使用相容的 NetworkManager 登入代理程式。實際支援情形取決於閘道。
 
-在外部用戶端連線後，按一下 **Refresh**。Optinel 會核對網路身分及通道介面。移除本機設定不會退出已加入的網路。外部用戶端的系統路由仍然有效。L2TP 和 SSTP 也可能為 PPP 對端本身新增一條主機路由。
+在 Tailscale 或 ZeroTier 用戶端中連線後，按一下 **Refresh**。Optinel 會核對網路身分及通道介面。移除本機設定不會退出已加入的網路。外部用戶端的系統路由仍然有效。L2TP 和 SSTP 也可能為 PPP 對端本身新增一條主機路由。
 
 **IKEv2 系統管理員設定會影響所有由 NetworkManager 管理的 strongSwan 連線。** Optinel 不會自動變更系統設定。請先閱讀[隔離路由說明](/en-US/guide/vpn#ikev2-routing)，再決定是否在專用環境中啟用。

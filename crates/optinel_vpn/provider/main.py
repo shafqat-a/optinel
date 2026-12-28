@@ -15,7 +15,7 @@ def run(request):
     if action=="start":
         start(client,p,request.get("secrets",{}))
     elif action=="stop":
-        stop(client,p)
+        stop(client,p,expected=request.get("activation"))
     else:
         raise ProfileError("Unknown VPN action.")
     return {}

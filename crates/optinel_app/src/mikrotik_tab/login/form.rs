@@ -109,32 +109,7 @@ impl RouterTab {
                             ),
                     ),
             )
-            .child(
-                v_flex().gap_1().child(caption("Network")).child(
-                    h_flex()
-                        .gap_2()
-                        .child(
-                            div().flex_1().min_w_0().child(
-                                Select::new(&l.network)
-                                    .w_full()
-                                    .cleanable(false)
-                                    .disabled(self.busy),
-                            ),
-                        )
-                        .child(
-                            Button::new("mt-routes")
-                                .icon(IconName::Refresh)
-                                .disabled(self.busy)
-                                .tooltip("Reload VPN profiles")
-                                .on_click(cx.listener(|s, _, w, cx| {
-                                    if let Ok(choice) = s.login.vpn(cx) {
-                                        s.login.network = routes(choice, w, cx);
-                                    }
-                                    cx.notify();
-                                })),
-                        ),
-                ),
-            )
+            .child(self.network_field(cx))
     }
 
     pub(super) fn form(&self, cx: &mut Context<Self>) -> Div {

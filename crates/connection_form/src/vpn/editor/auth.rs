@@ -14,7 +14,7 @@ pub(super) fn set_auth(p: &mut Profile, choice: &str, keys: (Option<i64>, Option
     // A previously selected desktop agent suppresses the password field.
     // Recompute which secrets are needed using the new selection.
     p.auth = Auth::Ask;
-    if p.external_control() || (p.kind.enterprise() && choice == "provider") {
+    if p.externally_configured() || (p.kind.enterprise() && choice == "provider") {
         p.auth = Auth::Provider;
     } else if p.primary_label().is_none() && p.secondary_label().is_none() {
         p.auth = Auth::File;

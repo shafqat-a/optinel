@@ -44,7 +44,7 @@ pub(super) fn protocols(kind: Kind, selected: &str, window: &mut Window, cx: &mu
 
 pub(super) fn profile_hint(p: &Profile, snap: &Snapshot) -> String {
     if p.external.is_some() {
-        return "Start and stop this VPN in NetworkManager. Optinel checks its status automatically.".into();
+        return "Connect and disconnect in Optinel. NetworkManager handles sign-in and keeps the system routes.".into();
     }
     if p.kind.managed() {
         return format!(

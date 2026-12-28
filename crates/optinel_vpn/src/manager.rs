@@ -44,6 +44,8 @@ impl Status {
 pub struct Snapshot {
     pub profiles: Vec<Profile>,
     pub status: HashMap<Uuid, Status>,
+    /// Identifies the exact NetworkManager activation, even while starting or blocked.
+    pub activations: HashMap<Uuid, String>,
     pub existing: Vec<Link>,
     pub available: Vec<String>,
     pub error: Option<String>,
@@ -60,6 +62,7 @@ impl Snapshot {
 }
 
 mod availability;
+mod operation;
 use availability::observe;
 
 struct Inner {
@@ -181,6 +184,12 @@ impl Manager {
             Ok(report) => {
                 for p in &next.profiles {
                     next.status.insert(p.id, observe(p, &report));
+                    if p.external.is_some()
+                        && let Some(row) = report.rows.get(&p.id)
+                        && !row.activation.is_empty()
+                    {
+                        next.activations.insert(p.id, row.activation.clone());
+                    }
                 }
                 next.available = report.available;
                 next.existing = report.existing;
@@ -201,12 +210,7 @@ impl Manager {
             };
             reconcile(p.id, tunnel);
         }
-        for (id, error) in &cache.errors {
-            if let Some(value @ Status::Offline) = next.status.get_mut(id) {
-                *value = Status::Failed(error.clone());
-            }
-        }
-        cache.snapshot = next;
+        cache.update_status(next);
     }
 
     pub fn save(&self, profile: Profile) -> Result<Profile> {
@@ -218,7 +222,13 @@ impl Manager {
 
     fn profile_in_use(&self, id: Uuid) -> bool {
         let snapshot = self.snapshot();
-        if snapshot.find(id).is_some_and(Profile::external_control) {
+        if matches!(snapshot.state(id), Status::Starting | Status::Stopping) {
+            return true;
+        }
+        if snapshot
+            .find(id)
+            .is_some_and(Profile::externally_configured)
+        {
             return sessions()
                 .iter()
                 .any(|s| s.profile == id && matches!(s.state, State::Starting | State::Connected));
@@ -237,127 +247,32 @@ impl Manager {
     fn changed(&self, id: Uuid) {
         let mut cache = self.0.cache.lock().unwrap();
         cache.errors.remove(&id);
+        cache.snapshot.activations.remove(&id);
+        cache.snapshot.status.remove(&id);
         if let Ok(items) = self.0.store.list() {
             cache.snapshot.profiles = items;
         }
         self.request_refresh();
     }
+}
 
-    pub fn connect(&self, id: Uuid, secrets: Secrets) -> Result<()> {
-        self.operation(id, Some(secrets), None)
-    }
-
-    /// Bind approval to the profile the user saw before the external prompt.
-    pub fn connect_selected(&self, selected: &Profile, secrets: Secrets) -> Result<()> {
-        self.operation(selected.id, Some(secrets), Some(selected))
-    }
-
-    pub fn disconnect(&self, id: Uuid) -> Result<()> {
-        self.operation(id, None, None)
-    }
-
-    fn operation(
-        &self,
-        id: Uuid,
-        secrets: Option<Secrets>,
-        selected: Option<&Profile>,
-    ) -> Result<()> {
-        let mut cache = self.0.cache.lock().unwrap();
-        let Some(p) = cache.snapshot.find(id).cloned() else {
-            bail!("VPN profile missing. Choose another profile.")
-        };
-        ensure!(
-            selected.is_none_or(|expected| expected == &p),
-            "The VPN changed during approval. Select the profile again."
-        );
-        ensure!(
-            !p.external_control(),
-            "Use the network’s own client to connect or disconnect."
-        );
-        let start = secrets.is_some();
-        let state = cache
-            .operations
-            .get(&id)
-            .cloned()
-            .unwrap_or_else(|| cache.snapshot.state(id));
-        if start {
-            match state {
-                Status::Connected(_) | Status::Starting => return Ok(()),
-                Status::Offline | Status::Failed(_) => {}
-                _ => bail!(
-                    "{}",
-                    state
-                        .reason()
-                        .unwrap_or("Wait for the provider check to finish.")
-                ),
+impl Cache {
+    fn update_status(&mut self, mut next: Snapshot) {
+        self.errors.retain(|id, error| {
+            // Tie feedback to the failed activation. An external reconnect
+            // clears a previous failure even if that VPN goes offline later.
+            if self.snapshot.activations.get(id) != next.activations.get(id) {
+                return false;
             }
-        } else {
-            if state == Status::Stopping {
-                return Ok(());
-            }
-            reconcile(id, None);
-            if cache.operations.get(&id) == Some(&Status::Starting) {
-                // Keep the operation reserved until both workers return. A late
-                // cancellation must never disconnect the user's next attempt.
-                cache.operations.insert(id, Status::Stopping);
-                let stop = thread::spawn(move || provider::stop(&p));
-                cache.cancellations.insert(id, stop);
-                return Ok(());
-            }
-        }
-        cache.errors.remove(&id);
-        cache.operations.insert(
-            id,
-            if start {
-                Status::Starting
-            } else {
-                Status::Stopping
-            },
-        );
-        drop(cache);
-        let this = self.clone();
-        thread::spawn(move || {
-            let result = if let Some(secrets) = secrets {
-                provider::start(&p, &secrets)
-            } else {
-                provider::stop(&p)
-            };
-            this.refresh();
-            let mut cache = this.0.cache.lock().unwrap();
-            let expected = if start {
-                Status::Starting
-            } else {
-                Status::Stopping
-            };
-            if cache.operations.get(&id) != Some(&expected) {
-                let stop = cache.cancellations.remove(&id);
-                drop(cache);
-                if let Some(stop) = stop {
-                    let _ = stop.join();
+            match next.status.get_mut(id) {
+                Some(value @ Status::Offline) => *value = Status::Failed(error.clone()),
+                Some(value) if value.busy() => {
+                    next.error.get_or_insert_with(|| error.clone());
                 }
-                let final_stop = provider::stop(&p);
-                this.refresh();
-                let mut cache = this.0.cache.lock().unwrap();
-                cache.operations.remove(&id);
-                if let Err(error) = final_stop {
-                    cache.snapshot.error = Some(error.to_string());
-                }
-            } else {
-                cache.operations.remove(&id);
-                if let Err(e) = result {
-                    cache.errors.insert(id, e.to_string());
-                    if !cache.snapshot.state(id).busy() {
-                        cache
-                            .snapshot
-                            .status
-                            .insert(id, Status::Failed(e.to_string()));
-                    } else {
-                        cache.snapshot.error = Some(e.to_string());
-                    }
-                }
+                _ => return false,
             }
-            this.request_refresh();
+            true
         });
-        Ok(())
+        self.snapshot = next;
     }
 }

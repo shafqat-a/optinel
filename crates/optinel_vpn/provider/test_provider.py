@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 root = Path(__file__).parent
-for module in ("profiles", "network", "signin", "managed", "ike", "client"):
+for module in ("profiles", "network", "signin", "managed", "ike", "linked", "client", "lifecycle"):
     source = root / f"{module}.py"
     exec(compile(source.read_text(), str(source), "exec"))
 

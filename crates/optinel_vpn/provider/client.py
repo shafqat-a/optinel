@@ -1,4 +1,4 @@
-"""NetworkManager operations. External profiles are always read-only."""
+"""NetworkManager operations. Only app-defined VPNs use volatile settings."""
 import subprocess
 import tempfile
 import time
@@ -133,7 +133,7 @@ def status(client,profiles):
     managed={activation_id(p) for p in profiles if not p.get("external")}
     for conn in (client.get_connections() if client else []):
         kind=provider_of(conn)
-        if kind and conn.get_uuid() not in managed and not conn.get_id().startswith(("Optinel · ", "Navop · ")):
+        if kind and conn.get_uuid() not in managed and linkable(conn):
             existing.append({"uuid": conn.get_uuid(), "provider": kind, "name": conn.get_id(),
                              "preset": preset_of(conn)})
     rows={}
@@ -146,7 +146,11 @@ def status(client,profiles):
         if not client:
             rows[p["id"]] = {"state":"unavailable", "reason":"NetworkManager is not running."}
             continue
-        active=active_for(client,p)
+        try:
+            active = linked_active(client, p) if p.get("external") else active_for(client, p)
+        except ProfileError as error:
+            rows[p["id"]] = {"state":"unavailable", "reason":str(error)}
+            continue
         if not active:
             continue
         value={"state":"starting"}
@@ -159,118 +163,7 @@ def status(client,profiles):
                 value={"state":"unusable","reason":str(error)}
         elif state in (NM.ActiveConnectionState.DEACTIVATED,NM.ActiveConnectionState.DEACTIVATING):
             value={"state":"stopping"}
+        if p.get("external"):
+            value["activation"] = linked_token(client, active)
         rows[p["id"]]=value
     return {"available":sorted(available),"existing":existing,"rows":rows}
-
-
-def fail_reason(active):
-    names=NM.ActiveConnectionStateReason
-    return {names.NO_SECRETS:"VPN sign-in needs credentials or a running secret agent.",
-            names.LOGIN_FAILED:"VPN sign-in was declined. Check your credentials.",
-            names.CONNECT_TIMEOUT:"The VPN gateway timed out.",
-            names.IP_CONFIG_INVALID:"The provider did not assign a usable tunnel address.",
-            names.SERVICE_START_FAILED:"The NetworkManager VPN provider failed to start.",
-            names.USER_DISCONNECTED:"The VPN connection was cancelled.",
-            names.DEVICE_DISCONNECTED:"The network device disconnected."}.get(
-                active.get_state_reason(),"NetworkManager could not open this VPN. Check the gateway, credentials and provider.")
-
-
-def stop(client,p,active=None):
-    require(not p.get("external") and p["kind"] not in MANAGED, "Disconnect this VPN in its own client.")
-    active=active or active_for(client,p)
-    if not active:
-        return
-    require(active.get_uuid()==activation_id(p) and active.get_id().startswith(("Optinel · ", "Navop · ")) and
-            provider_of(active.get_connection())==service(p),"Optinel did not start this VPN.")
-    loop=GLib.MainLoop()
-    done=[]
-    def finish(client,result,unused):
-        try:
-            done.append(client.deactivate_connection_finish(result))
-        except GLib.Error:
-            pass
-        loop.quit()
-    client.deactivate_connection_async(active,None,finish,None)
-    GLib.timeout_add_seconds(12,lambda:loop.quit())
-    loop.run()
-    require(done and done[0],"NetworkManager could not disconnect this VPN. Check its state.")
-
-
-def require_unused_table(table):
-    for family in ("-4", "-6"):
-        for entries in (ip_json(family, "rule", "show"), ip_json(family, "route", "show", "table", "all")):
-            require(not any(str(item.get("table")) == str(table) for item in entries),
-                    "This VPN’s private routing table is already in use.")
-
-
-def start(client,p,secrets):
-    require(not p.get("external") and p["kind"] not in MANAGED, "Start this VPN in its own client.")
-    if active_for(client,p):
-        return
-    require(not client.get_connection_by_uuid(activation_id(p)),
-            "A stale NetworkManager record still exists. Wait for it to close and retry.")
-    provider=service(p)
-    if p["kind"] == "ikev2":
-        require(isolated_ike(), "Enable isolated strongSwan routing or link an existing IKEv2 VPN.")
-    require(provider in status(client,[])["available"],"Install the specified NetworkManager VPN provider.")
-    with tempfile.TemporaryDirectory(prefix="optinel-vpn-",dir=GLib.get_user_runtime_dir()) as tmp:
-        conn=build(p,secrets,Path(tmp))
-        table=conn.get_setting_ip4_config().get_route_table()
-        require_unused_table(table)
-        if provider == "openconnect" and p["auth"] in ("ask", "keychain"):
-            sign_in(p, conn.get_setting_vpn(), secrets)
-        return activate(client,p,conn)
-
-
-def await_tunnel(profile, active):
-    # The D-Bus activation signal can arrive before the address and link updates.
-    deadline = time.monotonic() + 2
-    context = GLib.MainContext.default()
-    while active.get_state() == NM.ActiveConnectionState.ACTIVATED:
-        try:
-            return observe(profile, active, ip_json("address", "show"))
-        except ProfileError:
-            if time.monotonic() >= deadline:
-                raise
-            time.sleep(0.08)
-            while context.pending():
-                context.iteration(False)
-    raise ProfileError(fail_reason(active))
-
-
-def activate(client,p,conn):
-    loop=GLib.MainLoop()
-    started, finished, errors = [], [], []
-    options=GLib.Variant("a{sv}",{"persist":GLib.Variant("s","volatile")})
-
-    def changed(active,*_):
-        state=active.get_state()
-        if state==NM.ActiveConnectionState.ACTIVATED:
-            finished.append(True)
-            loop.quit()
-        elif state in (NM.ActiveConnectionState.DEACTIVATING,NM.ActiveConnectionState.DEACTIVATED):
-            errors.append(fail_reason(active))
-            loop.quit()
-
-    def ready(client,result,unused):
-        try:
-            active,_=client.add_and_activate_connection2_finish(result)
-            started.append(active)
-            active.connect("notify::state",changed)
-            changed(active)
-        except GLib.Error:
-            errors.append("NetworkManager refused the VPN. Check the provider, the network and local permissions.")
-            loop.quit()
-
-    client.add_and_activate_connection2(conn,None,None,options,None,ready,None)
-    GLib.timeout_add_seconds(100,lambda:loop.quit())
-    loop.run()
-    if not finished:
-        if started and not errors:
-            stop(client,p,started[0])
-        raise ProfileError(errors[0] if errors else "VPN sign-in timed out. Try again.")
-    try:
-        await_tunnel(p, started[0])
-    except Exception:
-        stop(client,p,started[0])
-        raise

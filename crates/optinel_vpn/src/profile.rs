@@ -154,8 +154,8 @@ impl Default for Profile {
 }
 
 impl Profile {
-    /// Linked NetworkManager profiles and overlay clients own their lifetime.
-    pub fn external_control(&self) -> bool {
+    /// The system stores the VPN settings and handles authentication.
+    pub fn externally_configured(&self) -> bool {
         self.external.is_some() || self.kind.managed()
     }
 

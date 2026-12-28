@@ -26,6 +26,8 @@ for d in null zero random urandom;do
 done
 mount -t proc proc "$R/proc"
 cp -r crates/optinel_vpn/provider/. "$R/provider/"
+cp scripts/vpn-linked-fixture.py "$R/linked.py"
+touch "$R/run/test-linked-profiles"
 if [[ -x /usr/libexec/nm-openvpn-service && -c /dev/net/tun ]]; then
     mkdir -p "$R/dev/net"
     touch "$R/dev/net/tun" "$R/run/fixture-isolated"
@@ -101,6 +103,7 @@ for p in profiles:
 print("Three concurrent volatile profiles, two IP families and an unchanged default route.")
 PY
 if nmcli -t -f TYPE connection show | rg -q 'wireguard'; then exit 1; fi
+python3 -I /linked.py
 if [[ -f /managed.py ]]; then python3 -I /managed.py; fi
 if [[ -f /fixture.sh ]]; then source /fixture.sh; fi
 ISOLATED

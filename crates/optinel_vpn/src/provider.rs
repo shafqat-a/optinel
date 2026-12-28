@@ -23,7 +23,11 @@ const ADAPTER: &str = concat!(
     "\n",
     include_str!("../provider/ike.py"),
     "\n",
+    include_str!("../provider/linked.py"),
+    "\n",
     include_str!("../provider/client.py"),
+    "\n",
+    include_str!("../provider/lifecycle.py"),
     "\n",
     include_str!("../provider/main.py"),
 );
@@ -113,6 +117,7 @@ enum Request<'a> {
     },
     Stop {
         profile: &'a Profile,
+        activation: Option<&'a str>,
     },
 }
 
@@ -167,8 +172,11 @@ pub(crate) fn start(profile: &Profile, secrets: &Secrets) -> Result<()> {
     Ok(())
 }
 
-pub(crate) fn stop(profile: &Profile) -> Result<()> {
-    let _: serde_json::Value = invoke(Request::Stop { profile })?;
+pub(crate) fn stop(profile: &Profile, activation: Option<&str>) -> Result<()> {
+    let _: serde_json::Value = invoke(Request::Stop {
+        profile,
+        activation,
+    })?;
     Ok(())
 }
 

@@ -1,4 +1,5 @@
 mod form;
+mod network;
 use super::*;
 use gpui_component::{
     IndexPath,
@@ -34,6 +35,7 @@ pub(super) struct Login {
     protocol: Protocol,
     advanced: bool,
     network: Routes,
+    last_vpn: Option<network::SelectedVpn>,
     pub(super) saved: Vec<SavedRouter>,
     pub(super) current: Option<SavedRouter>,
     pub(super) remember: bool,
@@ -83,6 +85,7 @@ impl Login {
             protocol: Protocol::Rest,
             advanced: false,
             network: routes(None, w, cx),
+            last_vpn: None,
             saved: vec![],
             current: None,
             remember: false,

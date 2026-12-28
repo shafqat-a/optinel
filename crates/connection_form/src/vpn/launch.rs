@@ -4,10 +4,16 @@ use gpui_component::notification::Notification;
 use optinel_vpn::Secrets;
 use std::time::Duration;
 
-mod view;
 mod manager;
+mod view;
 
 pub fn connect_profile(profile: Profile, window: &mut Window, cx: &mut App) {
+    if profile.external.is_some() {
+        if let Err(error) = manager().connect_selected(&profile, Secrets::default()) {
+            window.push_notification(Notification::error(error.to_string()), cx);
+        }
+        return;
+    }
     show(None, Some(profile.id), window, cx);
 }
 
@@ -261,7 +267,7 @@ impl Launch {
                     profile.secondary_label(),
                     cx,
                 )?;
-                manager().connect(id, secrets)?;
+                manager().connect_selected(profile, secrets)?;
                 for input in [&self.primary, &self.secondary] {
                     input.update(cx, |state, cx| state.set_value("", window, cx));
                 }

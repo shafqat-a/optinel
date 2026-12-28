@@ -15,7 +15,7 @@ New secrets use Cascade v1. Use **Keychain → Security** to verify records and 
 
 ## Connect to MikroTik
 
-Choose **New Connection → MikroTik**. Use **REST · HTTPS** or **API-SSL** with a trusted certificate. For a private CA, choose **Certificate and WinBox → Browse**. You can require a connected VPN, save a local profile and open multiple routers in separate tabs. See the [MikroTik guide](docs/mikrotik.md) for the supported menus and the optional external WinBox shortcut.
+Choose **New Connection → MikroTik**. Use **REST · HTTPS** or **API-SSL** with a trusted certificate. For a private CA, choose **Certificate and WinBox → Browse**. You can select **Require VPN** and **Connect VPN** from the sign-in screen, save a local profile and open multiple routers in separate tabs. See the [MikroTik guide](docs/mikrotik.md) for the supported menus and the optional external WinBox shortcut.
 
 ## Use LastPass
 
@@ -28,8 +28,9 @@ The optional [1Password plugin](docs/onepassword.md) uses the separately install
 ## Connect through a VPN
 
 1. Open **VPNs** from the shield in the sidebar. Choose **New VPN** to define a profile or link a system connection.
-2. Open an SSH or RDP connection. Pick **Ask every time** to choose one of your VPNs per session, or **Require VPN** to restrict it to one profile.
-3. Check the VPN name on the tab. You can open the same host through another tunnel in a second tab. Use **VPNs → Remote connections** to find or end a specific session.
+2. Select **Connect** beside a linked VPN. NetworkManager handles sign-in and uses the saved system routes. **Disconnect** also affects other apps using this VPN.
+3. Open an SSH or RDP connection. Pick **Ask every time** to choose one of your VPNs per session, or **Require VPN** to restrict it to one profile.
+4. Check the VPN name on the tab. You can open the same host through another tunnel in a second tab. Use **VPNs → Remote connections** to find or end a specific session.
 
 Routed connections need NetworkManager, Python 3, PyGObject, the NetworkManager bindings, iproute2 and the appropriate VPN provider. The installer leaves system network settings unchanged.
 

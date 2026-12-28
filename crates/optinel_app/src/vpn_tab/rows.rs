@@ -89,15 +89,26 @@ impl VpnTab {
             Status::Unusable(_) | Status::Failed(_) => cx.theme().danger,
             _ => cx.theme().muted_foreground,
         };
-        let external = p.external_control();
-        let (label, enabled) = control::button(&p, &status);
-        let subtitle = if p.external.is_some() {
+        let pending = matches!(status, Status::Starting | Status::Stopping);
+        let managed = p.kind.managed();
+        let linked = p.external.is_some();
+        let waiting =
+            linked && status == Status::Starting && !self.state.activations.contains_key(&p.id);
+        let (label, enabled) = if waiting {
+            ("Starting…", false)
+        } else {
+            control::button(&p, &status)
+        };
+        let subtitle = if linked && !compact {
+            "System VPN".into()
+        } else if linked {
             format!("{} · System VPN", p.kind.label())
         } else if compact {
             format!("{} · {}", p.kind.label(), p.gateway)
         } else {
             p.gateway.clone()
         };
+        let id = p.id;
         let edit = p.clone();
         let delete = p.clone();
         let connected = status.busy();
@@ -110,10 +121,10 @@ impl VpnTab {
             .gap_2()
             .child(icon(
                 IconName::VpnShield,
-                if i % 2 == 0 {
-                    cx.theme().primary
-                } else {
+                if matches!(status, Status::Connected(_)) {
                     cx.theme().success
+                } else {
+                    cx.theme().primary
                 },
             ))
             .child(text(p.name.clone(), subtitle, cx))
@@ -134,36 +145,41 @@ impl VpnTab {
                     }),
             )
             .child(
-                Button::new(("vpn-switch", i))
+                Button::new(format!("vpn-switch-{id}"))
                     .label(label)
                     .small()
                     .w(rems(7.))
                     .disabled(!enabled)
+                    .when(linked && !connected, |button| {
+                        button.tooltip("Connect with NetworkManager using this VPN’s system routes")
+                    })
                     .on_click(cx.listener(move |s, _, win, cx| {
-                        if external {
+                        if managed {
                             manager().request_refresh();
                         } else if connected {
                             s.stop_vpn(&p, win, cx)
                         } else {
-                            vpn::connect_profile(p.clone(), win, cx)
+                            vpn::connect_profile(p.clone(), win, cx);
+                            s.refresh(cx);
                         }
                     })),
             )
             .child(
-                Button::new(("vpn-edit", i))
+                Button::new(format!("vpn-edit-{id}"))
                     .ghost()
                     .small()
                     .icon(IconName::Edit)
                     .tooltip("Edit VPN")
+                    .disabled(pending)
                     .on_click(move |_, w, cx| vpn::open_editor(Some(edit.clone()), None, w, cx)),
             )
             .child(
-                Button::new(("vpn-remove", i))
+                Button::new(format!("vpn-remove-{id}"))
                     .small()
                     .ghost()
                     .icon(IconName::Delete)
                     .tooltip("Remove VPN")
-                    .disabled(count > 0 || (!external && connected))
+                    .disabled(count > 0 || pending || (!linked && !managed && connected))
                     .on_click(cx.listener(move |s, _, w, cx| s.remove_vpn(&delete, w, cx))),
             );
         row(i, cx).child(line).when_some(

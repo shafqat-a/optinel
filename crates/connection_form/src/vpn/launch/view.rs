@@ -93,9 +93,9 @@ impl Render for Launch {
         let state = selected
             .as_ref()
             .map_or(Status::Checking, |p| self.current.state(p.id));
-        let desktop = selected
-            .as_ref()
-            .is_some_and(|p| p.kind.enterprise() && p.auth == Auth::Provider);
+        let desktop = selected.as_ref().is_some_and(|p| {
+            p.external.is_some() || (p.kind.enterprise() && p.auth == Auth::Provider)
+        });
         let ready = matches!(
             state,
             Status::Offline | Status::Failed(_) | Status::Starting | Status::Connected(_)
@@ -151,7 +151,12 @@ impl Render for Launch {
                     cx,
                 ));
             }
-            if p.auth == Auth::Ask {
+            if p.external.is_some() {
+                rows = rows.child(note(
+                    "NetworkManager will use the saved system VPN. Its routes also apply to other apps.",
+                    cx,
+                ));
+            } else if p.auth == Auth::Ask {
                 for (title, field) in [
                     (p.primary_label(), &self.primary),
                     (p.secondary_label(), &self.secondary),
@@ -174,7 +179,7 @@ impl Render for Launch {
                 if self.external_login.is_some() {
                     "Waiting for the selected password manager. Approve any sign-in request."
                 } else if desktop {
-                    "Waiting for sign-in in NetworkManager…"
+                    "Connecting through NetworkManager. Complete any sign-in prompt…"
                 } else {
                     "Waiting for a verified VPN connection…"
                 },

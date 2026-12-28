@@ -1,7 +1,7 @@
 use super::*;
+use one_core::gpui_tokio::Tokio;
 use optinel_mikrotik::{Error, Result};
 use optinel_vpn::{Route, Status};
-use one_core::gpui_tokio::Tokio;
 use zeroize::Zeroizing;
 
 const LIVE_INTERVAL: Duration = Duration::from_secs(5);
@@ -70,6 +70,9 @@ impl RouterTab {
             cx.notify();
         }
         let Some(client) = &self.client else {
+            if self.visible && !self.tour {
+                self.watch_vpn(cx);
+            }
             return;
         };
         if self.busy {

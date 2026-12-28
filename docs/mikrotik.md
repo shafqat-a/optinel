@@ -17,7 +17,7 @@ Enter the router’s DNS name or IP address in **Connect to**. Enter the port se
 | Open WinBox | [winbox](https://manual.mikrotik.com/docs/cli-reference/ip/service/) | 8291 | A separately installed copy of WinBox |
 
 1. Enter a RouterOS username and password. For a first look, use an account with read access. The [REST setup guide](https://manual.mikrotik.com/docs/developer-guides/rest-api/) describes the `read`, `api` and `rest-api` policies. Use an account with `write` only for configuration changes.
-2. Under **Network**, choose **System routing** or an active VPN. To require a VPN, [define and connect it in VPNs](vpn.md), then use the refresh button beside **Network**. Optinel blocks the session if that tunnel goes down. Changing a saved requirement takes an explicit **Save changes**.
+2. Under **Network**, choose **System routing** or **Require VPN**. If your VPN is offline, select **Connect VPN** beside the selector and wait for **Connected**. To add a VPN, [define or link it in VPNs](vpn.md), then refresh the list beside **Network**. Optinel blocks the session if that tunnel goes down. Changing a saved requirement takes an explicit **Save changes**.
 3. The built-in client verifies the certificate against the system trust store. For a private CA, open **Certificate and WinBox → Browse** and select the trusted public CA certificates in a PEM file. This file replaces system roots for the profile. Keep it at that path. Never supply a private key.
 4. Select **Connect** or press Enter in **Password**. No profile is saved by connecting. Select **+** beside **Disconnect** to open another router in its own tab. Each tab can use a different VPN, including for routers with the same address.
 

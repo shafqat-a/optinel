@@ -4,13 +4,24 @@ You can open the same private address through different networks at the same tim
 
 ![Two RDP sessions and an SSH session each using a different VPN](/images/optinel-multi.png)
 
+## Connect a saved system VPN
+
+Open **VPNs** using the shield in the sidebar. Select **Connect** on an offline **System VPN**. NetworkManager uses the existing connection and handles any sign-in prompt. Optinel can also detect a VPN you started from the desktop.
+
+- **Connected** means Optinel found the active tunnel and verified its interface. You can use it for SSH, RDP or MikroTik.
+- **Unavailable** means the link, service or provider needs attention. Read the message below the row. If the saved connection changed, use **Edit VPN** to link it again.
+- **Blocked** means the system tunnel is active but Optinel could not verify the route. Check the interface before relying on it.
+- **Disconnect** stops the system VPN for other apps too. Review the affected sessions and confirm. The saved NetworkManager connection stays in place.
+
+Linked VPNs keep their system routes. A full-tunnel VPN can change how other apps reach the internet. For isolated routes, define a VPN in Optinel instead.
+
 ## Define a VPN
 
 1. Click the **shield** in the left sidebar and choose **New VPN**. You can also choose **New Connection → VPN**.
-2. Enter a unique **Profile name** and select **VPN type**. If NetworkManager lists a matching connection, **Profile source** lets you choose **Define in Optinel** or **Link · name**. Linked profiles are started and stopped in the system network settings.
-3. Enter the gateway and provider details, or import a supported WireGuard `.conf` or OpenVPN `.ovpn` file. Choose **Ask when connecting** or a **Keychain** entry where available. Keep the VPN credentials separate from the SSH or desktop credentials.
+2. Enter a unique **Profile name** and select **VPN type**. If NetworkManager lists a matching connection, **Profile source** lets you choose **Define in Optinel** or **Link · name**. A link uses the existing system profile and its credentials.
+3. For a linked profile, skip to **Allowed networks**. Otherwise, enter the gateway and provider details or import a supported WireGuard `.conf` or OpenVPN `.ovpn` file. Choose **Ask when connecting** or a **Keychain** entry where available. Keep the VPN credentials separate from the SSH or desktop credentials.
 4. Under **Allowed networks**, enter the destination networks in CIDR notation, separated by commas. For example, `10.20.0.0/16` includes `10.20.0.12`. If the server is named, provide up to three **VPN DNS** addresses inside the allowed networks or use DNS supplied by the tunnel. Name resolution for a routed session stays on that tunnel.
-5. Select **Check fields**, then **Save VPN**. Saving does not start a VPN. Choose **Connect** for an app-defined tunnel or **Refresh** after connecting in another client.
+5. Select **Check fields**, then **Save VPN**. Saving does not start a VPN. Choose **Connect** on the saved row. For Tailscale or ZeroTier, connect in the respective client and choose **Refresh**.
 
 Optinel stores local profile metadata under `vpn/profiles.json` in the application data directory. On Linux, the catalog is written with owner-only permissions. An import keeps the original file path and a fingerprint. Keep the file and its referenced certificates and keys in place. Import it again after editing it. WireGuard import supports one peer. OpenVPN import supports a single TLS client endpoint. Unsupported directives, shell hooks and password files are rejected.
 
@@ -22,7 +33,7 @@ Select **Network route** in the connection editor, or click the rule on the **Re
 | --- | --- |
 | **System routing** | Use the computer’s current routes. An existing system VPN may carry traffic. This is the default for older connections. |
 | **Ask every time** | Choose a VPN for just this session. Opening the same saved connection again lets you pick another VPN. New SSH and RDP forms default to this rule. |
-| **Require VPN · name** | Only that saved VPN can be used. If it is offline, choose **Connect both** for an app-defined VPN or start it in the external client. A missing or unavailable VPN blocks the connection. |
+| **Require VPN · name** | Only that saved VPN can be used. If it is offline, choose **Connect both** to start a linked or app-defined VPN before opening the session. A missing or unavailable VPN blocks the connection. |
 
 A profile rename keeps the rule attached to the same VPN. Changing the saved rule for an open connection prompts you before closing its tabs. To route two tabs differently, leave **Ask every time** selected and choose a VPN each time you connect.
 
@@ -42,7 +53,7 @@ The same private IP can lead to different servers on different VPNs. Optinel che
 
 ## If a tunnel drops
 
-Optinel marks its sessions **Blocked**. The other tunnels and their sessions stay connected. Check the named tunnel, gateway, allowed networks and VPN DNS. Select **Reconnect** to start a new session. The app enforces a required profile again and prompts again for a one-time choice. Closing a remote tab leaves its VPN connected. To intentionally stop an app-managed tunnel, use **Disconnect** and review the affected sessions.
+Optinel marks its sessions **Blocked**. The other tunnels and their sessions stay connected. Check the named tunnel, gateway, allowed networks and VPN DNS. Select **Reconnect** to start a new session. The app enforces a required profile again and prompts again for a one-time choice. Closing a remote tab leaves its VPN connected. To stop a linked or app-defined VPN, use **Disconnect** and review the affected sessions.
 
 ![Dev Lab is offline and its RDP session is blocked. The other sessions remain connected.](/images/optinel-drop.png)
 
@@ -72,7 +83,7 @@ On Ubuntu the client and plugin packages are `openconnect`, `network-manager-ope
 
 ### IKEv2 routing
 
-The simplest option is to link a compatible, already active IKEv2 system connection. Optinel needs a unique XFRM interface. For an app-defined profile, [strongSwan’s NetworkManager daemon](https://docs.strongswan.org/docs/latest/features/networkManager.html) must leave route installation to NetworkManager.
+You can link a compatible IKEv2 system connection and start it in Optinel. Optinel needs a unique XFRM interface. For an app-defined profile, [strongSwan’s NetworkManager daemon](https://docs.strongswan.org/docs/latest/features/networkManager.html) must leave route installation to NetworkManager.
 
 **Administrator setup affects all NetworkManager strongSwan connections.** Review existing profiles before making any change. Optinel never installs this configuration. On a dedicated setup, use the [provided settings](https://github.com/shafqat-a/optinel/blob/optinel/scripts/linux/zz-optinel.conf) as `/etc/strongswan.d/zz-optinel.conf`, owned by root with mode `0644`. The root-owned main file `/etc/strongswan.conf` must end with an active `include strongswan.d/*.conf` line. The snippet must load last. The files and folder must be protected from group and other writes. Apply the policy in a fresh VPN session and refresh the profile. Optinel blocks the route if the policy is missing or unexpected routes appear.
 
@@ -80,7 +91,7 @@ The simplest option is to link a compatible, already active IKEv2 system connect
 
 Optinel checks the tunnel interface and routing rules before opening the session. Enter a VPN DNS server for private hostnames when the tunnel supplies none. Optinel blocks a hostname lookup if no permitted DNS server is available. It never retries a required connection on the system route.
 
-For linked connections, Tailscale and ZeroTier, use **Refresh** to check the external client. The local user needs read access to `tailscale status --json` or `zerotier-cli -j info` and `zerotier-cli -j listnetworks`. Optinel checks membership, addresses and the matching TUN or TAP interface. Removing a profile leaves the external network in place.
+For Tailscale and ZeroTier, use **Refresh** to check the external client. The local user needs read access to `tailscale status --json` or `zerotier-cli -j info` and `zerotier-cli -j listnetworks`. Optinel checks membership, addresses and the matching TUN or TAP interface. Removing a profile leaves the external network in place.
 
 A linked or externally managed VPN keeps its system routes. For L2TP and SSTP the kernel may add a host route to the PPP peer itself. App-defined destination networks use a separate routing table for each tunnel. If the operating system or plugin cannot provide the expected interface, the connection is blocked.
 

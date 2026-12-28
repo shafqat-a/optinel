@@ -1,5 +1,6 @@
 use super::*;
 use anyhow::{Context as _, Result, ensure};
+use gpui_component::dialog::DialogButtonProps;
 use one_core::connection_notifier::{ConnectionDataEvent, get_notifier};
 
 fn report(result: Result<()>, window: &mut Window, cx: &mut App) -> bool {
@@ -44,28 +45,62 @@ impl VpnTab {
         });
     }
 
-    pub(super) fn stop_vpn(&self, p: &Profile, window: &mut Window, _cx: &mut Context<Self>) {
-        let id = p.id;
-        let title = format!("Disconnect {}?", p.name);
-        let names = self
-            .live(id)
-            .iter()
-            .map(|s| s.name.clone())
-            .collect::<Vec<_>>();
-        let details = if names.is_empty() {
-            "No remote sessions are using this VPN.".to_string()
+    pub(super) fn stop_vpn(&self, p: &Profile, window: &mut Window, cx: &mut Context<Self>) {
+        let profile = p.clone();
+        let activation = self.state.activations.get(&p.id).cloned();
+        let starting = self.state.state(p.id) == Status::Starting;
+        let title = if starting {
+            format!("Cancel connection to {}?", p.name)
         } else {
+            format!("Disconnect {}?", p.name)
+        };
+        let live = self.live(p.id);
+        let mut details = if live.is_empty() {
+            "No Optinel sessions are using this VPN.".to_string()
+        } else {
+            let names = live.iter().map(|s| s.name.as_str()).collect::<Vec<_>>();
             format!(
-                "These sessions will be stopped and blocked until you reconnect.\n\n{}",
+                "These sessions will stop until you reconnect.\n\n{}",
                 names.join("\n")
             )
         };
-        window.open_dialog(_cx, move |dialog, _, _| {
+        if p.external.is_some() {
+            details.push_str("\n\nOther apps using this VPN will also lose access.");
+        }
+        window.open_dialog(cx, move |dialog, _, _| {
+            let profile = profile.clone();
+            let activation = activation.clone();
             dialog
                 .title(title.clone())
-                .child(details.clone())
+                .child(
+                    div()
+                        .id("vpn-stop-details")
+                        .max_h(rems(14.))
+                        .overflow_y_scroll()
+                        .child(details.clone()),
+                )
                 .confirm()
-                .on_ok(move |_, window, cx| report(manager().disconnect(id), window, cx))
+                .button_props(
+                    DialogButtonProps::default()
+                        .ok_text(if starting {
+                            "Stop connecting"
+                        } else {
+                            "Disconnect"
+                        })
+                        .cancel_text(if starting {
+                            "Keep connecting"
+                        } else {
+                            "Cancel"
+                        })
+                        .show_cancel(true),
+                )
+                .on_ok(move |_, window, cx| {
+                    report(
+                        manager().disconnect_selected(&profile, activation.clone()),
+                        window,
+                        cx,
+                    )
+                })
         });
     }
 
