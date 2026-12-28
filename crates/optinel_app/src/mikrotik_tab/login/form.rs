@@ -109,12 +109,12 @@ impl RouterTab {
                             ),
                     ),
             )
-            .child(self.network_field(cx))
     }
 
     pub(super) fn form(&self, cx: &mut Context<Self>) -> Div {
         let l = &self.login;
         let muted = cx.theme().muted_foreground;
+        let selected = l.selected_vpn(cx);
         let service = match l.protocol {
             Protocol::Rest => "RouterOS 7 · www-ssl with a trusted certificate",
             Protocol::ApiSsl => "RouterOS · api-ssl with a trusted certificate",
@@ -129,6 +129,7 @@ impl RouterTab {
             .child(self.services(cx))
             .child(div().text_sm().text_color(muted).child(service))
             .child(self.credentials(cx))
+            .child(self.network_field(selected.as_ref(), cx))
             .child(item("Profile name", &l.name, self.busy))
             .child(
                 h_flex()
@@ -181,12 +182,12 @@ impl RouterTab {
                 )
             });
         if let Some(message) = &self.message {
-            body = body.child(div().text_sm().text_color(color).child(message.clone()));
+            body = body.child(div().text_sm().text_color(color).child(message.text()));
         }
-        body.child(self.form_buttons(cx))
+        body.child(self.form_buttons(network::route_ready(selected.as_ref()), cx))
     }
 
-    fn form_buttons(&self, cx: &mut Context<Self>) -> Div {
+    fn form_buttons(&self, route_ready: bool, cx: &mut Context<Self>) -> Div {
         let blocked = self.login.required_vpn() || self.login.vpn(cx).ok() != Some(None);
         let mut buttons = h_flex()
             .gap_2()
@@ -227,7 +228,7 @@ impl RouterTab {
         buttons.child(
             Button::new("mt-connect")
                 .primary()
-                .disabled(self.busy)
+                .disabled(self.busy || !route_ready)
                 .label(if self.busy { "Working…" } else { "Connect" })
                 .on_click(cx.listener(|s, _, w, cx| s.connect_now(w, cx))),
         )

@@ -174,7 +174,11 @@ impl Login {
 
 impl RouterTab {
     pub(super) fn connect_now(&mut self, w: &mut Window, cx: &mut Context<Self>) {
-        if self.busy || self.tour || self.client.is_some() {
+        if self.busy
+            || self.tour
+            || self.client.is_some()
+            || !network::route_ready(self.login.selected_vpn(cx).as_ref())
+        {
             return;
         }
         let profile = match self.login.profile(cx) {

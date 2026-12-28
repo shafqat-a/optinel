@@ -120,7 +120,7 @@ impl RouterTab {
                     .flex_shrink_0()
                     .text_sm()
                     .text_color(color)
-                    .child(message.clone()),
+                    .child(message.text()),
             );
         }
         if self.section == Resources

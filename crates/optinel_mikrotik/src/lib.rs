@@ -34,7 +34,7 @@ pub enum Error {
     Name,
     #[error("Check the password length and remove control characters.")]
     Password,
-    #[error("Connect the required VPN in VPNs, then reconnect this router.")]
+    #[error("The VPN route changed or is unavailable. Check Network and reconnect to the router.")]
     Route,
     #[error("WinBox cannot enforce this VPN. Use the built-in client.")]
     ExternalRoute,

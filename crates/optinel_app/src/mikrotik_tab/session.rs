@@ -193,7 +193,7 @@ impl RouterTab {
 
     pub(super) fn error(&mut self, err: Error, cx: &mut Context<Self>) {
         self.failed = true;
-        self.message = Some(err.to_string());
+        self.message = Some(RouterMessage::Failure(err));
         self.top();
         cx.notify();
     }

@@ -35,6 +35,26 @@ type Unlock = std::rc::Rc<dyn Fn(&mut Window, &mut App)>;
 
 type Field = Entity<InputState>;
 
+enum RouterMessage {
+    Info(String),
+    Failure(optinel_mikrotik::Error),
+}
+
+impl From<&str> for RouterMessage {
+    fn from(value: &str) -> Self {
+        Self::Info(value.into())
+    }
+}
+
+impl RouterMessage {
+    fn text(&self) -> String {
+        match self {
+            Self::Info(text) => text.clone(),
+            Self::Failure(error) => error.to_string(),
+        }
+    }
+}
+
 pub(crate) struct RouterTab {
     focus: FocusHandle,
     search: Field,
@@ -50,7 +70,7 @@ pub(crate) struct RouterTab {
     columns: Columns,
     choosing: Option<Vec<&'static str>>,
     editor: Option<editor::Editor>,
-    message: Option<String>,
+    message: Option<RouterMessage>,
     sort: Option<(&'static str, bool)>,
     page: usize,
     traffic: Traffic,
